@@ -1,19 +1,41 @@
-@* Tela de login. Usuário comum só vê o formulário; detalhes técnicos ficam em "▸ Mais informações". *@
+@* Tela de login. Usuário comum só vê o formulário; detalhes técnicos ficam em "▸ Mais informações".
+   Senha provisória ou vencida → a pessoa cria a senha dela antes de entrar. *@
 @inject Sessao Sessao
+@inject MarcaClinica Marca
+@implements IDisposable
 
 <div class="login">
-    <div class="cartao">
+    <div class="cartao @(tecnicoAberto ? "largo" : "")">
         <div class="marca" style="padding: 0 0 18px">
-            <div class="logo" style="border-color: var(--borda); color: var(--suave)">LOGO</div>
-            <div class="nome" style="color: var(--texto)">Nome da Clínica</div>
+            <div class="logo" style="border-color: var(--borda); color: var(--suave)">
+                @if (Marca.LogoDataUrl is { } logo) { <img src="@logo" alt="" /> } else { <text>LOGO</text> }
+            </div>
+            <div class="nome" style="color: var(--texto)">@Marca.Nome</div>
         </div>
-        <form @onsubmit="Entrar" @onsubmit:preventDefault>
-            <label for="login">Usuário</label>
-            <input id="login" @bind="login" autocomplete="username" autofocus />
-            <label for="senha">Senha</label>
-            <input id="senha" type="password" @bind="senha" autocomplete="current-password" />
-            <button class="btn" style="width: 100%; margin-top: 18px" disabled="@ocupado">@(ocupado ? "Entrando…" : "Entrar")</button>
-        </form>
+
+        @if (trocandoSenha)
+        {
+            <h2>Crie a sua senha</h2>
+            <p class="help">@Sessao.MotivoTroca Use pelo menos @Sessao.Politica.SenhaMinima caracteres. Ninguém, nem o administrador, consegue ver a sua senha.</p>
+            <form @onsubmit="TrocarSenha" @onsubmit:preventDefault>
+                <label for="nova">Senha nova</label>
+                <input id="nova" type="password" @bind="novaSenha" autocomplete="new-password" autofocus />
+                <label for="conf">Repita a senha nova</label>
+                <input id="conf" type="password" @bind="confirmacao" autocomplete="new-password" />
+                <button class="btn" style="width: 100%; margin-top: 18px" disabled="@ocupado">@(ocupado ? "Salvando…" : "Salvar e entrar")</button>
+            </form>
+            <button type="button" class="mais" @onclick="VoltarAoLogin">Voltar</button>
+        }
+        else
+        {
+            <form @onsubmit="Entrar" @onsubmit:preventDefault>
+                <label for="login">Usuário</label>
+                <input id="login" @bind="login" autocomplete="username" autofocus />
+                <label for="senha">Senha</label>
+                <input id="senha" type="password" @bind="senha" autocomplete="current-password" />
+                <button class="btn" style="width: 100%; margin-top: 18px" disabled="@ocupado">@(ocupado ? "Entrando…" : "Entrar")</button>
+            </form>
+        }
 
         @if (mensagem is not null)
         {
@@ -42,8 +64,30 @@
                             <p>Como resolver: @f.ComoResolver</p>
                         }
                         <button class="btn2" @onclick="Testar">Testar de novo</button>
-                        @* Fase 1: "Configurar conexão (administrador)" pedindo a senha técnica (hash em [Tecnico] do config.ini) *@
                     }
+
+                    <div class="secao-tecnica">
+                        @if (!pedindoTecnica && !tecnicoAberto)
+                        {
+                            <button type="button" class="link-tecnico" @onclick="() => pedindoTecnica = true">Configurar conexão (administrador)</button>
+                        }
+                        @if (pedindoTecnica)
+                        {
+                            <div class="help">Use a senha técnica criada no Implantador do Banco. Ela funciona mesmo com o banco fora do ar.</div>
+                            <form class="linha" @onsubmit="Liberar" @onsubmit:preventDefault>
+                                <input type="password" aria-label="Senha técnica do administrador" @bind="senhaTecnica" placeholder="Senha técnica" style="flex: 1" />
+                                <button class="btn2">Liberar</button>
+                            </form>
+                            @if (tecnicaErrada)
+                            {
+                                <div role="alert" class="erro" style="font-size: 13px">Senha técnica incorreta.</div>
+                            }
+                        }
+                        @if (tecnicoAberto)
+                        {
+                            <FormConexao Completo="false" AoSalvar="AposSalvarConexao" />
+                        }
+                    </div>
                 </div>
             }
         }
@@ -51,10 +95,14 @@
 </div>
 
 @code {
-    private string login = "", senha = "";
+    private string login = "", senha = "", novaSenha = "", confirmacao = "", senhaTecnica = "";
     private string? mensagem;
-    private bool ocupado, semConexao, detalhes;
+    private bool ocupado, semConexao, detalhes, trocandoSenha, pedindoTecnica, tecnicoAberto, tecnicaErrada;
     private ResultadoTeste? teste;
+
+    protected override void OnInitialized() => Marca.AoMudar += Atualizar;
+    private void Atualizar() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Marca.AoMudar -= Atualizar;
 
     private async Task Entrar()
     {
@@ -62,14 +110,29 @@
         var r = await Sessao.EntrarAsync(login, senha);
         ocupado = false;
         semConexao = r == Sessao.ResultadoLogin.SemConexao;
+        trocandoSenha = r == Sessao.ResultadoLogin.TrocarSenha;
         mensagem = r switch
         {
             Sessao.ResultadoLogin.Invalido => "Usuário ou senha incorretos.",
-            Sessao.ResultadoLogin.Bloqueado => "Muitas tentativas. Aguarde 15 minutos ou peça ao administrador para liberar.",
+            Sessao.ResultadoLogin.Bloqueado => $"Muitas tentativas. Aguarde {Sessao.Politica.BloqueioMinutos} minutos ou peça ao administrador uma nova senha.",
             Sessao.ResultadoLogin.SemConexao => ResultadoTeste.MensagemSimples,
             _ => null,
         };
         senha = "";
+    }
+
+    private async Task TrocarSenha()
+    {
+        ocupado = true;
+        mensagem = await Sessao.ConcluirTrocaSenhaAsync(novaSenha, confirmacao);
+        ocupado = false;
+        novaSenha = confirmacao = "";
+    }
+
+    private void VoltarAoLogin()
+    {
+        Sessao.CancelarTroca();
+        (trocandoSenha, mensagem) = (false, null);
     }
 
     private async Task AlternarDetalhes()
@@ -83,5 +146,22 @@
         teste = null;
         StateHasChanged();
         teste = await Sessao.TestarConexaoAsync();
+    }
+
+    private void Liberar()
+    {
+        tecnicaErrada = !Sessao.ConferirSenhaTecnica(senhaTecnica);
+        senhaTecnica = "";
+        if (!tecnicaErrada) (pedindoTecnica, tecnicoAberto) = (false, true);
+    }
+
+    private async Task AposSalvarConexao()
+    {
+        await Testar();
+        if (teste?.Ok == true)
+        {
+            (semConexao, mensagem, tecnicoAberto, detalhes) = (false, null, false, false);
+            await Marca.CarregarAsync();
+        }
     }
 }

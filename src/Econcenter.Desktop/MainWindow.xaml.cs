@@ -19,6 +19,7 @@ public partial class MainWindow : Window
 #endif
         sc.AddSingleton<ICifradorLocal, CifradorDpapi>();
         sc.AddSingleton<Sessao>();
+        sc.AddSingleton<MarcaClinica>();
         _sp = sc.BuildServiceProvider();
         Resources.Add("services", _sp);
         InitializeComponent();

@@ -1,5 +1,6 @@
 @* Sem usuário logado → tela de login. Logado → menu + página. *@
 @inject Sessao Sessao
+@inject MarcaClinica Marca
 @implements IDisposable
 
 @if (Sessao.Usuario is null)
@@ -19,7 +20,12 @@ else
 }
 
 @code {
-    protected override void OnInitialized() => Sessao.AoMudar += Atualizar;
+    protected override async Task OnInitializedAsync()
+    {
+        Sessao.AoMudar += Atualizar;
+        await Marca.CarregarAsync();
+    }
+
     private void Atualizar() => InvokeAsync(StateHasChanged);
     public void Dispose() => Sessao.AoMudar -= Atualizar;
 }

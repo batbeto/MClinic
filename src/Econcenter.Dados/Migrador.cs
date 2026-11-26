@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text.RegularExpressions;
 using Npgsql;
 
@@ -30,11 +30,15 @@ public static partial class Migrador
         return await cmd.ExecuteScalarAsync(ct) is not null;
     }
 
+    /// <summary>
+    /// Versão da estrutura (0 = banco vazio). Em duas consultas: o PostgreSQL confere as tabelas citadas
+    /// antes de executar, então um CASE com a tabela ainda inexistente falharia num banco novo.
+    /// </summary>
     public static async Task<int> VersaoAtualAsync(NpgsqlConnection con, CancellationToken ct = default)
     {
-        await using var cmd = new NpgsqlCommand(
-            "SELECT CASE WHEN to_regclass('econ.versao_banco') IS NULL THEN 0 " +
-            "ELSE (SELECT coalesce(max(versao), 0) FROM econ.versao_banco) END", con);
+        await using (var existe = new NpgsqlCommand("SELECT to_regclass('econ.versao_banco') IS NOT NULL", con))
+            if (!(bool)(await existe.ExecuteScalarAsync(ct))!) return 0;
+        await using var cmd = new NpgsqlCommand("SELECT coalesce(max(versao), 0) FROM econ.versao_banco", con);
         return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
     }
 

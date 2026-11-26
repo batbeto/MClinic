@@ -41,6 +41,25 @@ public static class Permissoes
     public const string CfgUsuarios = "cfg_users";
 
     public const long PerfilAdministradorId = 0;
+
+    /// <summary>As 25 chaves, na ordem da tabela econ.permissoes.</summary>
+    public static readonly IReadOnlyList<string> Todas =
+    [
+        AgVer, AgMarcar, AgRemover, AgUrgencia,
+        PacVer, PacCadastrar, PacDesativar,
+        LdPreencher, LdAssinar, LdEnviar, LdRetificar,
+        ExCadastro, MedCadastro,
+        FinCaixa, FinVer, FinDespesas, FinNotaFiscal,
+        CvGuias, CvFaturamento, CvCadastro,
+        CfgClinica, CfgHorario, CfgSensiveis, CfgAssinatura, CfgUsuarios,
+    ];
+
+    /// <summary>Grupos com chave sensível ganham o selo "sensível" na tela de perfis.</summary>
+    public static readonly IReadOnlySet<string> Sensiveis = new HashSet<string> { CfgSensiveis, CfgAssinatura, CfgUsuarios };
+
+    /// <summary>Vê o menu Configurações se puder ao menos uma das abas.</summary>
+    public static bool VeConfiguracoes(UsuarioLogado u) =>
+        u.EhAdministrador || u.Pode(CfgClinica) || u.Pode(CfgHorario);
 }
 
 /// <summary>Usuário logado nesta estação.</summary>

@@ -1,0 +1,15 @@
+@* Abas no estilo do protótipo. Abas sem permissão nem entram na lista (somem). *@
+<div class="abas" role="tablist" aria-label="@Rotulo">
+    @foreach (var (id, texto) in Itens)
+    {
+        <button type="button" role="tab" aria-selected="@(id == Atual ? "true" : "false")"
+                class="@(id == Atual ? "on" : "")" @onclick="() => AtualChanged.InvokeAsync(id)">@texto</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<(string Id, string Texto)> Itens { get; set; } = [];
+    [Parameter] public string Atual { get; set; } = "";
+    [Parameter] public EventCallback<string> AtualChanged { get; set; }
+    [Parameter] public string Rotulo { get; set; } = "Seções";
+}

@@ -11,7 +11,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, ex) =>
         {
             MessageBox.Show("Algo deu errado. Anote o que estava fazendo e avise o administrador.\n\n" + ex.Exception.Message,
-                            "Econcenter", MessageBoxButton.OK, MessageBoxImage.Warning);
+                            "Sistema da clínica", MessageBoxButton.OK, MessageBoxImage.Warning);
             ex.Handled = true;
         };
     }

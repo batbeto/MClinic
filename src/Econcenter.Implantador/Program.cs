@@ -5,7 +5,7 @@
 // Uso automático:   Econcenter.Implantador.exe --host localhost --porta 5432 \
 //                     --senha-postgres XXX --admin-nome "Creuzelina" --admin-login admin \
 //                     --admin-senha YYY --senha-tecnica ZZZ --servidor SERVIDOR \
-//                     --saida "C:\ProgramData\Econcenter\config.ini"
+//                     --saida "C:\ProgramData\Econcenter\config.ini" [--estacao ADMIN-01] [--banco econcenter]
 //
 // Faz: 1) testa o PostgreSQL  2) cria o banco econcenter  3) aplica/atualiza a
 // estrutura (sem perder dados)  4) cria os papéis e a senha do app
@@ -104,6 +104,8 @@ await using (var con = new NpgsqlConnection(Conexao(banco)))
         return 0;
     }
     var servidor = a.Valor("servidor", "Nome deste computador na rede", Environment.MachineName);
+    // Em desenvolvimento o servidor pode ser "localhost"; a estação continua sendo o nome do PC.
+    var estacao  = a.Valor("estacao", "Nome da estação neste config.ini", servidor.Equals("localhost", StringComparison.OrdinalIgnoreCase) ? Environment.MachineName : servidor);
     var tecnica  = a.Valor("senha-tecnica", "Senha técnica (corrigir conexão com o banco fora do ar)", "", secreto: true);
     var saida    = a.Valor("saida", "Onde salvar o config.ini", ConfigIni.CaminhoPadrao);
     var cfg = new ConfigIni
@@ -114,7 +116,7 @@ await using (var con = new NpgsqlConnection(Conexao(banco)))
         Usuario = "econcenter_app",
         // "texto:" só neste arquivo de instalação; cada computador cifra (DPAPI) no 1º uso e regrava.
         SenhaArmazenada = ConfigIni.PrefixoTexto + senhaApp,
-        EstacaoNome = servidor,
+        EstacaoNome = estacao.ToUpperInvariant(),
         PastaArquivos = $@"\\{servidor}\Econcenter",
         SenhaTecnicaHash = HashSenha.Gerar(tecnica),
     };
@@ -125,7 +127,7 @@ await using (var con = new NpgsqlConnection(Conexao(banco)))
 Console.WriteLine("""
 
     Pronto! Próximos passos no SERVIDOR (o assistente visual fará isso sozinho):
-      • pg_hba.conf: liberar só a rede da clínica (ex.: host econcenter econcenter_app 192.168.0.0/24 scram-sha-256)
+      • pg_hba.conf e SSL: ver docs/SERVIDOR.md (liberar só a rede da clínica, com hostssl e scram-sha-256)
       • Firewall do Windows: liberar a porta do PostgreSQL só para a rede privada
       • Compartilhar a pasta C:\Econcenter como \\SERVIDOR\Econcenter (imagens e PDFs)
       • Copiar o config.ini para o Instalador do Cliente de cada computador

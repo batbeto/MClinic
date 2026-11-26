@@ -1,0 +1,37 @@
+@* Desativar / Ativar (o "excluir" do sistema: nada é apagado).
+   Desativar pede confirmação na própria linha; Ativar é direto. *@
+@if (confirmando)
+{
+    <span class="confirma" role="group" aria-label="Confirmar desativação">
+        <span>Desativar@(string.IsNullOrEmpty(Nome) ? "" : $" {Nome}")?</span>
+        <button type="button" class="lnk" @onclick="Confirmar">Sim, desativar</button>
+        <button type="button" class="lnk lnk-neutro" @onclick="() => confirmando = false">Não</button>
+    </span>
+}
+else
+{
+    <button type="button" class="lnk @(Ativo ? "" : "lnk-ok")" aria-label="@((Ativo ? "Desativar " : "Ativar ") + Nome)"
+            disabled="@Desabilitado" @onclick="Clicar">@(Ativo ? "Desativar" : "Ativar")</button>
+}
+
+@code {
+    [Parameter] public bool Ativo { get; set; }
+    [Parameter] public string? Nome { get; set; }
+    [Parameter] public bool Desabilitado { get; set; }
+    /// <summary>Recebe o novo estado (false = desativar).</summary>
+    [Parameter] public EventCallback<bool> AoAlternar { get; set; }
+
+    private bool confirmando;
+
+    private async Task Clicar()
+    {
+        if (Ativo) confirmando = true;
+        else await AoAlternar.InvokeAsync(true);
+    }
+
+    private async Task Confirmar()
+    {
+        confirmando = false;
+        await AoAlternar.InvokeAsync(false);
+    }
+}

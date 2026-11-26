@@ -1,0 +1,13 @@
+@* Caixa "Mostrar desativados" das listas de cadastro (por padrão só os ativos). *@
+<label class="caixa">
+    <input type="checkbox" checked="@Valor" @onchange="Mudar" />
+    @Texto
+</label>
+
+@code {
+    [Parameter] public bool Valor { get; set; }
+    [Parameter] public EventCallback<bool> ValorChanged { get; set; }
+    [Parameter] public string Texto { get; set; } = "Mostrar desativados";
+
+    private Task Mudar(ChangeEventArgs e) => ValorChanged.InvokeAsync(e.Value is true);
+}

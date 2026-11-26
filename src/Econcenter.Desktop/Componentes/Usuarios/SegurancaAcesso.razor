@@ -1,0 +1,62 @@
+@* Usuários → Segurança: regras de acesso gravadas em econ.configuracoes. *@
+@inherits PaginaBase
+
+<Aviso Valor="Aviso" AoFechar="() => Aviso = null" />
+
+<section class="cartao pilha" style="max-width: 760px">
+    <h2 style="font-size: 18px">Regras de acesso</h2>
+    <div class="grid2">
+        <div>
+            <label for="s-try">Bloquear após quantas senhas erradas</label>
+            <select id="s-try" @bind="tentativas">
+                @foreach (var n in PoliticaAcesso.OpcoesTentativas.Union([tentativas]).Order()) { <option value="@n">@n tentativas</option> }
+            </select>
+        </div>
+        <div>
+            <label for="s-blq">Tempo de bloqueio</label>
+            <select id="s-blq" @bind="minutos">
+                @foreach (var n in new[] { 5, 15, 30, 60 }.Union([minutos]).Order()) { <option value="@n">@n minutos</option> }
+            </select>
+        </div>
+        <div>
+            <label for="s-min">Tamanho mínimo da senha</label>
+            <select id="s-min" @bind="senhaMinima">
+                @foreach (var n in PoliticaAcesso.OpcoesSenhaMinima.Union([senhaMinima]).Order()) { <option value="@n">@n caracteres</option> }
+            </select>
+        </div>
+        <div>
+            <label for="s-exp">Pedir troca de senha</label>
+            <select id="s-exp" @bind="trocaDias">
+                @foreach (var n in PoliticaAcesso.OpcoesTrocaDias.Union([trocaDias]).Order()) { <option value="@n">@(n == 0 ? "Nunca" : $"A cada {n} dias")</option> }
+            </select>
+        </div>
+    </div>
+    <label class="caixa">
+        <input type="checkbox" checked="@avisarDupla" @onchange="e => avisarDupla = e.Value is true" />
+        Avisar quando o mesmo usuário entrar em dois computadores ao mesmo tempo
+    </label>
+    <div class="help">Toda alteração em cadastros fica registrada com quem fez, quando e em qual computador.</div>
+    <div class="help">A sessão só termina quando a pessoa fecha o programa no X do Windows; não há saída automática por tempo parado.</div>
+    <div class="help">As senhas são guardadas embaralhadas (hash): nem o administrador consegue ver a senha de ninguém, só criar uma nova.</div>
+    <div class="linha direita">
+        <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar regras</button>
+    </div>
+</section>
+
+@code {
+    private int tentativas = 5, minutos = 15, senhaMinima = 8, trocaDias;
+    private bool avisarDupla = true;
+
+    protected override async Task CarregarAsync()
+    {
+        var p = PoliticaAcesso.De(await ConfiguracoesRepositorio.ObterAsync(Banco));
+        (tentativas, minutos, senhaMinima, trocaDias, avisarDupla) =
+            (p.TentativasBloqueio, p.BloqueioMinutos, p.SenhaMinima, p.TrocaSenhaDias, p.AvisarSessaoDupla);
+    }
+
+    private Task Salvar() => Executar(() => ConfiguracoesRepositorio.SalvarAsync(Banco, new PoliticaAcesso
+    {
+        TentativasBloqueio = tentativas, BloqueioMinutos = minutos, SenhaMinima = senhaMinima,
+        TrocaSenhaDias = trocaDias, AvisarSessaoDupla = avisarDupla,
+    }.ParaGravar()), "Regras de acesso salvas. Valem a partir do próximo login.");
+}

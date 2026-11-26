@@ -1,0 +1,180 @@
+@* Usuários → Perfis e permissões. Administrador é fixo (tudo). "Usuários e perfis" fica só com ele. *@
+@inherits PaginaBase
+
+<Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+<div class="colunas" style="gap: 20px">
+    <section class="cartao pilha" style="flex: 1 1 240px; gap: 8px">
+        <div class="linha" style="justify-content: space-between">
+            <h2 style="font-size: 17px">Perfis</h2>
+        </div>
+        @foreach (var p in perfis)
+        {
+            <button type="button" class="perfil-item @(p.Id == sel?.Id ? "on" : "") @(p.Ativo ? "" : "desativado")" @onclick="() => Escolher(p)">
+                <strong>@p.Nome@(p.Ativo ? "" : " · desativado")</strong>
+                <small>@(p.Descricao ?? "Sem descrição") · @p.UsuariosAtivos usuário(s)</small>
+            </button>
+        }
+        <MostrarDesativados Valor="mostrarDesativados" ValorChanged="MudarFiltro" />
+        @if (novo is null)
+        {
+            <button type="button" class="btn2" @onclick="() => novo = new()">+ Novo perfil</button>
+        }
+        else
+        {
+            <div class="pilha" style="gap: 8px">
+                <div><label for="np-nome">Nome do perfil</label><input id="np-nome" @bind="novo.Nome" placeholder="Ex.: Financeiro" /></div>
+                <div><label for="np-desc">Descrição</label><input id="np-desc" @bind="novo.Descricao" placeholder="O que esse perfil faz" /></div>
+                <div class="linha">
+                    <button type="button" class="btn" disabled="@Ocupado" @onclick="CriarPerfil">Criar</button>
+                    <button type="button" class="btn2" @onclick="() => novo = null">Cancelar</button>
+                </div>
+            </div>
+        }
+    </section>
+
+    @if (sel is not null)
+    {
+        <section class="cartao pilha" style="flex: 3 1 520px; min-width: 0">
+            <div class="topo" style="align-items: center">
+                <div>
+                    <h2 style="font-size: 18px">O que o perfil @sel.Nome pode fazer</h2>
+                    <div class="help">@(sel.Fixo
+                        ? "O Administrador sempre pode tudo. As áreas sensíveis (integrações, assinatura, nota fiscal e usuários) ficam só com ele por padrão."
+                        : "Marque o que este perfil pode fazer. Vale para todas as pessoas com este perfil, em qualquer computador.")</div>
+                </div>
+                @if (Editavel)
+                {
+                    <div class="linha" style="gap: 8px">
+                        <button type="button" class="btn2" @onclick="MarcarTudo">Marcar tudo</button>
+                        <button type="button" class="btn2" @onclick="() => marcadas.Clear()">Desmarcar tudo</button>
+                    </div>
+                }
+            </div>
+
+            @if (!sel.Fixo)
+            {
+                <div class="grid2">
+                    <div><label for="p-nome">Nome</label><input id="p-nome" @bind="nomePerfil" disabled="@(!sel.Ativo)" /></div>
+                    <div><label for="p-desc">Descrição</label><input id="p-desc" @bind="descPerfil" disabled="@(!sel.Ativo)" /></div>
+                </div>
+            }
+
+            @foreach (var g in catalogo.GroupBy(c => c.Grupo))
+            {
+                var sensivel = g.Any(i => Permissoes.Sensiveis.Contains(i.Chave));
+                <div class="grupo">
+                    <div><span>@g.Key</span>@if (sensivel) { <span class="chip chip-alerta" style="font-size: 12px; padding: 2px 8px">sensível</span> }</div>
+                    @foreach (var it in g)
+                    {
+                        var travada = !Editavel || RegrasUsuarios.PermissaoTravada(it.Chave, sel.Fixo);
+                        <label>
+                            <input type="checkbox" checked="@(sel.Fixo || marcadas.Contains(it.Chave))" disabled="@travada"
+                                   @onchange="e => Marcar(it.Chave, e.Value is true)" />
+                            <span style="flex: 1">@it.Descricao</span>
+                        </label>
+                    }
+                </div>
+            }
+
+            @if (!sel.Fixo)
+            {
+                <div class="linha" style="justify-content: space-between">
+                    <BotaoAtivo Ativo="sel.Ativo" Nome="@($"o perfil {sel.Nome}")" AoAlternar="Alternar" />
+                    @if (Editavel)
+                    {
+                        <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar permissões</button>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private sealed class NovoPerfil { public string Nome { get; set; } = ""; public string? Descricao { get; set; } }
+
+    private List<Perfil> perfis = [];
+    private List<PermissaoInfo> catalogo = [];
+    private Perfil? sel;
+    private HashSet<string> marcadas = [];
+    private string nomePerfil = "";
+    private string? descPerfil;
+    private bool mostrarDesativados;
+    private NovoPerfil? novo;
+
+    private bool Editavel => sel is { Fixo: false, Ativo: true };
+
+    protected override async Task CarregarAsync()
+    {
+        catalogo = await PerfisRepositorio.CatalogoAsync(Banco);
+        perfis = await PerfisRepositorio.ListarAsync(Banco, mostrarDesativados);
+        var id = sel?.Id ?? perfis.FirstOrDefault(p => !p.Fixo)?.Id ?? perfis[0].Id;
+        await Selecionar(perfis.FirstOrDefault(p => p.Id == id) ?? perfis[0]);
+    }
+
+    private async Task Selecionar(Perfil p)
+    {
+        sel = p;
+        marcadas = await PerfisRepositorio.PermissoesAsync(Banco, p.Id);
+        (nomePerfil, descPerfil) = (p.Nome, p.Descricao);
+    }
+
+    private Task Escolher(Perfil p) => Executar(async () => { Aviso = null; await Selecionar(p); });
+
+    private async Task MudarFiltro(bool v)
+    {
+        mostrarDesativados = v;
+        await Executar(CarregarAsync);
+    }
+
+    private void Marcar(string chave, bool v)
+    {
+        if (v) marcadas.Add(chave); else marcadas.Remove(chave);
+    }
+
+    private void MarcarTudo() => marcadas = Permissoes.Todas.Where(k => !RegrasUsuarios.PermissaoTravada(k, false)).ToHashSet();
+
+    private Task Salvar()
+    {
+        var p = sel!;
+        return Executar(async () =>
+        {
+            var atual = p;
+            if (nomePerfil.Trim() != p.Nome || (descPerfil ?? "") != (p.Descricao ?? ""))
+                atual = p with { VersaoLinha = await PerfisRepositorio.AtualizarAsync(Banco, p, nomePerfil, descPerfil) };
+            await PerfisRepositorio.SalvarPermissoesAsync(Banco, atual, marcadas);
+            await CarregarAsync();
+        }, $"Permissões do perfil {nomePerfil.Trim()} salvas. Valem a partir da próxima tela que cada pessoa abrir.");
+    }
+
+    private Task CriarPerfil()
+    {
+        var n = novo!;
+        return Executar(async () =>
+        {
+            var id = await PerfisRepositorio.InserirAsync(Banco, n.Nome, n.Descricao);
+            novo = null;
+            sel = null;
+            perfis = await PerfisRepositorio.ListarAsync(Banco, mostrarDesativados);
+            await Selecionar(perfis.First(p => p.Id == id));
+        }, $"Perfil {n.Nome.Trim()} criado sem nenhuma permissão. Marque o que ele pode fazer e salve.");
+    }
+
+    private Task Alternar(bool ativo)
+    {
+        var p = sel!;
+        int nova = 0;
+        return Executar(async () =>
+        {
+            nova = await PerfisRepositorio.AlternarAtivoAsync(Banco, p, ativo);
+            if (!ativo && !mostrarDesativados) sel = null;
+            await CarregarAsync();
+        }, ativo ? $"Perfil {p.Nome} ativado de novo." : $"Perfil {p.Nome} desativado. Ele não aparece mais para escolher.",
+        ativo ? null : async () =>
+        {
+            await PerfisRepositorio.AlternarAtivoAsync(Banco, p with { VersaoLinha = nova, UsuariosAtivos = 0 }, true);
+            await CarregarAsync();
+        });
+    }
+}

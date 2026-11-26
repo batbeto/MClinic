@@ -1,8 +1,17 @@
 @page "/"
 @inject Sessao Sessao
 
-<h1>Olá, @Sessao.Usuario!.Nome</h1>
-<div class="cartao">
-    <p>Resumo do dia (agenda, laudos pendentes, caixa) entra na Fase 2.</p>
-    <p style="color: var(--suave)">Conectado ao servidor <strong>@Sessao.Config?.ServidorNome</strong> a partir de <strong>@Sessao.Usuario.Estacao</strong>.</p>
+<div class="pagina">
+    <h1>Olá, @Sessao.Usuario!.Nome</h1>
+    @if (Sessao.OutrasEstacoes.Count > 0)
+    {
+        <div class="alerta-fixo" role="alert">
+            O seu usuário também está aberto em @string.Join(", ", Sessao.OutrasEstacoes).
+            Se não foi você, troque a sua senha e avise o administrador.
+        </div>
+    }
+    <div class="cartao">
+        <p>Resumo do dia (agenda, laudos pendentes, caixa) entra na Fase 2.</p>
+        <p style="color: var(--suave)">Conectado ao servidor <strong>@Sessao.Config?.ServidorNome</strong> a partir de <strong>@Sessao.Usuario.Estacao</strong>.</p>
+    </div>
 </div>

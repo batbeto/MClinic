@@ -1,4 +1,4 @@
-using Econcenter.Core;
+﻿using Econcenter.Core;
 using Econcenter.Core.Conexao;
 using Econcenter.Core.Configuracao;
 using Npgsql;
@@ -44,10 +44,7 @@ public static class TesteConexaoBanco
             await con.OpenAsync(ct);
             var r4 = new ResultadoEtapa(EtapaTeste.Autenticar, t4, true);
 
-            await using var cmd = new NpgsqlCommand(
-                "SELECT CASE WHEN to_regclass('econ.versao_banco') IS NULL THEN 0 " +
-                "ELSE (SELECT coalesce(max(versao), 0) FROM econ.versao_banco) END", con);
-            var versao = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+            var versao = await Migrador.VersaoAtualAsync(con, ct);
             var r5 = versao >= BancoEconcenter.VersaoEsperada
                 ? new ResultadoEtapa(EtapaTeste.VerificarVersao, t5, true)
                 : new ResultadoEtapa(EtapaTeste.VerificarVersao, t5, false, ErrosConexaoCodigos.VersaoBanco,

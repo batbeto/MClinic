@@ -1,0 +1,140 @@
+@* Configurações → Horário de trabalho (cfg_horario). Grade semanal tipo calendário + um dia por linha.
+   É só a referência dos horários oferecidos: a agenda aceita encaixes e urgências fora dela. *@
+@inherits PaginaBase
+
+<Aviso Valor="Aviso" AoFechar="() => Aviso = null" />
+
+@if (semana is not null)
+{
+    <section class="cartao pilha" style="gap: 18px">
+        <div class="topo">
+            <div><h2>Horário de trabalho</h2><div class="help">A semana como num calendário. A agenda oferece os horários dentro dos blocos verdes.</div></div>
+            <div class="linha" style="gap: 8px">
+                <button type="button" class="btn2" @onclick="() => semana = GradeSemanal.PresetComercial(semana).ToList()">Seg a sex, 8h às 17h</button>
+                <button type="button" class="btn2" @onclick="() => semana = GradeSemanal.CopiarSegunda(semana).ToList()">Copiar segunda para dias úteis</button>
+            </div>
+        </div>
+
+        <div class="tabela-rolagem">
+            <div class="grade" aria-hidden="true">
+                <div style="background: #F4F7F7; border-bottom: 1px solid #DDE5E4"></div>
+                @foreach (var (dia, data) in Colunas)
+                {
+                    <div class="cab @(dia.Trabalha ? "" : "folga")">@GradeSemanal.NomeCurto(dia.DiaSemana) @data.ToString("dd/MM")</div>
+                }
+                <div class="coluna">
+                    @for (var h = 7; h < 20; h++)
+                    {
+                        <div class="hora" style="top: @((h - 7) * Px + 2)px">@h.ToString("00")h</div>
+                    }
+                </div>
+                @foreach (var (dia, data) in Colunas)
+                {
+                    <div class="coluna @(dia.Trabalha ? "" : "folga")">
+                        @for (var h = 7; h < 20; h++) { <div class="risca" style="top: @((h - 7) * Px)px"></div> }
+                        @if (dia.Validar() is null)
+                        {
+                            @foreach (var b in dia.Blocos())
+                            {
+                                <div class="bloco" style="@Posicao(b.Inicio, b.Fim)">@b.Inicio.ToString("HH:mm")–@b.Fim.ToString("HH:mm")</div>
+                            }
+                        }
+                        @foreach (var x in excecoes.Where(x => x.Data == data))
+                        {
+                            @if (x.Tipo == TiposExcecao.Fechado)
+                            {
+                                <div class="bloco fechado" style="@Posicao(GradeSemanal.PrimeiraHora, GradeSemanal.UltimaHora)">Fechado · @x.Motivo</div>
+                            }
+                            else if (x.Inicio is { } i && x.Fim is { } f)
+                            {
+                                <div class="bloco @(x.Tipo == TiposExcecao.Urgencia ? "urgencia" : "")" style="@Posicao(i, f)">@(x.Tipo == TiposExcecao.Urgencia ? "Urgência" : "Extra") @i.ToString("HH:mm")–@f.ToString("HH:mm")</div>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="dias">
+            @for (var n = 0; n < semana.Count; n++)
+            {
+                var i = n;
+                var d = semana[i];
+                var nome = GradeSemanal.NomeDia(d.DiaSemana);
+                <div>
+                    <Interruptor Valor="d.Trabalha" ValorChanged="v => semana[i] = semana[i] with { Trabalha = v }" Rotulo="@($"Trabalha na {nome}")" />
+                    <div class="nome-dia">@nome</div>
+                    @if (d.Trabalha)
+                    {
+                        <div class="linha" style="gap: 8px; font-size: 14px">
+                            <select aria-label="Início @nome" value="@d.Inicio.ToString("HH:mm")" @onchange="e => semana[i] = semana[i] with { Inicio = Hora(e) }">
+                                @foreach (var t in Horas) { <option value="@t">@t</option> }
+                            </select>
+                            <span>às</span>
+                            <select aria-label="Fim @nome" value="@d.Fim.ToString("HH:mm")" @onchange="e => semana[i] = semana[i] with { Fim = Hora(e) }">
+                                @foreach (var t in Horas) { <option value="@t">@t</option> }
+                            </select>
+                            <span style="margin-left: 8px">intervalo</span>
+                            <select aria-label="Intervalo @nome" style="width: 150px" value="@ChavePausa(d)" @onchange="e => MudarPausa(i, e)">
+                                @foreach (var o in GradeSemanal.OpcoesPausa(d)) { <option value="@ChavePausa(o)">@o.Rotulo</option> }
+                            </select>
+                        </div>
+                        @if (d.Validar() is { } erro) { <span class="erro" style="margin: 0; font-size: 14px">@erro</span> }
+                    }
+                    else
+                    {
+                        <span class="help" style="margin: 0; font-size: 14px">Sem expediente · só encaixes de urgência</span>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+    <div class="linha direita">
+        <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar horário</button>
+    </div>
+}
+
+@code {
+    private const int Px = 32;
+    private static readonly string[] Horas = GradeSemanal.HorariosDisponiveis().Select(t => t.ToString("HH:mm")).ToArray();
+
+    private List<DiaTrabalho>? semana;
+    private List<BlocoGravado> lidos = [];
+    private List<ExcecaoAgenda> excecoes = [];
+    private readonly DateOnly segunda = GradeSemanal.SegundaDaSemana(DateOnly.FromDateTime(DateTime.Today));
+
+    private IEnumerable<(DiaTrabalho Dia, DateOnly Data)> Colunas => semana!.Select((d, i) => (d, segunda.AddDays(i)));
+
+    protected override async Task CarregarAsync()
+    {
+        lidos = await HorarioRepositorio.ListarAsync(Banco);
+        semana = GradeSemanal.DeBlocos(lidos.Select(l => l.Bloco)).ToList();
+        excecoes = (await ExcecoesRepositorio.ListarAsync(Banco, segunda, incluirDesativadas: false))
+                   .Where(x => x.Data <= segunda.AddDays(6)).ToList();
+    }
+
+    private static string Posicao(TimeOnly a, TimeOnly b)
+    {
+        double Y(TimeOnly t) => Math.Clamp((t.ToTimeSpan().TotalMinutes - 7 * 60) / 60 * Px, 0, 13 * Px);
+        return $"top: {Y(a):0}px; height: {Math.Max(18, Y(b) - Y(a) - 2):0}px";
+    }
+
+    private static TimeOnly Hora(ChangeEventArgs e) => TimeOnly.ParseExact(e.Value?.ToString() ?? "08:00", "HH:mm");
+
+    private static string ChavePausa(DiaTrabalho d) => d.TemPausa ? $"{d.PausaInicio:HH\\:mm}-{d.PausaFim:HH\\:mm}" : "";
+    private static string ChavePausa(OpcaoPausa o) => o.Inicio is null ? "" : $"{o.Inicio:HH\\:mm}-{o.Fim:HH\\:mm}";
+
+    private void MudarPausa(int i, ChangeEventArgs e)
+    {
+        var v = e.Value?.ToString() ?? "";
+        semana![i] = v.Length == 0
+            ? semana[i] with { PausaInicio = null, PausaFim = null }
+            : semana[i] with { PausaInicio = TimeOnly.ParseExact(v[..5], "HH:mm"), PausaFim = TimeOnly.ParseExact(v[6..], "HH:mm") };
+    }
+
+    private Task Salvar() => Executar(async () =>
+    {
+        await HorarioRepositorio.SalvarAsync(Banco, semana!, lidos);
+        await CarregarAsync();
+    }, "Horário salvo. A agenda já oferece os novos horários.");
+}

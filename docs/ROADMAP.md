@@ -15,15 +15,20 @@ Cada fase termina com: compila sem erro, testes passando, teste manual na tela c
 - [x] Skills: regras do projeto + oficiais do .NET + boas práticas Postgres
 - [x] Scripts Inno Setup (rascunho)
 
-## Fase 1 — Fundação (≈1 semana)
-- [ ] Primeiro `dotnet restore` no Windows e fixar versões no `Directory.Packages.props`
-- [ ] Instalar PostgreSQL no SERVIDOR; rodar o Implantador; configurar `pg_hba.conf` só para a rede da clínica + SSL
-- [ ] Configurações → Clínica e profissional (logo, dados), Aparência (cor do menu aplicada ao app)
-- [ ] Configurações → Horário (grade semanal) e Exceções
-- [ ] Configurações → Conexão com o banco (admin) + "Configurar conexão" no login com senha técnica
-- [ ] Usuários: cadastro, perfis e permissões, nova senha, estações conectadas
-- [ ] Exames: cadastro, preparo, estruturas com texto Normal
-- [ ] Componentes base: lista com "mostrar desativados", botão Desativar/Ativar, confirmação na linha, Desfazer, aviso de conflito de edição
+## ✅ Fase 1 — Fundação (pronto em 26/11/2026)
+- [x] `dotnet restore` no Windows e versões fixas no `Directory.Packages.props` (sem faixas flutuantes)
+- [x] Implantador rodado no PostgreSQL local (porta 5433): bancos `econcenter` e `econcenter_teste` (`tools/implantar-dev.ps1`); opção `--estacao`
+- [ ] **Na clínica:** instalar o PostgreSQL no SERVIDOR, rodar o Implantador e configurar `pg_hba.conf` só para a rede + SSL — roteiro em `docs/SERVIDOR.md`
+- [x] Migração V003: campos da clínica/profissional, conclusão normal do exame, exceção "urgência", sinal de vida das sessões, regras de senha
+- [x] Configurações → Clínica e profissional (logo PNG/JPG até 1 MB, dados, prévia do laudo ao vivo), Aparência (cor do menu aplicada ao app na hora, aviso de cor clara demais, cor no laudo)
+- [x] Configurações → Horário (grade semanal tipo Outlook, intervalo, atalhos "Seg a sex 8h–17h" e "Copiar segunda") e Exceções (urgência/plantão, dia extra, fechado)
+- [x] Configurações → Conexão com o banco (admin: testar, salvar com DPAPI, gerar config.ini para outro PC) + "Configurar conexão" no login com senha técnica
+- [x] Configurações → Imagens (vídeos desligados por padrão, imagens no laudo 1–8)
+- [x] Usuários: cadastro, perfis e permissões (Administrador fixo; "Usuários e perfis" só do admin), nova senha provisória (mostrada uma vez, desbloqueia a conta), troca obrigatória no 1º acesso, aba Segurança (tentativas, bloqueio, tamanho mínimo, validade da senha, aviso de sessão dupla), computadores conectados agora
+- [x] Exames: cadastro, preparo com prévia do WhatsApp, estruturas com texto Normal (ordenar, desativar), conclusão normal, avulso do balcão vira cadastro ao salvar
+- [x] Componentes base: lista com "mostrar desativados", Desativar/Ativar com confirmação na linha, Desfazer, aviso de conflito de edição (trava otimista), abas e itens sem permissão somem
+- [x] Testes: regras puras (grade semanal, cores, dinheiro, usuários, política de acesso) + integração no PostgreSQL (`econcenter_teste`, como `econcenter_app`)
+- Fica para depois: abas Assinatura digital (Fase 6) e Nota fiscal (Fase 4); "registrar quem *viu* cada paciente/laudo" (LGPD) junto com Pacientes/Laudos
 
 ## Fase 2 — Agenda e pacientes (≈1 semana)
 - [ ] Agenda (dia/semana), encaixes, urgência, avulso, lápis/lixeira/Desfazer, fins de semana, log de alterações

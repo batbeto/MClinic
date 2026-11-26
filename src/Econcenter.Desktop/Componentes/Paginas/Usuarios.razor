@@ -1,8 +1,35 @@
 @page "/usuarios"
-@* Usuários — Fase 1. Referência visual: protótipo aprovado (Usuarios.dc.html). *@
+@* Usuários e perfis — referência: docs/prototipo/Usuarios.dc.html. Só o administrador (cfg_users). *@
+@inject Sessao Sessao
+@using Econcenter.Desktop.Componentes.Usuarios
 
-<h1>Usuários</h1>
-<div class="cartao">
-    <p>Usuários, perfis e permissões, segurança. Só o administrador.</p>
-    <p style="color: var(--suave)">Em construção — Fase 1. Ver docs/ROADMAP.md.</p>
+<div class="pagina" style="gap: 18px">
+    <div class="topo">
+        <div>
+            <h1>Usuários e perfis</h1>
+            <div class="subtitulo">Só o administrador vê esta tela. Cada pessoa entra com o próprio usuário, em qualquer computador da clínica.</div>
+        </div>
+        <SeloAdmin />
+    </div>
+
+    @if (!Sessao.Usuario!.Pode(Permissoes.CfgUsuarios))
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <Abas Itens="Itens" @bind-Atual="atual" />
+        @switch (atual)
+        {
+            case "usuarios": <UsuariosLista />; break;
+            case "perfis": <PerfisPermissoes />; break;
+            case "seguranca": <SegurancaAcesso />; break;
+        }
+        <div class="help">Nada é apagado: usuário desativado não entra mais, mas o histórico do que ele fez continua.</div>
+    }
 </div>
+
+@code {
+    private static readonly List<(string, string)> Itens = [("usuarios", "Usuários"), ("perfis", "Perfis e permissões"), ("seguranca", "Segurança")];
+    private string atual = "usuarios";
+}

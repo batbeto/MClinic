@@ -1,0 +1,77 @@
+@* Configurações → Aparência (cfg_clinica). O menu muda na hora para a pessoa ver; só vale para todos depois de salvar. *@
+@inherits PaginaBase
+@inject MarcaClinica Marca
+@implements IDisposable
+
+<Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+@if (d is not null)
+{
+    <section class="cartao pilha" style="gap: 16px">
+        <div><h2>Cor do menu</h2><div class="help">Escolha uma cor pronta ou a sua. O menu desta tela já muda para você ver.</div></div>
+        <div class="amostras" role="radiogroup" aria-label="Cor do menu">
+            @foreach (var (hex, nome) in Cores.Prontas)
+            {
+                <button type="button" role="radio" class="amostra" aria-checked="@(Igual(hex) ? "true" : "false")" @onclick="() => Escolher(hex)">
+                    <i style="background: @hex"></i><span>@nome</span>
+                </button>
+            }
+        </div>
+        <div class="linha" style="gap: 12px">
+            <label for="c-cor" style="margin: 0">Outra cor</label>
+            <input id="c-cor" type="color" value="@d.CorMenu" @onchange="e => Escolher(e.Value?.ToString() ?? d.CorMenu)" />
+            <span class="help" style="margin: 0">@d.CorMenu.ToUpperInvariant()</span>
+        </div>
+        <label class="caixa">
+            <input type="checkbox" checked="@d.CorNoLaudo" @onchange="e => { d.CorNoLaudo = e.Value is true; mudou = true; }" />
+            Usar a mesma cor nos títulos do laudo impresso
+        </label>
+        @if (Cores.ClaraDemais(d.CorMenu))
+        {
+            <div class="alerta-fixo" role="alert">Esta cor é clara demais: o texto branco do menu fica difícil de ler. Prefira um tom mais escuro.</div>
+        }
+        else
+        {
+            <div class="help">Cores muito claras deixam o texto do menu difícil de ler; prefira tons escuros.</div>
+        }
+    </section>
+    <div class="linha direita">
+        <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar aparência</button>
+    </div>
+}
+
+@code {
+    private DadosClinica? d;
+    private LogoClinica? logo;
+    private bool mudou;
+
+    protected override async Task CarregarAsync()
+    {
+        (d, logo) = await ClinicaRepositorio.ObterAsync(Banco);
+        mudou = false;
+        Marca.Aplicar(d, logo);
+    }
+
+    private bool Igual(string hex) => string.Equals(d!.CorMenu, hex, StringComparison.OrdinalIgnoreCase);
+
+    private void Escolher(string hex)
+    {
+        if (!Cores.HexValido(hex)) return;
+        d!.CorMenu = hex.ToUpperInvariant();
+        mudou = true;
+        Marca.PreverCor(d.CorMenu);
+    }
+
+    private Task Salvar() => Executar(async () =>
+    {
+        d!.VersaoLinha = await ClinicaRepositorio.SalvarAsync(Banco, d, trocarLogo: false, logo: null);
+        mudou = false;
+        Marca.Aplicar(d, logo);
+    }, "Aparência salva. Os outros computadores veem a cor nova na próxima vez que abrirem o sistema.");
+
+    /// <summary>Saiu da aba sem salvar: o menu volta à cor gravada.</summary>
+    public void Dispose()
+    {
+        if (mudou) _ = Marca.CarregarAsync();
+    }
+}

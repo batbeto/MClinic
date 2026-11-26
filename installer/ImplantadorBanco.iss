@@ -4,6 +4,8 @@
 ; Fase 1b: incluir o instalador oficial do PostgreSQL e um assistente de 6 passos (tela ImplantadorBanco do protótipo).
 
 #define Versao "0.1.0"
+; Porta do PostgreSQL no SERVIDOR (mude se usar outra, ex.: 5433)
+#define PortaBanco "5432"
 
 [Setup]
 AppName=Econcenter — Implantador do Banco
@@ -30,7 +32,7 @@ Name: "{commonappdata}\Econcenter"
 
 [Run]
 ; Libera o PostgreSQL só na rede privada (perfil "private")
-Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""Econcenter PostgreSQL"" dir=in action=allow protocol=TCP localport=5432 profile=private"; Flags: runhidden
+Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""Econcenter PostgreSQL"" dir=in action=allow protocol=TCP localport={#PortaBanco} profile=private"; Flags: runhidden
 ; Compartilha a pasta de imagens e PDFs como \\SERVIDOR\Econcenter
 Filename: "net"; Parameters: "share Econcenter=C:\Econcenter /grant:Todos,CHANGE"; Flags: runhidden
 Filename: "{app}\Econcenter.Implantador.exe"; Description: "Implantar/atualizar o banco agora"; Flags: postinstall nowait

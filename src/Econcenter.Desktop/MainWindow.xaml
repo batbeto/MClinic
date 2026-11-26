@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:blazor="clr-namespace:Microsoft.AspNetCore.Components.WebView.Wpf;assembly=Microsoft.AspNetCore.Components.WebView.Wpf"
         xmlns:local="clr-namespace:Econcenter.Desktop.Componentes"
-        Title="Econcenter" Width="1366" Height="800" MinWidth="1100" MinHeight="680"
+        Title="Sistema da clínica" Width="1366" Height="800" MinWidth="1100" MinHeight="680"
         WindowStartupLocation="CenterScreen" WindowState="Maximized">
     <blazor:BlazorWebView x:Name="Web" HostPage="wwwroot\index.html" Services="{DynamicResource services}">
         <blazor:BlazorWebView.RootComponents>
