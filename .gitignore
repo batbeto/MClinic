@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+*.binlog
+TestResults/
+installer/saida/
+# Nunca versionar configurações reais
+config.ini
+*.pfx
+.env
