@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Início</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#F4F7F7}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+.nav a{display:block;padding:12px 14px;border-radius:8px;color:#D6E8E7;text-decoration:none;font-size:15px;font-weight:500}
+.nav a:hover{background:#1A504E;color:#fff}
+.nav a.on{background:#E3F1F0;color:#0F3B3A;font-weight:600}
+.card{background:#fff;border:1px solid #DDE5E4;border-radius:12px;padding:20px;box-sizing:border-box}
+.chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.btn{display:inline-block;padding:10px 16px;border-radius:8px;background:#0B6B6A;color:#fff;text-decoration:none;font-weight:600;font-size:14px;border:0}
+.btn:hover{background:#084F4E;color:#fff}
+.btn2{display:inline-block;padding:9px 14px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;text-decoration:none;font-weight:600;font-size:14px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:#4F6463;font-weight:600;padding:10px 12px;border-bottom:1px solid #DDE5E4}
+td{padding:14px 12px;border-bottom:1px solid #EEF2F2}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 860px; background: #F4F7F7">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #0F3B3A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D6E8E7; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a class="on" href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D6E8E7; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<div style="font-size: 14px; color: #4F6463">Quinta-feira, 26 de novembro</div>
+<h1 style="margin: 4px 0 0; font-size: 28px">Boa tarde, Creuzelina</h1>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<a class="btn2" href="Pacientes.dc.html">Buscar paciente</a>
+<a class="btn" href="Agenda.dc.html">+ Marcar horário</a>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px">
+<div class="card"><div style="font-size: 14px; color: #4F6463">Exames hoje</div><div style="font-size: 32px; font-weight: 700; margin-top: 6px">14</div><div style="font-size: 13px; color: #4F6463">9 feitos · 5 a fazer</div></div>
+<div class="card"><div style="font-size: 14px; color: #4F6463">Laudos para preencher</div><div style="font-size: 32px; font-weight: 700; margin-top: 6px; color: #B45309">3</div><div style="font-size: 13px; color: #4F6463">com a funcionária</div></div>
+<div class="card"><div style="font-size: 14px; color: #4F6463">Laudos para o médico assinar</div><div style="font-size: 32px; font-weight: 700; margin-top: 6px">2</div><div style="font-size: 13px; color: #4F6463">assinatura em 1 clique</div></div>
+<div class="card"><div style="font-size: 14px; color: #4F6463">Recebido hoje</div><div style="font-size: 32px; font-weight: 700; margin-top: 6px">R$ 2.340</div><div style="font-size: 13px; color: #4F6463">Pix, cartão e dinheiro</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="card" style="flex: 2 1 520px; min-width: 0">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px">
+<h2 style="margin: 0; font-size: 18px">Próximos pacientes</h2>
+<a href="Agenda.dc.html" style="font-size: 14px; font-weight: 600">Ver agenda completa</a>
+</div>
+<div style="overflow-x: auto">
+<table>
+<thead><tr><th>Hora</th><th>Paciente</th><th>Exame</th><th>Situação</th><th></th></tr></thead>
+<tbody>
+<tr><td style="font-weight: 600">14:00</td><td>Maria das Graças Silva</td><td>Abdome total</td><td><span class="chip" style="background: #E3F1F0; color: #0B5554">Chegou</span></td><td><a href="Laudo.dc.html" style="font-weight: 600">Atender</a></td></tr>
+<tr><td style="font-weight: 600">14:20</td><td>Joana Medeiros</td><td>Obstétrica morfológica 2º trimestre</td><td><span class="chip" style="background: #EAF0FB; color: #2B4C86">Confirmado</span></td><td><a href="Paciente.dc.html" style="font-weight: 600">Abrir</a></td></tr>
+<tr><td style="font-weight: 600">15:00</td><td>José Araújo Dantas</td><td>Próstata</td><td><span class="chip" style="background: #EAF0FB; color: #2B4C86">Confirmado</span></td><td><a href="Paciente.dc.html" style="font-weight: 600">Abrir</a></td></tr>
+<tr><td style="font-weight: 600">15:20</td><td>Ana Lúcia Fernandes</td><td>Tireoide</td><td><span class="chip" style="background: #FDF1E3; color: #8A4208">Sem resposta</span></td><td><a href="Agenda.dc.html" style="font-weight: 600">Ligar</a></td></tr>
+<tr><td style="font-weight: 600">16:00</td><td>Francisca Batista</td><td>Transvaginal</td><td><span class="chip" style="background: #EAF0FB; color: #2B4C86">Confirmado</span></td><td><a href="Paciente.dc.html" style="font-weight: 600">Abrir</a></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="card" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 18px">Prontos para enviar</h2>
+<p style="margin: 0; font-size: 14px; color: #4F6463">Laudos já assinados pelo médico. Um clique envia imagens e laudo por WhatsApp.</p>
+<div style="border: 1px solid #EEF2F2; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 600">Rita de Cássia Lopes</div>
+<div style="font-size: 14px; color: #4F6463">Abdome total · assinado 11:42</div>
+<a class="btn" href="Portal.dc.html" style="text-align: center">Enviar por WhatsApp</a>
+</div>
+<div style="border: 1px solid #EEF2F2; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 600">Clara Nóbrega Souza</div>
+<div style="font-size: 14px; color: #4F6463">Obstétrica morfológica 2º trimestre · 6 imagens</div>
+<a class="btn" href="Portal.dc.html" style="text-align: center">Enviar por WhatsApp</a>
+</div>
+</section>
+</div>
+<div style="font-size: 13px; color: #4F6463">Modelo para aprovação · todos os nomes e valores são exemplos.</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

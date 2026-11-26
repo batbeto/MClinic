@@ -1,0 +1,78 @@
+---
+name: econcenter-regras
+description: Regras de negócio, banco e telas do sistema Econcenter (clínica de ultrassom, C# .NET 10 + WPF/Blazor Hybrid + PostgreSQL). Use antes de criar ou alterar qualquer tela, tabela, migração, consulta, instalador ou integração deste projeto.
+---
+
+# Econcenter — regras do projeto
+
+Sistema de gestão da Econcenter, uma clínica de ultrassom em Caicó/RN. A equipe tem a dona (Creuzelina, administradora), uma médica, uma recepcionista e uma auxiliar de laudo. O protótipo aprovado pela cliente está em `docs/prototipo/*.dc.html` e é a **referência visual e de comportamento** de cada tela. Quando houver dúvida, siga o protótipo.
+
+## Stack (aprovada — não trocar)
+- C# / .NET 10 LTS. App desktop em WPF + Blazor Hybrid (`BlazorWebView`); as telas são componentes `.razor`.
+- PostgreSQL 16+ no computador SERVIDOR da clínica, um banco só, acessado por vários computadores via rede local.
+- Npgsql (+ EF Core opcional para consultas de tela). Laudo em PDF com QuestPDF. Imagens DICOM com fo-dicom.
+- Serviço na nuvem (ASP.NET Core) apenas para o link do paciente e os webhooks do WhatsApp.
+- Instaladores: Implantador do Banco (só no servidor) e Instalador do Cliente (cada computador), em Inno Setup.
+
+## Regras de dados (invioláveis)
+1. **Nada é apagado.** Nunca use DELETE ou TRUNCATE; o banco bloqueia os dois por trigger e por permissão. "Excluir" na tela significa **Desativar** (`ativo = false`), e todo cadastro tem botão Desativar/Ativar. As listas mostram só os ativos, com a opção "mostrar desativados".
+2. **IDs começam em 0** e sobem de 1 em 1, vindos de uma `SEQUENCE ... START WITH 0 MINVALUE 0`. Se uma gravação falhar, aquele número é pulado; isso é normal no PostgreSQL. Evite `ON CONFLICT` em INSERT, porque também pula números: faça primeiro o UPDATE e só insira se ele não achar a linha.
+3. **Código único legível** em coluna gerada pelo banco: `PREFIXO-000000`. Os prefixos são PAC (paciente), EX (exame), AT (atendimento), AT-000000-n (exame dentro do atendimento), LD (laudo), MED (médico), CV (convênio), GP (guia), LT (lote), REC (recebimento), DSP (despesa), USR (usuário), NF (nota fiscal), IMG (imagem), PRF (perfil) e EST (estação). A busca aceita o código digitado de vários jeitos (`Codigos.TentarLer`).
+4. Toda tabela de cadastro tem as colunas `ativo, criado_em, criado_por, atualizado_em, atualizado_por, desativado_em, desativado_por, versao_linha`. Quem preenche é o trigger `tg_controle_linha`, não o app.
+5. **Quem fez:** ao abrir cada conexão, o app executa `set_config('econ.usuario_id', ...)` e `set_config('econ.estacao', ...)`. Isso já está em `BancoEconcenter.AbrirAsync`; sempre abra conexões por ele.
+6. **Trava otimista:** todo UPDATE vindo de tela leva `WHERE id = @id AND versao_linha = @versao`. Se afetar 0 linhas, lance `ConflitoEdicaoException` e mostre "Este cadastro foi alterado em outro computador", recarregando a tela.
+7. Chaves estrangeiras sempre com `ON DELETE RESTRICT`. Valores em dinheiro são `numeric(12,2)` e datas são `timestamptz`.
+8. **Mudança de estrutura** só por um novo arquivo `database/migrations/V00N__descricao.sql`. Nunca edite uma migração já aplicada. A cada migração nova, suba `BancoEconcenter.VersaoEsperada` e inclua no fim do script `INSERT INTO versao_banco`. A tabela nova recebe os triggers automaticamente se o script repetir o bloco `DO $$` de triggers do V001, adaptado para as tabelas novas.
+9. Dados iniciais vêm de `tools/gerar_v002.py`. Para mudar os dados iniciais, crie uma migração nova; não altere a V002.
+10. Tempo real: os triggers `tg_95_notificar` fazem NOTIFY no canal `econ_mudancas`, e a tela escuta com `EscutaMudancas` e recarrega.
+
+## Multi-computador e conexão
+- Cada computador tem `C:\ProgramData\Econcenter\config.ini`, com as seções `[Servidor]` (Nome, Porta, Banco, Usuario, Senha, SSL), `[Estacao]` Nome, `[Arquivos]` Pasta e `[Tecnico]` SenhaHash.
+- A senha vem como `texto:` na instalação. No primeiro uso o app cifra com DPAPI, regrava como `dpapi:` e nunca a mostra.
+- **Nunca mostre IP** na interface, só o nome do computador (SERVIDOR, RECEPCAO-01).
+- O login mostra só usuário e senha. Se a conexão falhar, a mensagem é "Não foi possível conectar ao servidor. Avise o administrador." Os 5 passos do teste e os códigos (ERRO-CFG-01/02, ERRO-REDE-01, ERRO-BD-02..05) aparecem **só** em "▸ Mais informações".
+- O administrador corrige a conexão pela senha técnica (hash em `[Tecnico]`) ou em Configurações → Conexão com o banco.
+- **Sem logout por inatividade.** O usuário sai fechando no X do Windows, e a sessão é encerrada no banco.
+- O usuário do app no banco é `econcenter_app`, sem permissão de DELETE nem de DDL. Só o Implantador usa o superusuário.
+- Arquivos (imagens, PDFs) ficam em `\\SERVIDOR\Econcenter` e são espelhados no Google Drive pelo Drive for desktop. No banco vai só o caminho relativo.
+
+## Usuários e permissões
+- Perfis: Administrador (id 0, fixo, tudo), Médica, Recepção, Auxiliar de laudo, e outros que o administrador criar.
+- As 25 chaves de permissão estão em `Core/Dominio/Permissoes.cs` e na tabela `permissoes`. Itens de menu e botões sem permissão **somem**; não ficam desabilitados.
+- Só o Administrador gerencia usuários (`cfg_users`). As senhas usam PBKDF2 (`HashSenha`). Após 5 erros a conta fica bloqueada por 15 minutos.
+
+## Regras das telas (do protótipo aprovado)
+- **Agenda:** slots de 20 minutos, mas a duração é só **estimativa** e nunca bloqueia; dá para marcar várias pessoas no mesmo horário ("+ Marcar mais alguém às HH:MM").
+  - Botão "+ Urgência" em vermelho; o cartão de urgência usa fundo #FFF1F0, borda #E59A92 e selo URGÊNCIA.
+  - Funciona aos fins de semana.
+  - Lápis edita. Lixeira pede confirmação na própria linha, vira status Cancelado e oferece **Desfazer**.
+  - "+ Outro exame (digitar)" cria um exame avulso sem cadastro prévio.
+  - A lista de pacientes está sempre visível; ao salvar, o formulário volta limpo. Paciente novo ganha cadastro automático com PAC.
+  - Pagamento particular ou convênio (carteirinha, senha) e médico que encaminhou.
+- **Laudo:** a fila "Laudar hoje" é clicável e reordenável (‹ ›). Um paciente pode ter 3 ou 4 exames, um em cada aba, em qualquer ordem.
+  - Cada estrutura é Normal (texto padrão salvo no cadastro do exame) ou Alterado (campo livre).
+  - O laudo pode ser marcado "pronto" e depois "reaberto". Quando todos estiverem prontos, vão para a médica assinar.
+  - "Comparar com exames anteriores" abre um pop-up.
+  - Trava "em edição" entre computadores.
+- **Impressão do laudo:** em A4. A página 1 tem o texto, com cabeçalho da clínica (logo, nome, endereço, profissional, registro, cor). A página 2 tem de 1 a 8 imagens redimensionadas e centralizadas.
+- **Configurações:** abas Clínica e profissional (com upload de logo e prévia do laudo), Aparência (cor do menu, que também vai para o laudo), Horário (grade semanal tipo Outlook), Exceções, Assinatura (admin), Nota fiscal (admin), Conexão com o banco (admin) e Imagens.
+- **Marca genérica:** até a clínica configurar, aparece "Nome da Clínica" e um quadrado tracejado "LOGO". Nunca deixe "Econcenter" fixo na interface.
+- **Sem vídeos.** A opção existe, mas vem desligada.
+- **Acessibilidade e usabilidade:** a recepcionista não é técnica. Use textos curtos em português, alvos de 44px, fonte Inter/Segoe, mensagens de erro que digam o que fazer e confirmação antes de ações sensíveis, sempre com Desfazer quando der.
+
+## Fiscal e convênios
+- NFS-e: Caicó (IBGE 2402006) usa o padrão nacional. Serviço 40205 (LC 116 item 4.02). Emissão por API de terceiros: Focus NFe, NFE.io ou PlugNotas.
+- TUSS: 40901122 abdome total, 40901114 mamas e 40901300 transvaginal. Os demais ficam vazios até confirmar com o convênio.
+- Guias TISS do tipo SP/SADT, agrupadas em lotes por convênio e competência, com controle de glosas.
+
+## Assinatura do laudo
+- O CFM (Res. 2.299/2021) exige certificado ICP-Brasil para o documento médico digital. O recomendado é o certificado em nuvem (VIDaaS ou BirdID).
+- A assinatura gov.br é "avançada" e só tem fluxo manual, porque a API dela não está liberada para sistemas privados.
+- Assinatura é opcional; o laudo impresso com assinatura manual continua valendo.
+
+## Como trabalhar neste repositório
+- Para compilar e testar: `dotnet build Econcenter.sln` e `dotnet test`. Os testes de regra ficam em `tests/Econcenter.Testes`.
+- Para testar o banco do zero, rode o Implantador contra um PostgreSQL local: `dotnet run --project src/Econcenter.Implantador`.
+- Toda tela nova: abra o `.dc.html` correspondente em `docs/prototipo/`, reproduza o layout e o comportamento, confira as permissões e escreva os testes das regras.
+- Para SQL e índices, consulte a skill `supabase-postgres-best-practices`, mas **ignore** as partes de RLS e as específicas da Supabase. Este projeto controla acesso pelo app e pelo papel `econcenter_app`.
+- Para telas Blazor, use `author-component`, `collect-user-input` e `coordinate-components`. Ignore as partes sobre render modes de servidor ou WebAssembly: aqui é Blazor Hybrid, tudo roda no processo do app.

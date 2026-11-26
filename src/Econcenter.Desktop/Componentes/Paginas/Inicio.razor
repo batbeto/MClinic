@@ -1,0 +1,8 @@
+@page "/"
+@inject Sessao Sessao
+
+<h1>Olá, @Sessao.Usuario!.Nome</h1>
+<div class="cartao">
+    <p>Resumo do dia (agenda, laudos pendentes, caixa) entra na Fase 2.</p>
+    <p style="color: var(--suave)">Conectado ao servidor <strong>@Sessao.Config?.ServidorNome</strong> a partir de <strong>@Sessao.Usuario.Estacao</strong>.</p>
+</div>

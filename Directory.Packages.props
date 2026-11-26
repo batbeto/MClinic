@@ -1,0 +1,28 @@
+<Project>
+  <!--
+    Versões centralizadas dos pacotes NuGet.
+    Estão em faixa flutuante (10.*) porque o kit foi montado sem acesso ao NuGet.
+    No 1º "dotnet restore" no Windows, rode "dotnet list package" e fixe as versões
+    exatas aqui (peça ao Claude Code: "fixe as versões do Directory.Packages.props").
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Banco -->
+    <PackageVersion Include="Npgsql" Version="10.*" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.*" />
+    <!-- Desktop: WPF + Blazor Hybrid -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Wpf" Version="10.*" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.*" />
+    <!-- Laudo em PDF e imagens DICOM (fases 2 e 3) -->
+    <PackageVersion Include="QuestPDF" Version="2025.*" />
+    <PackageVersion Include="fo-dicom" Version="5.*" />
+    <!-- Testes -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageVersion Include="coverlet.collector" Version="6.0.4" />
+  </ItemGroup>
+</Project>

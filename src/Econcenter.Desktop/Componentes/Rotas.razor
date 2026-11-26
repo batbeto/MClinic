@@ -1,0 +1,25 @@
+@* Sem usuário logado → tela de login. Logado → menu + página. *@
+@inject Sessao Sessao
+@implements IDisposable
+
+@if (Sessao.Usuario is null)
+{
+    <Econcenter.Desktop.Componentes.Paginas.Login />
+}
+else
+{
+    <Router AppAssembly="typeof(Rotas).Assembly">
+        <Found Context="rota">
+            <RouteView RouteData="rota" DefaultLayout="typeof(LayoutPrincipal)" />
+        </Found>
+        <NotFound>
+            <LayoutView Layout="typeof(LayoutPrincipal)"><p>Página não encontrada.</p></LayoutView>
+        </NotFound>
+    </Router>
+}
+
+@code {
+    protected override void OnInitialized() => Sessao.AoMudar += Atualizar;
+    private void Atualizar() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Sessao.AoMudar -= Atualizar;
+}

@@ -1,0 +1,29 @@
+/* Mesma linguagem visual do protótipo aprovado (Inter, verde-petróleo, alvos de 44px) */
+:root {
+  --menu: #1F5F5B; --texto: #0F3B3A; --suave: #4F6463; --borda: #D5E0DF;
+  --fundo: #F4F7F7; --primaria: #0B6B6A; --perigo: #B3261E; --urgencia-fundo: #FFF1F0; --urgencia-borda: #E59A92;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font-family: Inter, "Segoe UI", sans-serif; font-size: 15px; color: var(--texto); background: var(--fundo); }
+button, input, select, textarea { font: inherit; min-height: 44px; }
+.btn { background: var(--primaria); color: #fff; border: 0; border-radius: 8px; padding: 0 18px; font-weight: 600; cursor: pointer; }
+.btn2 { background: #fff; color: var(--primaria); border: 1.5px solid var(--primaria); border-radius: 8px; padding: 0 16px; font-weight: 600; cursor: pointer; }
+input, select, textarea { width: 100%; border: 1.5px solid var(--borda); border-radius: 8px; padding: 8px 12px; background: #fff; }
+label { display: block; font-weight: 600; margin: 12px 0 6px; }
+.layout { display: flex; height: 100vh; }
+.nav { width: 232px; flex: none; background: var(--menu); color: #D6E8E7; padding: 18px 12px; display: flex; flex-direction: column; }
+.nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8F3F2; text-decoration: none; font-weight: 500; }
+.nav a.active { background: rgba(255,255,255,.16); color: #fff; font-weight: 700; }
+.nav .rodape { margin-top: auto; font-size: 13px; padding: 12px; color: #CFE3E1; }
+.marca { display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; }
+.marca .logo { width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,.55); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.marca .logo img { width: 100%; height: 100%; object-fit: contain; }
+.marca .nome { color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2; }
+.conteudo { flex: 1; overflow: auto; padding: 28px 32px; }
+.cartao { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 20px 24px; }
+.erro { color: var(--perigo); font-weight: 600; margin-top: 12px; }
+.ok { color: #1E7A3C; }
+.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.login .cartao { width: 420px; }
+.etapas li { margin: 6px 0; }
+.mais { background: none; border: 0; color: var(--suave); cursor: pointer; padding: 0; min-height: 32px; margin-top: 10px; }

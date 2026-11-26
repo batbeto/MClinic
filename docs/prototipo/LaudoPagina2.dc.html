@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Laudo impresso — página 2 (imagens)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 794px; height: 1123px; box-sizing: border-box; padding: 48px 60px 40px; background: #FFFFFF; color: #172121; font-family: Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #D5DEDD">
+<div style="display: flex; align-items: center; gap: 10px">
+<sc-if value="{{hasLogo}}" hint-placeholder-val="{{ false }}"><img src="{{logo}}" alt="Logo {{clinica}}" style="height: 34px; max-width: 120px; object-fit: contain"></sc-if>
+<sc-if value="{{noLogo}}" hint-placeholder-val="{{ true }}"><div style="width: 40px; height: 30px; border-radius: 6px; border: 1.5px dashed #9AA8A7; color: #6A7775; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 9px">LOGO</div></sc-if>
+<div style="font-size: 16px; font-weight: 700; color: {{cor}}">{{clinica}}</div>
+</div>
+<div style="text-align: right; font-size: 11.5px; color: #55625F">Maria das Graças Silva · PAC-000318<br>{{exame}} · 26/11/2026</div>
+</header>
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h1 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: {{cor}}">IMAGENS DO EXAME</h1>
+<span style="font-size: 12px; color: #55625F">{{qtdText}}</span>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: {{gap}}px">
+<sc-for list="{{imgs}}" as="im" hint-placeholder-count="6">
+<figure style="margin: 0; width: {{w}}px">
+<div style="width: {{w}}px; height: {{h}}px; background: #1B2524; border-radius: 6px; display: flex; align-items: flex-start; justify-content: flex-start; padding: 8px; box-sizing: border-box"><span style="font-size: 11px; color: #C5D0CE; font-weight: 600">{{im.n}}</span></div>
+<figcaption style="margin-top: 5px; font-size: 11.5px; color: #3F4C4A; text-align: center">{{im.label}}</figcaption>
+</figure>
+</sc-for>
+</div>
+<footer style="display: flex; justify-content: space-between; font-size: 11px; color: #6A7775; border-top: 1px solid #E6ECEB; padding-top: 8px">
+<span>{{clinica}} · {{codLaudo}}</span><span>Página 2 de 2</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"clinica":{"editor":"text","default":"Nome da Clínica"},"cor":{"editor":"color","default":"#0F3B3A"},"logo":{"editor":null},"qtd":{"editor":"int","min":1,"max":8,"default":6},"exame":{"editor":"enum","options":["Abdome total","Tireoide","Mamas e regiões axilares"],"default":"Abdome total"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const L = {
+      'Abdome total': ['LD-001203', ['Fígado', 'Vesícula biliar', 'Vias biliares', 'Pâncreas', 'Baço', 'Rim direito', 'Rim esquerdo', 'Bexiga']],
+      'Tireoide': ['LD-001204', ['Lobo direito transversal', 'Lobo direito longitudinal', 'Lobo esquerdo transversal', 'Lobo esquerdo longitudinal', 'Nódulo lobo esquerdo', 'Nódulo com Doppler', 'Istmo', 'Cadeia cervical']],
+      'Mamas e regiões axilares': ['LD-001205', ['Mama direita QSE', 'Mama direita QSI', 'Mama esquerda QSE', 'Mama esquerda QSI', 'Região retroareolar D', 'Região retroareolar E', 'Axila direita', 'Axila esquerda']]
+    };
+    const ex = this.props.exame ?? 'Abdome total';
+    const [cod, labels] = L[ex] || L['Abdome total'];
+    const q = Math.max(1, Math.min(8, Math.round(this.props.qtd ?? 6)));
+    // largura de cada imagem (proporção 4:3) conforme a quantidade, para ocupar a folha A4 por igual
+    const W = { 1: 660, 2: 520, 3: 322, 4: 322, 5: 300, 6: 300, 7: 240, 8: 240 };
+    const w = W[q], h = Math.round(w * 0.75);
+    const clinica = this.props.clinica ?? 'Nome da Clínica';
+    return { clinica, cor: this.props.cor ?? '#0F3B3A', logo: this.props.logo || '', hasLogo: !!this.props.logo, noLogo: !this.props.logo, inicial: clinica.trim().charAt(0).toUpperCase() || 'E',
+      exame: ex, codLaudo: cod, w, h, gap: q <= 2 ? 24 : 16,
+      qtdText: q + (q === 1 ? ' imagem' : ' imagens'),
+      imgs: labels.slice(0, q).map((label, i) => ({ n: String(i + 1), label: (i + 1) + ' · ' + label }))
+    };
+  }
+}
+</script>
+</body>
+</html>

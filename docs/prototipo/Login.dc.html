@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Entrar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#0F3B3A}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input,select{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid #B9CCCB;border-radius:10px;font-size:16px;font-family:inherit;color:#12302F;background:#fff}
+.btn{width:100%;padding:14px;border-radius:10px;background:#0B6B6A;color:#fff;font-weight:700;font-size:16px;border:0;cursor:pointer;font-family:inherit;min-height:48px}
+.btn2{padding:11px 14px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;font-weight:600;font-size:14px;background:#fff;cursor:pointer;font-family:inherit;min-height:44px}
+</style>
+</helmet>
+<div style="min-height: 940px; display: flex; align-items: center; justify-content: center; padding: 40px 20px; box-sizing: border-box; background: #0F3B3A">
+<div style="width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 18px">
+<div style="text-align: center; color: #fff">
+<div aria-hidden="true" style="width: 96px; height: 72px; margin: 0 auto 12px; border-radius: 12px; border: 2px dashed rgba(255,255,255,0.55); color: #D6E8E7; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; letter-spacing: 0.08em">LOGO</div>
+<div style="font-size: 26px; font-weight: 700">Nome da Clínica</div>
+<div style="font-size: 14px; color: #B6D3D1">Frase da clínica</div>
+</div>
+
+
+
+<form onSubmit="{{login}}" style="background: #fff; border-radius: 16px; padding: 26px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.25); {{formDim}}">
+<h1 style="margin: 0; font-size: 20px">Entrar no sistema</h1>
+<div><label for="u">Usuário</label><input id="u" value="{{u}}" onChange="{{onU}}" autocomplete="username" placeholder="Ex.: ana.recepcao" disabled="{{blocked}}"></div>
+<div><label for="pw">Senha</label>
+<div style="display: flex; gap: 8px"><input id="pw" type="{{pwType}}" value="{{pw}}" onChange="{{onPw}}" autocomplete="current-password" placeholder="Sua senha" disabled="{{blocked}}"><button type="button" class="btn2" onClick="{{togglePw}}" aria-label="{{pwToggleLabel}}" style="flex: none">{{pwToggle}}</button></div>
+</div>
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FBE3E3; color: #8E1B1B; border-radius: 8px; padding: 10px 12px; font-size: 14px">{{err}}</div></sc-if>
+<sc-if value="{{ok}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #E3F1F0; color: #0B4746; border-radius: 8px; padding: 12px; font-size: 14px; display: flex; flex-direction: column; gap: 8px">
+<strong>{{okText}}</strong>
+<a href="Main.dc.html" style="font-weight: 700">Continuar para o sistema →</a>
+</div>
+</sc-if>
+<button type="submit" class="btn" disabled="{{blocked}}" style="{{btnStyle}}">{{btnLabel}}</button>
+<div style="font-size: 13px; color: #4F6463; text-align: center">Esqueceu a senha? Peça ao administrador uma senha nova.</div>
+</form>
+<sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FBE3E3; color: #7A1515; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600">Não foi possível conectar ao servidor. Avise o administrador.</div></sc-if>
+<button type="button" onClick="{{toggleInfo}}" aria-expanded="{{infoOpen}}" aria-controls="mais-info" style="align-self: center; background: none; border: 0; color: #D6E8E7; font: 600 13.5px Inter, sans-serif; cursor: pointer; padding: 6px 10px; display: flex; gap: 6px; align-items: center"><span style="{{arrow}}">▸</span> Mais informações</button>
+<sc-if value="{{infoOpen}}" hint-placeholder-val="{{ false }}">
+<section id="mais-info" style="background: #fff; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px" aria-label="Teste de conexão com o banco de dados">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+<div><div style="font-size: 12px; font-weight: 700; color: #4F6463; letter-spacing: 0.06em">ESTE COMPUTADOR</div><div style="font-size: 18px; font-weight: 700">RECEPCAO-01</div></div>
+<span style="{{badge}}">{{badgeText}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="5">
+<div style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; padding: 3px 0"><span style="{{st.icon}}">{{st.mark}}</span><span style="{{st.text}}">{{st.label}}</span></div>
+</sc-for>
+</div>
+<sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="background: #FBE3E3; color: #7A1515; border-radius: 10px; padding: 12px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 6px">
+<strong>{{errTitle}}</strong>
+<span style="font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: rgba(255,255,255,0.6); padding: 6px 8px; border-radius: 6px">{{errCode}}</span>
+<span>O que fazer: {{errFix}}</span>
+</div>
+</sc-if>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap">
+<span style="font-size: 12.5px; color: #4F6463">Conexão lida do arquivo config.ini deste computador</span>
+<button type="button" class="btn2" onClick="{{retest}}">Testar de novo</button>
+</div>
+<div style="border-top: 1px solid #EEF2F2; padding-top: 10px; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{noTech}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{openTech}}" style="align-self: flex-start; background: none; border: 0; padding: 4px 0; color: #0B6B6A; font: 600 13.5px Inter, sans-serif; cursor: pointer; text-decoration: underline">Configurar conexão (administrador)</button></sc-if>
+<sc-if value="{{techAsk}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #4F6463">Use a senha técnica criada no Implantador do Banco. Ela funciona mesmo com o banco fora do ar.</div>
+<div style="display: flex; gap: 8px"><input type="password" aria-label="Senha técnica do administrador" value="{{techPw}}" onChange="{{onTechPw}}" placeholder="Senha técnica" style="padding: 10px; font-size: 14px"><button type="button" class="btn2" onClick="{{unlock}}" style="flex: none">Liberar</button></div>
+<sc-if value="{{techErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size: 13px; color: #8E1B1B">Senha técnica incorreta. (No modelo: 1234)</div></sc-if>
+</sc-if>
+<sc-if value="{{techOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div><label for="t-srv" style="font-size: 12.5px">Nome do servidor</label><input id="t-srv" value="SERVIDOR" style="padding: 9px; font-size: 14px"></div>
+<div><label for="t-port" style="font-size: 12.5px">Porta</label><input id="t-port" value="5432" style="padding: 9px; font-size: 14px"></div>
+<div><label for="t-db" style="font-size: 12.5px">Banco</label><input id="t-db" value="econcenter" style="padding: 9px; font-size: 14px"></div>
+<div><label for="t-user" style="font-size: 12.5px">Usuário do banco</label><input id="t-user" value="econcenter_app" style="padding: 9px; font-size: 14px"></div>
+<div style="grid-column: span 2"><label for="t-pw" style="font-size: 12.5px">Senha do banco</label><input id="t-pw" type="password" value="xxxxxxxxxx" style="padding: 9px; font-size: 14px"></div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn2" onClick="{{retest}}">Testar</button><button type="button" class="btn2" onClick="{{saveIni}}" style="background: #0B6B6A; color: #fff; border-color: #0B6B6A">Salvar no config.ini</button></div>
+<sc-if value="{{iniSaved}}" hint-placeholder-val="{{ false }}"><div role="status" style="font-size: 13px; color: #0B5554; font-weight: 600">config.ini deste computador atualizado.</div></sc-if>
+</sc-if>
+</div>
+</section>
+</sc-if>
+
+<div style="background: rgba(255,255,255,0.08); border: 1px dashed rgba(255,255,255,0.35); border-radius: 12px; padding: 12px 14px; color: #DCEBEA; font-size: 13px; display: flex; flex-direction: column; gap: 8px">
+<span><strong style="color: #fff">Só no modelo:</strong> simule um erro de conexão e abra "Mais informações". Usuários de teste: admin, dra.medica, ana.recepcao, bia.laudo · senha 1234.</span>
+<select aria-label="Simular resultado do teste de conexão" value="{{sim}}" onChange="{{onSim}}" style="padding: 9px 10px; font-size: 14px">
+<option value="ok">Tudo certo</option>
+<option value="ini">config.ini não encontrado</option>
+<option value="host">Servidor não encontrado na rede</option>
+<option value="port">Servidor encontrado, banco não responde</option>
+<option value="auth">Usuário ou senha do banco recusados</option>
+<option value="db">Banco econcenter não existe</option>
+<option value="ver">Estrutura do banco desatualizada</option>
+</select>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { u: '', pw: '', show: false, tries: 0, err: '', ok: '', sim: 'ok', n: 0, info: false, tech: 'no', techPw: '', techErr: false, iniSaved: false }; }
+  renderVals() {
+    const s = this.state;
+    const USERS = { 'admin': 'Creuzelina · Administradora', 'dra.medica': 'Dra. [Nome] · Médica', 'ana.recepcao': 'Ana Souza · Recepção', 'bia.laudo': 'Bia Lima · Auxiliar de laudo' };
+    const LABELS = ['Arquivo config.ini lido', 'Computador SERVIDOR encontrado na rede', 'Banco de dados respondendo', 'Acesso ao banco econcenter liberado', 'Estrutura do banco na versão certa (v13)'];
+    const FAIL = { ok: -1, ini: 0, host: 1, port: 2, auth: 3, db: 3, ver: 4 };
+    const ERR = {
+      ini: ['O arquivo config.ini não foi encontrado.', 'ERRO-CFG-01 · C:\\ProgramData\\Econcenter\\config.ini ausente', 'rode o Instalador do Cliente de novo neste computador ou peça ao administrador uma cópia do config.ini.'],
+      host: ['O computador SERVIDOR não foi encontrado na rede.', 'ERRO-REDE-01 · nome SERVIDOR não respondeu', 'confira se o computador principal está ligado e se este computador está na mesma rede (cabo ou Wi-Fi da clínica).'],
+      port: ['O SERVIDOR foi encontrado, mas o banco de dados não respondeu.', 'ERRO-BD-02 · conexão recusada na porta configurada', 'confira se o serviço do PostgreSQL está ligado no SERVIDOR e se o firewall do Windows libera o banco.'],
+      auth: ['O banco recusou o usuário ou a senha do config.ini.', 'ERRO-BD-03 · falha de autenticação do usuário econcenter_app', 'a senha do banco mudou. Gere um config.ini novo no Implantador do Banco e copie para este computador.'],
+      db: ['O banco econcenter não existe no SERVIDOR.', 'ERRO-BD-04 · banco "econcenter" não encontrado', 'rode o Implantador do Banco no SERVIDOR para criar o banco.'],
+      ver: ['A estrutura do banco está desatualizada.', 'ERRO-BD-05 · banco na versão 12, o aplicativo precisa da versão 13', 'rode o Implantador do Banco no SERVIDOR e escolha "Atualizar estrutura". Os dados não são perdidos.']
+    };
+    const f = FAIL[s.sim];
+    const ms = [12, 9, 15, 11][s.n % 4];
+    const steps = LABELS.map((label, i) => {
+      const st = f === -1 || i < f ? 'ok' : i === f ? 'err' : 'skip';
+      return { label: label + (st === 'ok' && i === 2 ? ' (' + ms + ' ms)' : ''), mark: st === 'ok' ? '✓' : st === 'err' ? '✕' : '–',
+        icon: 'flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;' + (st === 'ok' ? 'background:#E3F1F0;color:#0B5554' : st === 'err' ? 'background:#B42318;color:#fff' : 'background:#EEF2F2;color:#8A9796'),
+        text: st === 'skip' ? 'color:#8A9796' : st === 'err' ? 'color:#8E1B1B;font-weight:600' : '' };
+    });
+    const blocked = f !== -1;
+    const e = ERR[s.sim];
+    return {
+      infoOpen: s.info, toggleInfo: () => this.setState({ info: !s.info }),
+      arrow: 'display:inline-block;transition:transform 0.15s;' + (s.info ? 'transform:rotate(90deg)' : ''),
+      noTech: s.tech === 'no', techAsk: s.tech === 'ask', techOpen: s.tech === 'open',
+      openTech: () => this.setState({ tech: 'ask', techErr: false }),
+      techPw: s.techPw, onTechPw: ev => this.setState({ techPw: ev.target.value }),
+      unlock: () => s.techPw === '1234' ? this.setState({ tech: 'open', techErr: false }) : this.setState({ techErr: true }),
+      techErr: s.techErr, iniSaved: s.iniSaved, saveIni: () => this.setState({ iniSaved: true, sim: 'ok' }),
+      steps, hasError: blocked, errTitle: e ? e[0] : '', errCode: e ? e[1] : '', errFix: e ? e[2] : '',
+      badge: 'padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;' + (blocked ? 'background:#FBE3E3;color:#8E1B1B' : 'background:#E3F1F0;color:#0B5554'),
+      badgeText: blocked ? 'Sem conexão' : 'Conectado',
+      retest: () => this.setState({ n: s.n + 1 }),
+      sim: s.sim, onSim: ev => this.setState({ sim: ev.target.value, ok: '', err: '' }),
+      blocked, formDim: blocked ? 'opacity:0.6' : '',
+      btnLabel: blocked ? 'Sem conexão com o banco' : 'Entrar', btnStyle: blocked ? 'background:#8A9796;cursor:not-allowed' : '',
+      u: s.u, pw: s.pw, onU: ev => this.setState({ u: ev.target.value, err: '' }), onPw: ev => this.setState({ pw: ev.target.value, err: '' }),
+      pwType: s.show ? 'text' : 'password', pwToggle: s.show ? 'Ocultar' : 'Mostrar', pwToggleLabel: s.show ? 'Ocultar senha' : 'Mostrar senha',
+      togglePw: () => this.setState({ show: !s.show }),
+      hasErr: !!s.err, err: s.err, ok: !!s.ok, okText: s.ok,
+      login: ev => { ev.preventDefault(); if (blocked) return;
+        if (s.tries >= 5) { this.setState({ err: 'Usuário bloqueado após 5 tentativas. Peça ao administrador para liberar.' }); return; }
+        const name = USERS[s.u.trim().toLowerCase()];
+        if (name && s.pw === '1234') this.setState({ ok: 'Bem-vinda, ' + name + '. Acesso registrado neste computador.', err: '', tries: 0 });
+        else { const t = s.tries + 1; this.setState({ tries: t, ok: '', err: t >= 5 ? 'Usuário bloqueado após 5 tentativas. Peça ao administrador para liberar.' : 'Usuário ou senha incorretos. Tentativa ' + t + ' de 5.' }); } }
+    };
+  }
+}
+</script>
+</body>
+</html>

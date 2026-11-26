@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Implantador do Banco de Dados</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+label{display:block;font-size:13.5px;font-weight:600;margin-bottom:5px}
+input,select{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #B9CCCB;border-radius:6px;font-size:14px;font-family:inherit;color:#12302F;background:#fff}
+</style>
+</helmet>
+<div style="width: 980px; height: 700px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; color: #12302F; background: #fff; border: 1px solid #9AA8A7; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 36px; flex: none; background: #F3F3F3; border-bottom: 1px solid #DDDDDD; display: flex; align-items: center; justify-content: space-between; padding-left: 12px; font-size: 13px">
+<span>Implantador do Banco de Dados</span>
+<span style="display: flex"><span style="width: 46px; text-align: center">–</span><span style="width: 46px; text-align: center">□</span><span style="width: 46px; text-align: center">✕</span></span>
+</div>
+<div style="flex: 1; display: flex; min-height: 0">
+<aside style="width: 250px; flex: none; background: #0F3B3A; color: #D6E8E7; padding: 24px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<div style="color: #fff; font-weight: 700; font-size: 17px; margin-bottom: 4px">Banco de dados</div>
+<div style="font-size: 12.5px; color: #9DC3C1; margin-bottom: 14px">Rode só no computador principal (servidor).</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><div style="{{n.style}}"><span style="{{n.dot}}">{{n.num}}</span>{{n.label}}</div></sc-for>
+</aside>
+<main style="flex: 1; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+
+<sc-if value="{{s0}}" hint-placeholder-val="{{ true }}">
+<h1 style="margin: 0; font-size: 22px">Preparar o banco de dados da clínica</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #3F5352">Este programa instala o PostgreSQL (se precisar), cria o banco <strong>econcenter</strong> com toda a estrutura e deixa o servidor pronto para os outros computadores. Ele não instala o aplicativo da recepção nem da médica: isso é feito pelo Instalador do Cliente.</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+<button type="button" role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="{{m.style}}"><span style="display: block; font-weight: 700; font-size: 15px">{{m.t}}</span><span style="display: block; font-size: 13.5px; color: #4F6463; margin-top: 2px">{{m.d}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{s1}}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 22px">PostgreSQL</h1>
+<div style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 8px; background: #FDF1E3; color: #7A3A06; font-size: 14px">PostgreSQL não foi encontrado neste computador. Ele será instalado agora (vem junto com este implantador).</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<div><label for="pg-pw">Senha do administrador do banco</label><input id="pg-pw" type="password" value="xxxxxxxxxxxx"><div style="font-size: 12.5px; color: #4F6463; margin-top: 4px">Guarde em lugar seguro. Só é usada para manutenção.</div></div>
+<div><label for="pg-pw2">Repita a senha</label><input id="pg-pw2" type="password" value="xxxxxxxxxxxx"></div>
+<div><label for="pg-dir">Pasta dos dados do banco</label><input id="pg-dir" value="C:\Econcenter\BancoDeDados"><div style="font-size: 12.5px; color: #4F6463; margin-top: 4px">Fora da pasta do Google Drive, de propósito.</div></div>
+<div><label for="pg-port">Porta</label><input id="pg-port" value="5432"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 22px">Banco e rede da clínica</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<div><label for="db-n">Nome do banco</label><input id="db-n" value="econcenter"></div>
+<div><label for="db-srv">Nome deste computador na rede</label><input id="db-srv" value="SERVIDOR" readonly></div>
+<div style="grid-column: span 2"><label for="db-share">Pasta de imagens e laudos (será compartilhada na rede)</label><input id="db-share" value="C:\Econcenter\Arquivos  →  compartilhada como \\SERVIDOR\Econcenter"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked style="width: 18px; height: 18px"> Aceitar conexões só dos computadores da rede da clínica</label>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked style="width: 18px; height: 18px"> Liberar o banco no firewall do Windows (só rede interna)</label>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked style="width: 18px; height: 18px"> Criar a tarefa de cópia de segurança diária</label>
+</div>
+</sc-if>
+
+<sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 22px">Primeiro administrador do sistema</h1>
+<p style="margin: 0; font-size: 14px; color: #3F5352">É quem vai entrar primeiro e cadastrar os outros usuários (recepção, médica, auxiliar).</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<div><label for="ad-n">Nome</label><input id="ad-n" value="Creuzelina"></div>
+<div><label for="ad-u">Usuário</label><input id="ad-u" value="admin"></div>
+<div><label for="ad-p">Senha</label><input id="ad-p" type="password" value="xxxxxxxxxx"></div>
+<div><label for="ad-p2">Repita a senha</label><input id="ad-p2" type="password" value="xxxxxxxxxx"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 22px">{{runTitle}}</h1>
+<div style="height: 8px; border-radius: 999px; background: #E3EAE9; overflow: hidden"><div style="{{bar}}"></div></div>
+<div style="display: flex; flex-direction: column; gap: 5px; overflow: hidden">
+<sc-for list="{{tasks}}" as="t" hint-placeholder-count="10"><div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="{{t.icon}}">{{t.mark}}</span><span style="{{t.txt}}">{{t.label}}</span></div></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{s5}}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 22px">Banco pronto</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #3F5352">O banco <strong>econcenter</strong> está no ar no computador <strong>SERVIDOR</strong>. Agora instale o aplicativo nos outros computadores com o <strong>Instalador do Cliente</strong>: ele encontra este servidor sozinho.</p>
+<div style="background: #F4F7F7; border-radius: 8px; padding: 12px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 4px">
+<span><strong>config.ini gerado em:</strong> C:\Econcenter\Instaladores\config.ini</span>
+<span style="color: #4F6463">Use se algum computador não encontrar o servidor sozinho (copie por pendrive).</span>
+</div>
+<div style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 10px 12px; font-size: 13.5px">Deixe este computador ligado durante o expediente: todos os outros dependem dele.</div>
+</sc-if>
+
+<div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #E3E9E8; padding-top: 14px">
+<span style="font-size: 12.5px; color: #6B7B7A">Versão da estrutura: 13</span>
+<div style="display: flex; gap: 8px">
+<button type="button" onClick="{{back}}" disabled="{{noBack}}" style="padding: 9px 18px; border-radius: 6px; border: 1px solid #B9CCCB; background: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; color: #12302F">Voltar</button>
+<button type="button" onClick="{{next}}" style="padding: 9px 22px; border-radius: 6px; border: 0; background: #0B6B6A; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">{{nextLabel}}</button>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":980,"height":700}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0, mode: 'nova', done: 0 }; }
+  renderVals() {
+    const s = this.state;
+    const upd = s.mode === 'atualizar';
+    const flow = upd ? [0, 4, 5] : [0, 1, 2, 3, 4, 5];
+    const names = ['Início', 'PostgreSQL', 'Banco e rede', 'Administrador', 'Instalação', 'Pronto'];
+    const TASKS = upd
+      ? ['Fazer cópia de segurança antes de atualizar', 'Conferir versão atual da estrutura (12)', 'Aplicar atualização 12 → 13', 'Conferir dados e índices', 'Registrar a nova versão (13)']
+      : ['Instalar o PostgreSQL', 'Criar o banco econcenter', 'Criar o usuário do aplicativo (sem poder de apagar)', 'Criar as tabelas, chaves e restrições', 'Criar as sequências começando em 0', 'Criar os índices de busca', 'Cadastrar perfis e permissões padrão', 'Cadastrar o administrador', 'Liberar a rede da clínica e o firewall', 'Compartilhar a pasta \\\\SERVIDOR\\Econcenter', 'Gerar o config.ini para os computadores'];
+    const pos = flow.indexOf(s.step);
+    const go = d => { const np = Math.max(0, Math.min(flow.length - 1, pos + d)); this.setState({ step: flow[np], done: flow[np] === 4 ? 0 : s.done }); };
+    const running = s.step === 4;
+    return {
+      s0: s.step === 0, s1: s.step === 1, s2: s.step === 2, s3: s.step === 3, s4: s.step === 4, s5: s.step === 5,
+      nav: flow.map((k, i) => ({ num: String(i + 1), label: names[k],
+        style: 'display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:6px;font-size:14px;' + (k === s.step ? 'background:#E3F1F0;color:#0F3B3A;font-weight:700' : ''),
+        dot: 'width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;' + (i < pos ? 'background:#5BD08A;color:#0F3B3A' : k === s.step ? 'background:#0F3B3A;color:#fff' : 'background:rgba(255,255,255,0.15);color:#D6E8E7') })),
+      modes: [['nova', 'Nova instalação', 'Primeira vez: instala o PostgreSQL e cria o banco do zero.'], ['atualizar', 'Atualizar estrutura do banco', 'Quando sai uma versão nova do sistema. Faz cópia de segurança antes e não perde nenhum dado.']].map(([id, t, d]) => ({ t, d, on: s.mode === id, pick: () => this.setState({ mode: id }),
+        style: 'text-align:left;font-family:inherit;color:#12302F;cursor:pointer;padding:14px 16px;border-radius:8px;' + (s.mode === id ? 'background:#F1F8F7;border:2px solid #0B6B6A' : 'background:#fff;border:1px solid #DDE5E4') })),
+      runTitle: s.done >= TASKS.length ? 'Tudo certo' : (upd ? 'Atualizando a estrutura…' : 'Instalando…') + ' (' + s.done + ' de ' + TASKS.length + ')',
+      bar: 'height:100%;background:#0B6B6A;border-radius:999px;width:' + Math.round(s.done / TASKS.length * 100) + '%',
+      tasks: TASKS.map((label, i) => ({ label, mark: i < s.done ? '✓' : i === s.done ? '…' : '',
+        icon: 'flex:none;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;' + (i < s.done ? 'background:#E3F1F0;color:#0B5554' : i === s.done ? 'background:#FDF1E3;color:#7A3A06' : 'background:#EEF2F2'),
+        txt: i < s.done ? '' : i === s.done ? 'font-weight:600' : 'color:#8A9796' })),
+      noBack: pos === 0 || running || s.step === 5,
+      back: () => go(-1),
+      nextLabel: s.step === 5 ? 'Concluir' : running ? (s.done >= TASKS.length ? 'Avançar' : 'Executar próximo passo') : s.step === 3 || (upd && s.step === 0) ? (upd ? 'Atualizar' : 'Instalar') : 'Avançar',
+      next: () => { if (running && s.done < TASKS.length) { this.setState({ done: s.done + 1 }); return; } if (s.step === 5) { this.setState({ step: 0, done: 0 }); return; } go(1); }
+    };
+  }
+}
+</script>
+</body>
+</html>

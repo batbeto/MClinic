@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Exames no celular do paciente</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+.thumb{aspect-ratio:1;background:#1E2A2A;border-radius:8px;color:#C9D6D5;font-size:12px;display:flex;align-items:flex-end;padding:6px;box-sizing:border-box}
+.btn{display:block;text-align:center;padding:14px;border-radius:10px;background:#0B6B6A;color:#fff;text-decoration:none;font-weight:600;font-size:16px}
+.btn2{display:block;text-align:center;padding:13px;border-radius:10px;border:1px solid #B9CCCB;color:#0F3B3A;text-decoration:none;font-weight:600;font-size:16px;background:#fff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F7F7; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+<div style="font-size: 12px; font-weight: 600; color: #4F6463; text-transform: uppercase; letter-spacing: 0.04em">Mensagem que chega no WhatsApp</div>
+<div style="background: #DCF3E4; border-radius: 12px 12px 12px 4px; padding: 12px 14px; font-size: 14px; line-height: 1.45">Olá, Clara! Seu exame na clínica já está pronto. Veja as imagens e o laudo aqui: <span style="color: #0B6B6A; font-weight: 600">econcenter.com.br/r/7K2P9</span><br>Código de acesso: <strong>482 915</strong></div>
+<div style="background: #fff; border: 1px solid #DDE5E4; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; align-items: center; gap: 8px"><div aria-hidden="true" style="width: 32px; height: 32px; border-radius: 6px; border: 1.5px dashed #9CC5C3; color: #4F6463; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="font-size: 16px; font-weight: 700; color: #0F3B3A">Nome da Clínica</div></div>
+<div style="font-size: 13px; color: #4F6463">Cidade · UF</div>
+</div>
+<div>
+<div style="font-size: 14px; color: #4F6463">Olá, Clara Nóbrega</div>
+<h1 style="margin: 2px 0 0; font-size: 20px">Ultrassom obstétrico</h1>
+<div style="font-size: 14px; color: #4F6463; margin-top: 2px">26/11/2026 · laudo assinado pelo médico</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<div class="thumb">Perfil</div>
+<div class="thumb">Coração</div>
+<div class="thumb">Coluna</div>
+<div class="thumb">Biometria</div>
+</div>
+<a class="btn" href="Portal.dc.html">Baixar laudo (PDF)</a>
+<a class="btn2" href="Portal.dc.html">Enviar para meu médico</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 16px">Seus exames anteriores</h2>
+<a href="Portal.dc.html" style="display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #DDE5E4; border-radius: 12px; padding: 14px; text-decoration: none; color: #12302F"><span><strong style="display: block; font-size: 15px">Obstétrico 1º trimestre</strong><span style="font-size: 13px; color: #4F6463">12/08/2026</span></span><span style="color: #0B6B6A; font-weight: 600; font-size: 14px">Abrir</span></a>
+<a href="Portal.dc.html" style="display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #DDE5E4; border-radius: 12px; padding: 14px; text-decoration: none; color: #12302F"><span><strong style="display: block; font-size: 15px">Transvaginal</strong><span style="font-size: 13px; color: #4F6463">04/06/2026</span></span><span style="color: #0B6B6A; font-weight: 600; font-size: 14px">Abrir</span></a>
+</div>
+<div style="font-size: 12px; color: #4F6463; margin-top: auto">Acesso protegido por código. Exemplo com dados fictícios.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

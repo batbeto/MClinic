@@ -1,0 +1,211 @@
+-- Econcenter — V002 — Dados iniciais (gerado por tools/gerar_v002.py; edite lá)
+SET search_path = econ, public;
+
+-- Perfis (Administrador = id 0, fixo)
+INSERT INTO perfis (nome, descricao, fixo) VALUES ('Administrador', 'Tudo, inclusive usuários e integrações', true);
+INSERT INTO perfis (nome, descricao, fixo) VALUES ('Médica', 'Laudos, assinatura e consulta', false);
+INSERT INTO perfis (nome, descricao, fixo) VALUES ('Recepção', 'Agenda, pacientes, caixa e guias', false);
+INSERT INTO perfis (nome, descricao, fixo) VALUES ('Auxiliar de laudo', 'Preenche laudos para a médica assinar', false);
+
+-- Permissões
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('ag_ver', 'Agenda', 'Ver a agenda', 1);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('ag_marcar', 'Agenda', 'Marcar e editar horários', 2);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('ag_remover', 'Agenda', 'Remover agendamentos (lixeira)', 3);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('ag_urg', 'Agenda', 'Encaixar urgência', 4);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('pac_ver', 'Pacientes', 'Ver pacientes e histórico', 5);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('pac_cad', 'Pacientes', 'Cadastrar e editar pacientes', 6);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('pac_desat', 'Pacientes', 'Desativar e ativar pacientes', 7);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('ld_preencher', 'Laudos', 'Preencher laudos', 8);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('ld_assinar', 'Laudos', 'Assinar laudos', 9);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('ld_enviar', 'Laudos', 'Imprimir e enviar resultados', 10);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('ld_retificar', 'Laudos', 'Reabrir laudo assinado (retificar)', 11);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('ex_cad', 'Cadastros', 'Cadastro de exames e textos normais', 12);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('med_cad', 'Cadastros', 'Médicos que encaminham', 13);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('fin_caixa', 'Financeiro', 'Receber pagamento e caixa do dia', 14);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('fin_ver', 'Financeiro', 'Ver financeiro completo e lucro', 15);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('fin_desp', 'Financeiro', 'Lançar despesas', 16);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('fin_nf', 'Financeiro', 'Emitir notas fiscais', 17);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('cv_guias', 'Convênios', 'Guias e autorizações', 18);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('cv_fat', 'Convênios', 'Faturamento, lotes e glosas', 19);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('cv_cad', 'Convênios', 'Cadastro de convênios e tabelas', 20);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('cfg_clinica', 'Configurações', 'Clínica, profissional e aparência', 21);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('cfg_horario', 'Configurações', 'Horário de trabalho e exceções', 22);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('cfg_sens', 'Configurações', 'Integrações: WhatsApp, Google Drive e banco', 23);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('cfg_ass', 'Configurações', 'Assinatura digital e nota fiscal', 24);
+INSERT INTO permissoes (chave, grupo, descricao, ordem) VALUES ('cfg_users', 'Configurações', 'Usuários e perfis', 25);
+
+-- Permissões de cada perfil (todas as combinações; permitido true/false)
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'ag_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'ag_marcar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'ag_remover', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'ag_urg', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'pac_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'pac_cad', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'pac_desat', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'ld_preencher', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'ld_assinar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'ld_enviar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'ld_retificar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'ex_cad', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'med_cad', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'fin_caixa', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'fin_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'fin_desp', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'fin_nf', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'cv_guias', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'cv_fat', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'cv_cad', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'cfg_clinica', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'cfg_horario', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'cfg_sens', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'cfg_ass', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (0, 'cfg_users', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'ag_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'ag_marcar', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'ag_remover', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'ag_urg', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'pac_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'pac_cad', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'pac_desat', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'ld_preencher', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'ld_assinar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'ld_enviar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'ld_retificar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'ex_cad', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'med_cad', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'fin_caixa', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'fin_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'fin_desp', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'fin_nf', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'cv_guias', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'cv_fat', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'cv_cad', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'cfg_clinica', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'cfg_horario', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'cfg_sens', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'cfg_ass', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (1, 'cfg_users', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'ag_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'ag_marcar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'ag_remover', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'ag_urg', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'pac_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'pac_cad', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'pac_desat', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'ld_preencher', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'ld_assinar', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'ld_enviar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'ld_retificar', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'ex_cad', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'med_cad', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'fin_caixa', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'fin_ver', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'fin_desp', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'fin_nf', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'cv_guias', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'cv_fat', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'cv_cad', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'cfg_clinica', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'cfg_horario', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'cfg_sens', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'cfg_ass', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (2, 'cfg_users', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'ag_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'ag_marcar', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'ag_remover', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'ag_urg', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'pac_ver', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'pac_cad', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'pac_desat', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'ld_preencher', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'ld_assinar', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'ld_enviar', true);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'ld_retificar', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'ex_cad', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'med_cad', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'fin_caixa', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'fin_ver', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'fin_desp', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'fin_nf', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'cv_guias', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'cv_fat', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'cv_cad', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'cfg_clinica', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'cfg_horario', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'cfg_sens', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'cfg_ass', false);
+INSERT INTO perfil_permissoes (perfil_id, permissao_chave, permitido) VALUES (3, 'cfg_users', false);
+
+-- Clínica (linha única; dados reais preenchidos em Configurações)
+INSERT INTO clinica (id) VALUES (0);
+
+-- Horário padrão: segunda a sexta, 13h às 17h, slots de 20 min
+INSERT INTO horarios_trabalho (dia_semana, inicio, fim, intervalo_min) VALUES (1, '13:00', '17:00', 20);
+INSERT INTO horarios_trabalho (dia_semana, inicio, fim, intervalo_min) VALUES (2, '13:00', '17:00', 20);
+INSERT INTO horarios_trabalho (dia_semana, inicio, fim, intervalo_min) VALUES (3, '13:00', '17:00', 20);
+INSERT INTO horarios_trabalho (dia_semana, inicio, fim, intervalo_min) VALUES (4, '13:00', '17:00', 20);
+INSERT INTO horarios_trabalho (dia_semana, inicio, fim, intervalo_min) VALUES (5, '13:00', '17:00', 20);
+
+-- Configurações gerais
+INSERT INTO configuracoes (chave, valor, descricao) VALUES ('seguranca.tentativas_bloqueio', '5', 'Tentativas de senha antes de bloquear');
+INSERT INTO configuracoes (chave, valor, descricao) VALUES ('seguranca.bloqueio_minutos', '15', 'Minutos de bloqueio após errar a senha');
+INSERT INTO configuracoes (chave, valor, descricao) VALUES ('seguranca.logout_inatividade', 'false', 'Nunca sair por inatividade (decisão da cliente)');
+INSERT INTO configuracoes (chave, valor, descricao) VALUES ('imagens.videos_habilitados', 'false', 'A clínica não usa vídeos');
+INSERT INTO configuracoes (chave, valor, descricao) VALUES ('imagens.qtd_padrao_laudo', '4', 'Imagens na página 2 do laudo (1 a 8)');
+INSERT INTO configuracoes (chave, valor, descricao) VALUES ('laudo.trava_minutos', '30', 'Libera a trava em edição após este tempo sem atividade');
+INSERT INTO configuracoes (chave, valor, descricao) VALUES ('nfse.municipio_ibge', '2402006', 'Caicó/RN — NFS-e padrão nacional');
+INSERT INTO configuracoes (chave, valor, descricao) VALUES ('nfse.codigo_servico', '40205', 'LC 116 item 4.02');
+
+-- Categorias de despesa
+INSERT INTO categorias_despesa (nome) VALUES ('Aluguel');
+INSERT INTO categorias_despesa (nome) VALUES ('Energia');
+INSERT INTO categorias_despesa (nome) VALUES ('Internet e telefone');
+INSERT INTO categorias_despesa (nome) VALUES ('Salários');
+INSERT INTO categorias_despesa (nome) VALUES ('Material de consumo');
+INSERT INTO categorias_despesa (nome) VALUES ('Manutenção de equipamento');
+INSERT INTO categorias_despesa (nome) VALUES ('Impostos');
+INSERT INTO categorias_despesa (nome) VALUES ('Contador');
+INSERT INTO categorias_despesa (nome) VALUES ('Outros');
+
+-- Exames (IDs a partir de 0 → EX-000000). TUSS vazio = confirmar com o convênio.
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Abdome total', '40901122', 20, 180.00, 4.00, 'Jejum de 8 horas.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Abdome superior', NULL, 20, 150.00, 4.00, 'Jejum de 8 horas.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Abdome inferior', NULL, 20, 150.00, 4.00, 'Bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Parede abdominal', NULL, 20, 150.00, 4.00, 'Sem preparo.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Regiões inguinais', NULL, 20, 150.00, 4.00, 'Sem preparo.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Aparelho urinário', NULL, 20, 160.00, 4.00, 'Bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Próstata', NULL, 20, 150.00, 4.00, 'Bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Transvaginal', '40901300', 20, 170.00, 7.00, 'Bexiga vazia.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Pélvica', NULL, 20, 160.00, 4.00, 'Bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Obstétrica', NULL, 20, 180.00, 4.00, 'Sem preparo.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Obstétrica morfológica 1º trimestre', NULL, 40, 250.00, 6.00, 'Sem preparo.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Obstétrica morfológica 2º trimestre', NULL, 40, 280.00, 6.00, 'Sem preparo.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Obstétrica morfológica 3º trimestre', NULL, 40, 250.00, 6.00, 'Sem preparo.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Mamas e regiões axilares', '40901114', 20, 160.00, 4.00, 'Sem preparo. Trazer mamografias e ultrassons anteriores.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Tireoide', NULL, 20, 200.00, 4.00, 'Sem preparo.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Região cervical', NULL, 20, 160.00, 4.00, 'Sem preparo.');
+INSERT INTO exames (nome, codigo_tuss, duracao_estimada_min, preco_particular, custo_estimado, preparo) VALUES ('Glândulas salivares', NULL, 20, 160.00, 4.00, 'Sem preparo.');
+
+-- Estruturas com texto Normal padrão
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Fígado', 'dimensões normais, contornos regulares e ecotextura homogênea.', 1 FROM exames WHERE nome = 'Abdome total';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Vesícula biliar', 'normodistendida, paredes finas, sem cálculos.', 2 FROM exames WHERE nome = 'Abdome total';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Vias biliares', 'sem dilatação.', 3 FROM exames WHERE nome = 'Abdome total';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Pâncreas', 'forma, dimensões e ecotextura normais.', 4 FROM exames WHERE nome = 'Abdome total';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Baço', 'dimensões e ecotextura normais.', 5 FROM exames WHERE nome = 'Abdome total';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Rins', 'tópicos, dimensões normais, sem dilatação ou cálculos.', 6 FROM exames WHERE nome = 'Abdome total';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Bexiga', 'repleta, paredes regulares, conteúdo anecoico.', 7 FROM exames WHERE nome = 'Abdome total';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Fígado', 'dimensões normais, contornos regulares e ecotextura homogênea.', 1 FROM exames WHERE nome = 'Abdome superior';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Vesícula biliar', 'normodistendida, paredes finas, sem cálculos.', 2 FROM exames WHERE nome = 'Abdome superior';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Pâncreas', 'forma, dimensões e ecotextura normais.', 3 FROM exames WHERE nome = 'Abdome superior';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Baço', 'dimensões e ecotextura normais.', 4 FROM exames WHERE nome = 'Abdome superior';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Lobo direito', 'dimensões normais, ecotextura homogênea, sem nódulos.', 1 FROM exames WHERE nome = 'Tireoide';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Lobo esquerdo', 'dimensões normais, ecotextura homogênea, sem nódulos.', 2 FROM exames WHERE nome = 'Tireoide';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Istmo', 'espessura normal.', 3 FROM exames WHERE nome = 'Tireoide';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Útero', 'em anteversão, contornos regulares, miométrio homogêneo.', 1 FROM exames WHERE nome = 'Transvaginal';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Endométrio', 'espessura compatível com a fase do ciclo.', 2 FROM exames WHERE nome = 'Transvaginal';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Ovário direito', 'dimensões e aspecto normais.', 3 FROM exames WHERE nome = 'Transvaginal';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Ovário esquerdo', 'dimensões e aspecto normais.', 4 FROM exames WHERE nome = 'Transvaginal';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Próstata', 'dimensões normais, contornos regulares, ecotextura homogênea.', 1 FROM exames WHERE nome = 'Próstata';
+INSERT INTO exame_estruturas (exame_id, nome, texto_normal, ordem) SELECT id, 'Bexiga', 'repleta, paredes regulares, sem resíduo pós-miccional significativo.', 2 FROM exames WHERE nome = 'Próstata';
+
+INSERT INTO versao_banco (versao, descricao) VALUES (2, 'Dados iniciais');

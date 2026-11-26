@@ -1,0 +1,87 @@
+@* Tela de login. Usuário comum só vê o formulário; detalhes técnicos ficam em "▸ Mais informações". *@
+@inject Sessao Sessao
+
+<div class="login">
+    <div class="cartao">
+        <div class="marca" style="padding: 0 0 18px">
+            <div class="logo" style="border-color: var(--borda); color: var(--suave)">LOGO</div>
+            <div class="nome" style="color: var(--texto)">Nome da Clínica</div>
+        </div>
+        <form @onsubmit="Entrar" @onsubmit:preventDefault>
+            <label for="login">Usuário</label>
+            <input id="login" @bind="login" autocomplete="username" autofocus />
+            <label for="senha">Senha</label>
+            <input id="senha" type="password" @bind="senha" autocomplete="current-password" />
+            <button class="btn" style="width: 100%; margin-top: 18px" disabled="@ocupado">@(ocupado ? "Entrando…" : "Entrar")</button>
+        </form>
+
+        @if (mensagem is not null)
+        {
+            <div class="erro" role="alert">@mensagem</div>
+        }
+
+        @if (semConexao)
+        {
+            <button class="mais" @onclick="AlternarDetalhes">@(detalhes ? "▾" : "▸") Mais informações</button>
+            @if (detalhes)
+            {
+                <div style="font-size: 14px; margin-top: 8px">
+                    <div>Este computador: <strong>@(Sessao.Config?.EstacaoNome ?? Environment.MachineName)</strong></div>
+                    @if (teste is null) { <p>Testando…</p> }
+                    else
+                    {
+                        <ol class="etapas">
+                            @foreach (var e in teste.Etapas)
+                            {
+                                <li class="@(e.Ok ? "ok" : "erro")">@(e.Ok ? "✔" : "✖") @e.Titulo</li>
+                            }
+                        </ol>
+                        @if (teste.Falha is { } f)
+                        {
+                            <p><strong>@f.Codigo</strong> · @f.Detalhe</p>
+                            <p>Como resolver: @f.ComoResolver</p>
+                        }
+                        <button class="btn2" @onclick="Testar">Testar de novo</button>
+                        @* Fase 1: "Configurar conexão (administrador)" pedindo a senha técnica (hash em [Tecnico] do config.ini) *@
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private string login = "", senha = "";
+    private string? mensagem;
+    private bool ocupado, semConexao, detalhes;
+    private ResultadoTeste? teste;
+
+    private async Task Entrar()
+    {
+        ocupado = true; mensagem = null;
+        var r = await Sessao.EntrarAsync(login, senha);
+        ocupado = false;
+        semConexao = r == Sessao.ResultadoLogin.SemConexao;
+        mensagem = r switch
+        {
+            Sessao.ResultadoLogin.Invalido => "Usuário ou senha incorretos.",
+            Sessao.ResultadoLogin.Bloqueado => "Muitas tentativas. Aguarde 15 minutos ou peça ao administrador para liberar.",
+            Sessao.ResultadoLogin.SemConexao => ResultadoTeste.MensagemSimples,
+            _ => null,
+        };
+        senha = "";
+    }
+
+    private async Task AlternarDetalhes()
+    {
+        detalhes = !detalhes;
+        if (detalhes && teste is null) await Testar();
+    }
+
+    private async Task Testar()
+    {
+        teste = null;
+        StateHasChanged();
+        teste = await Sessao.TestarConexaoAsync();
+    }
+}

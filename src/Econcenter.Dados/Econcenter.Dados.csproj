@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Acesso ao PostgreSQL (Npgsql), teste de conexão e migrações. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Econcenter.Core\Econcenter.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Scripts SQL vão embutidos na DLL: o Implantador sempre leva a versão certa -->
+    <EmbeddedResource Include="..\..\database\migrations\*.sql" LinkBase="Migracoes" LogicalName="Migracoes.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\database\papeis_e_permissoes.sql" LogicalName="Migracoes.papeis_e_permissoes.sql" />
+  </ItemGroup>
+</Project>

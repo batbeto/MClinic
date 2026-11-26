@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Cadastro de exames</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#F4F7F7}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+.nav a{display:block;padding:12px 14px;border-radius:8px;color:#D6E8E7;text-decoration:none;font-size:15px;font-weight:500}
+.nav a:hover{background:#1A504E;color:#fff}
+.nav a.on{background:#E3F1F0;color:#0F3B3A;font-weight:600}
+.card{background:#fff;border:1px solid #DDE5E4;border-radius:12px;padding:20px;box-sizing:border-box}
+.btn{padding:12px 18px;border-radius:8px;background:#0B6B6A;color:#fff;font-weight:600;font-size:15px;border:0;cursor:pointer;font-family:inherit;min-height:44px}
+.btn2{padding:11px 16px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;font-weight:600;font-size:15px;background:#fff;cursor:pointer;font-family:inherit;min-height:44px}
+.lnk{background:none;border:0;padding:10px 8px;font:600 14px Inter,sans-serif;color:#0B6B6A;cursor:pointer;min-height:44px}
+.del{background:none;border:0;padding:10px 8px;font:600 14px Inter,sans-serif;color:#A1350B;cursor:pointer;min-height:44px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:#4F6463;font-weight:600;padding:10px 12px;border-bottom:1px solid #DDE5E4;white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid #EEF2F2;vertical-align:middle}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input,textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #B9CCCB;border-radius:8px;font-size:15px;font-family:inherit;color:#12302F;background:#fff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1700px; background: #F4F7F7">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #0F3B3A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D6E8E7; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a class="on" href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D6E8E7; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 28px">Cadastro de exames de ultrassonografia</h1>
+<div style="font-size: 15px; color: #4F6463; margin-top: 4px">Os exames daqui aparecem na agenda, no cadastro do paciente e no financeiro.</div>
+</div>
+<button type="button" class="btn" onClick="{{startNew}}">+ Novo exame</button>
+</div>
+<sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #E3F1F0; color: #0B5554; border-radius: 8px; padding: 12px 14px; font-size: 15px; font-weight: 600">{{msg}}</div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="card" style="flex: 3 1 520px; min-width: 0; padding: 8px 8px 4px">
+<label style="display: flex; gap: 8px; align-items: center; font-weight: 500; font-size: 14px; padding: 10px 12px; margin: 0"><input type="checkbox" checked="{{showOff}}" onChange="{{toggleShowOff}}" style="width: 18px; height: 18px"> Mostrar exames desativados</label>
+<div style="overflow-x: auto">
+<table>
+<thead><tr><th>Código</th><th>Exame</th><th>Duração</th><th>Preço</th><th>Custo material</th><th>Preparo</th><th>Laudo normal</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<tr style="{{r.rowStyle}}">
+<td style="font-size: 13px; font-weight: 700; color: #0B6B6A; white-space: nowrap">{{r.code}}</td>
+<td style="font-weight: 600">{{r.nome}}<sc-if value="{{r.inactive}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 12px; font-weight: 700; color: #6B7B7A">DESATIVADO</span></sc-if><sc-if value="{{r.avulso}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 12px; font-weight: 700; color: #4B3B9A">ADICIONADO NO BALCÃO · configurar quando quiser</span></sc-if></td>
+<td style="white-space: nowrap">{{r.dur}} min</td>
+<td style="white-space: nowrap">R$ {{r.preco}}</td>
+<td style="white-space: nowrap">R$ {{r.custo}}</td>
+<td style="font-size: 14px; color: #4F6463">{{r.preparo}}</td>
+<td style="font-size: 14px; white-space: nowrap"><span style="{{r.normStyle}}">{{r.normText}}</span></td>
+<td style="white-space: nowrap; text-align: right">
+<button type="button" class="lnk" onClick="{{r.edit}}" aria-label="Editar {{r.nome}}">Editar</button>
+<button type="button" onClick="{{r.toggle}}" style="{{r.togStyle}}" aria-label="{{r.togLabel}} {{r.nome}}">{{r.togLabel}}</button>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+<aside class="card" style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{noForm}}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; font-size: 18px">Como usar</h2>
+<p style="margin: 0; font-size: 15px; color: #4F6463; line-height: 1.5">Clique em <strong>+ Novo exame</strong> para cadastrar, em <strong>Editar</strong> para mudar preço, duração ou preparo, e em <strong>Desativar</strong> para tirar da lista um exame que a clínica não faz mais. Nada é apagado: dá para ativar de novo.</p>
+<p style="margin: 0; font-size: 15px; color: #4F6463; line-height: 1.5">Exames já feitos continuam no histórico dos pacientes mesmo se o exame for excluído daqui. Tudo o que você salvar aqui fica gravado no banco de dados.</p>
+</sc-if>
+<sc-if value="{{hasForm}}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 18px">{{formTitle}}</h2>
+<div><label for="nome">Nome do exame</label><input id="nome" value="{{form.nome}}" onChange="{{h.nome}}" placeholder="Ex.: Abdome superior"></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div><label for="dur">Duração (min)</label><input id="dur" value="{{form.dur}}" onChange="{{h.dur}}" inputmode="numeric"></div>
+<div><label for="preco">Preço (R$)</label><input id="preco" value="{{form.preco}}" onChange="{{h.preco}}" inputmode="decimal"></div>
+<div><label for="custo">Material (R$)</label><input id="custo" value="{{form.custo}}" onChange="{{h.custo}}" inputmode="decimal"></div>
+</div>
+<div style="border-top: 1px solid #DDE5E4; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+<div>
+<h3 style="margin: 0; font-size: 16px">Laudo padrão — Normal</h3>
+<div class="help" style="font-size: 13px; color: #4F6463; margin-top: 4px">Escreva o texto normal de cada estrutura. No laudo guiado ele já vem preenchido quando a estrutura está <strong>Normal</strong>. Fica salvo no banco de dados junto com o exame.</div>
+</div>
+<sc-for list="{{normRows}}" as="n" hint-placeholder-count="3">
+<div style="{{n.boxStyle}}">
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<div style="flex: 1"><label for="{{n.idName}}">Estrutura</label><input id="{{n.idName}}" value="{{n.estrutura}}" onChange="{{n.onName}}" placeholder="Ex.: Fígado"></div>
+<button type="button" onClick="{{n.toggle}}" style="{{n.togStyle}}">{{n.togLabel}}</button>
+</div>
+<div><label for="{{n.idText}}">Texto quando está Normal</label><textarea id="{{n.idText}}" rows="2" value="{{n.texto}}" onChange="{{n.onText}}" placeholder="Ex.: dimensões normais, contornos regulares e ecotextura homogênea." style="resize: vertical; line-height: 1.45"></textarea></div>
+</div>
+</sc-for>
+<button type="button" class="btn2" onClick="{{addNorm}}">+ Adicionar estrutura</button>
+<div><label for="concl">Conclusão quando tudo estiver Normal</label><textarea id="concl" rows="2" value="{{form.concl}}" onChange="{{h.concl}}" placeholder="Ex.: Exame dentro dos limites da normalidade." style="resize: vertical; line-height: 1.45"></textarea></div>
+</div>
+<div><label for="preparo">Indicações de preparo</label><textarea id="preparo" rows="6" onChange="{{h.preparo}}" value="{{form.preparo}}" placeholder="Ex.: Jejum de 8 horas. Pode tomar água. Trazer exames anteriores." style="resize: vertical; line-height: 1.45"></textarea>
+<div style="font-size: 13px; color: #4F6463; margin-top: 6px">Este texto vai automaticamente na confirmação do horário por WhatsApp.</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; font-weight: 600; color: #4F6463">Assim chega no WhatsApp do paciente:</div>
+<div style="background: #DCF3E4; border-radius: 12px 12px 12px 4px; padding: 12px 14px; font-size: 14px; line-height: 1.45; white-space: pre-line">{{waText}}</div>
+</div>
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 10px 12px; font-size: 14px">Preencha pelo menos o nome e o preço.</div>
+</sc-if>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<button type="button" class="btn" onClick="{{save}}">Salvar exame</button>
+<button type="button" class="btn2" onClick="{{close}}">Cancelar</button>
+</div>
+</sc-if>
+</aside>
+</div>
+<div style="font-size: 13px; color: #4F6463">Valores e textos de exemplo. No sistema de verdade tudo fica salvo no banco de dados; no modelo, só enquanto a tela estiver aberta.</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = {
+      exams: [
+        { id: 1, nome: 'Abdome total', dur: '20', preco: '180,00', custo: '4,00', preparo: 'Jejum de 8 horas.' },
+        { id: 2, nome: 'Abdome superior', dur: '20', preco: '150,00', custo: '4,00', preparo: 'Jejum de 8 horas.' },
+        { id: 3, nome: 'Abdome inferior', dur: '20', preco: '150,00', custo: '4,00', preparo: 'Bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.' },
+        { id: 4, nome: 'Parede abdominal', dur: '20', preco: '150,00', custo: '4,00', preparo: 'Sem preparo.' },
+        { id: 5, nome: 'Regiões inguinais', dur: '20', preco: '150,00', custo: '4,00', preparo: 'Sem preparo.' },
+        { id: 6, nome: 'Aparelho urinário', dur: '20', preco: '160,00', custo: '4,00', preparo: 'Bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.' },
+        { id: 7, nome: 'Próstata', dur: '20', preco: '150,00', custo: '4,00', preparo: 'Bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.' },
+        { id: 8, nome: 'Transvaginal', dur: '20', preco: '170,00', custo: '7,00', preparo: 'Bexiga vazia.' },
+        { id: 9, nome: 'Pélvica', dur: '20', preco: '160,00', custo: '4,00', preparo: 'Bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.' },
+        { id: 10, nome: 'Obstétrica', dur: '20', preco: '180,00', custo: '4,00', preparo: 'Sem preparo.' },
+        { id: 11, nome: 'Obstétrica morfológica 1º trimestre', dur: '40', preco: '250,00', custo: '6,00', preparo: 'Sem preparo.' },
+        { id: 12, nome: 'Obstétrica morfológica 2º trimestre', dur: '40', preco: '280,00', custo: '6,00', preparo: 'Sem preparo.' },
+        { id: 13, nome: 'Obstétrica morfológica 3º trimestre', dur: '40', preco: '250,00', custo: '6,00', preparo: 'Sem preparo.' },
+        { id: 14, nome: 'Mamas e regiões axilares', dur: '20', preco: '160,00', custo: '4,00', preparo: 'Sem preparo. Trazer mamografias e ultrassons anteriores.' },
+        { id: 15, nome: 'Tireoide', dur: '20', preco: '200,00', custo: '4,00', preparo: 'Sem preparo.' },
+        { id: 16, nome: 'Região cervical', dur: '20', preco: '160,00', custo: '4,00', preparo: 'Sem preparo.' },
+        { id: 17, nome: 'Glândulas salivares', dur: '20', preco: '160,00', custo: '4,00', preparo: 'Sem preparo.' },
+        { id: 18, nome: 'Partes moles do braço', dur: '', preco: '', custo: '', preparo: '', avulso: true }
+      ],
+      editing: null, form: null, asking: null, err: false, msg: '', nextId: 19, showOff: false
+    };
+    const N = {
+      'Abdome total': [['Fígado', 'dimensões normais, contornos regulares e ecotextura homogênea.'], ['Vesícula biliar', 'normodistendida, paredes finas, sem cálculos.'], ['Vias biliares', 'sem dilatação.'], ['Pâncreas', 'forma, dimensões e ecotextura normais.'], ['Baço', 'dimensões e ecotextura normais.'], ['Rins', 'tópicos, dimensões normais, sem dilatação ou cálculos.'], ['Bexiga', 'repleta, paredes regulares, conteúdo anecoico.']],
+      'Abdome superior': [['Fígado', 'dimensões normais, contornos regulares e ecotextura homogênea.'], ['Vesícula biliar', 'normodistendida, paredes finas, sem cálculos.'], ['Pâncreas', 'forma, dimensões e ecotextura normais.'], ['Baço', 'dimensões e ecotextura normais.']],
+      'Tireoide': [['Lobo direito', 'dimensões normais, ecotextura homogênea, sem nódulos.'], ['Lobo esquerdo', 'dimensões normais, ecotextura homogênea, sem nódulos.'], ['Istmo', 'espessura normal.']],
+      'Transvaginal': [['Útero', 'em anteversão, contornos regulares, miométrio homogêneo.'], ['Endométrio', 'espessura compatível com a fase do ciclo.'], ['Ovário direito', 'dimensões e aspecto normais.'], ['Ovário esquerdo', 'dimensões e aspecto normais.']],
+      'Próstata': [['Próstata', 'dimensões normais, contornos regulares, ecotextura homogênea.'], ['Bexiga', 'repleta, paredes regulares, sem resíduo pós-miccional significativo.']]
+    };
+    this.state.exams = this.state.exams.map(e => ({ ...e, normal: (N[e.nome] || []).map(([estrutura, texto]) => ({ estrutura, texto })), concl: N[e.nome] ? 'Exame dentro dos limites da normalidade.' : '' }));
+  }
+  renderVals() {
+    const s = this.state;
+    const empty = { nome: '', dur: '20', preco: '', custo: '', preparo: '', concl: '', normal: [] };
+    const rows = s.exams.filter(x => s.showOff || x.ativo !== false).map(x => ({
+      ...x, code: 'EX-' + String(x.id - 1).padStart(6, '0'), inactive: x.ativo === false, avulso: !!x.avulso && x.ativo !== false, dur: x.dur || '—', preco: x.preco || '—', custo: x.custo || '—', preparo: x.preparo || 'sem preparo cadastrado',
+      togLabel: x.ativo === false ? 'Ativar' : 'Desativar',
+      togStyle: 'background:none;border:0;padding:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px;color:' + (x.ativo === false ? '#0B6B6A' : '#A1350B'),
+      toggle: () => this.setState({ exams: this.state.exams.map(e => e.id === x.id ? { ...e, ativo: e.ativo === false } : e), msg: 'Exame "' + x.nome + '" ' + (x.ativo === false ? 'ativado de novo.' : 'desativado. Ele não aparece mais para marcar, mas o histórico continua.') }),
+      rowStyle: (s.editing === x.id ? 'background:#F1F8F7;' : '') + (x.ativo === false ? 'opacity:0.55' : ''),
+      normText: (x.normal || []).filter(n => n.ativo !== false).length ? (x.normal || []).filter(n => n.ativo !== false).length + ' estruturas' : 'não preenchido',
+      normStyle: 'display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;' + ((x.normal || []).length ? 'background:#E3F1F0;color:#0B5554' : 'background:#FDF1E3;color:#7A3A06'),
+      edit: () => this.setState({ editing: x.id, form: { ...x, normal: (x.normal || []).map(n => ({ ...n })) }, asking: null, err: false, msg: '' }),
+    }));
+    const h = {};
+    Object.keys(empty).filter(k => k !== 'normal').forEach(k => { h[k] = (e) => this.setState({ form: { ...this.state.form, [k]: e.target.value } }); });
+    const save = () => {
+      const f = this.state.form;
+      if (!f.nome.trim() || !String(f.preco).trim()) { this.setState({ err: true }); return; }
+      if (this.state.editing === 'new') {
+        this.setState({ exams: [...this.state.exams, { ...f, id: this.state.nextId }], nextId: this.state.nextId + 1, editing: null, form: null, err: false, msg: 'Exame "' + f.nome + '" cadastrado.' });
+      } else {
+        this.setState({ exams: this.state.exams.map(e => e.id === this.state.editing ? { ...f, id: e.id } : e), editing: null, form: null, err: false, msg: 'Exame "' + f.nome + '" atualizado.' });
+      }
+    };
+    return {
+      rows, h, save, showOff: s.showOff, toggleShowOff: () => this.setState({ showOff: !s.showOff }),
+      normRows: (s.form ? s.form.normal : []).map((n, i) => ({
+        ...n, boxStyle: 'border:1px solid #DDE5E4;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#FAFCFC;' + (n.ativo === false ? 'opacity:0.55' : ''), idName: 'n-nome-' + i, idText: 'n-txt-' + i,
+        onName: (e) => this.setState({ form: { ...this.state.form, normal: this.state.form.normal.map((m, j) => j === i ? { ...m, estrutura: e.target.value } : m) } }),
+        onText: (e) => this.setState({ form: { ...this.state.form, normal: this.state.form.normal.map((m, j) => j === i ? { ...m, texto: e.target.value } : m) } }),
+        togLabel: n.ativo === false ? 'Ativar' : 'Desativar',
+        togStyle: 'flex:none;background:none;border:0;padding:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px;color:' + (n.ativo === false ? '#0B6B6A' : '#A1350B'),
+        toggle: () => this.setState({ form: { ...this.state.form, normal: this.state.form.normal.map((m, j) => j === i ? { ...m, ativo: m.ativo === false } : m) } })
+      })),
+      addNorm: () => this.setState({ form: { ...this.state.form, normal: [...this.state.form.normal, { estrutura: '', texto: '' }] } }),
+      waText: 'Olá, Maria! Seu exame de ' + ((s.form && s.form.nome.trim()) || '[nome do exame]') + ' está marcado para sexta, 27/11, às 14:00, na [Nome da Clínica].\n\nPreparo:\n' + ((s.form && s.form.preparo.trim()) || '[as indicações de preparo aparecem aqui]') + '\n\nResponda 1 para confirmar ou 2 para remarcar.',
+      form: s.form || empty,
+      hasForm: !!s.form, noForm: !s.form,
+      formTitle: s.editing === 'new' ? 'Novo exame' : 'Editar exame',
+      hasErr: s.err, hasMsg: !!s.msg, msg: s.msg,
+      startNew: () => this.setState({ editing: 'new', form: { ...empty }, asking: null, err: false, msg: '' }),
+      close: () => this.setState({ editing: null, form: null, err: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

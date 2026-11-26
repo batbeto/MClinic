@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Histórico do paciente</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#F4F7F7}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+.nav a{display:block;padding:12px 14px;border-radius:8px;color:#D6E8E7;text-decoration:none;font-size:15px;font-weight:500}
+.nav a:hover{background:#1A504E;color:#fff}
+.nav a.on{background:#E3F1F0;color:#0F3B3A;font-weight:600}
+.card{background:#fff;border:1px solid #DDE5E4;border-radius:12px;padding:20px;box-sizing:border-box}
+.chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.btn{display:inline-block;padding:10px 16px;border-radius:8px;background:#0B6B6A;color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.btn2{display:inline-block;padding:9px 14px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;text-decoration:none;font-weight:600;font-size:14px;background:#fff}
+.thumb{width:72px;height:72px;background:#1E2A2A;border-radius:6px;flex:none}
+dt{font-size:13px;color:#4F6463}dd{margin:2px 0 12px;font-size:15px;font-weight:500}
+</style>
+</helmet>
+<div style="position: relative; display: flex; flex-wrap: wrap; min-height: 960px; background: #F4F7F7">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #0F3B3A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D6E8E7; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a class="on" href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D6E8E7; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<div style="font-size: 14px; color: #4F6463"><a href="Pacientes.dc.html">Pacientes</a> › Ficha</div>
+<h1 style="margin: 4px 0 0; font-size: 28px">Joana Medeiros <span style="font-size: 15px; font-weight: 700; color: #0B6B6A; background: #E3F1F0; padding: 4px 10px; border-radius: 999px; vertical-align: middle">PAC-000214</span></h1>
+<div style="font-size: 15px; color: #4F6463; margin-top: 4px">31 anos · (84) 9 9999-0000 · Particular · 4 exames na clínica</div>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<button type="button" onClick="{{togglePac}}" style="{{togPacStyle}}">{{togPacLabel}}</button>
+<a class="btn2" href="Portal.dc.html">Reenviar resultados</a>
+<a class="btn2" href="Cadastro.dc.html">+ Novo paciente</a>
+<a class="btn" href="Agenda.dc.html">+ Marcar novo exame</a>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 18px">Todos os exames <span style="font-size: 14px; color: #4F6463; font-weight: 500">· clique para ver as imagens</span></h2>
+<sc-for list="{{hist}}" as="e" hint-placeholder-count="4">
+<button type="button" onClick="{{e.open}}" disabled="{{e.future}}" style="{{e.cardStyle}}">
+<span style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%">
+<span><span style="display: block; font-weight: 600; font-size: 16px; color: #12302F">{{e.exam}}</span><span style="display: block; font-size: 14px; color: #4F6463">{{e.date}} · {{e.info}}</span></span>
+<span style="{{e.chipStyle}}">{{e.chip}}</span>
+</span>
+<span style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{e.thumbs}}" as="t" hint-placeholder-count="3"><span style="{{t.style}}">{{t.icon}}</span></sc-for>
+</span>
+</button>
+</sc-for>
+</section>
+<aside style="flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div class="card">
+<h2 style="margin: 0 0 14px; font-size: 18px">Dados da paciente</h2>
+<dl style="margin: 0">
+<dt>CPF</dt><dd>000.000.000-00</dd>
+<dt>Nascimento</dt><dd>14/03/1995</dd>
+<dt>WhatsApp</dt><dd>(84) 9 9999-0000</dd>
+<dt>Médico que pediu</dt><dd>Dra. obstetra (exemplo)</dd>
+<dt>Gestação</dt><dd>DUM 18/06/2026 · DPP 25/03/2027</dd>
+<dt>Termo LGPD</dt><dd>Assinado em 03/09/2026</dd>
+</dl>
+</div>
+<div class="card">
+<h2 style="margin: 0 0 12px; font-size: 18px">Pagamentos</h2>
+<div style="display: flex; justify-content: space-between; font-size: 15px; padding: 8px 0; border-bottom: 1px solid #EEF2F2"><span>03/09 · Obstétrico</span><strong>R$ 200,00 Pix</strong></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px; padding: 8px 0; border-bottom: 1px solid #EEF2F2"><span>10/07 · Transvaginal</span><strong>R$ 170,00 cartão</strong></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px; padding: 8px 0"><span>18/02/25 · Tireoide</span><strong>R$ 160,00 Pix</strong></div>
+</div>
+</aside>
+</div>
+<div style="font-size: 13px; color: #4F6463">Imagens, laudos e pagamentos ficam salvos no computador da clínica, com cópia na nuvem. Nomes e valores são exemplos.</div>
+</main>
+<sc-if value="{{modalOn}}" hint-placeholder-val="{{ false }}">
+<div onClick="{{close}}" style="position: absolute; inset: 0; background: rgba(12, 28, 28, 0.55); display: flex; align-items: flex-start; justify-content: center; padding: 96px 24px; box-sizing: border-box; z-index: 10">
+<div role="dialog" aria-modal="true" aria-label="Imagens do exame" onClick="{{stop}}" style="background: #fff; border-radius: 14px; width: 100%; max-width: 760px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.25)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div><div style="font-size: 13px; color: #4F6463">{{mPatient}}</div><h2 style="margin: 2px 0 0; font-size: 20px">{{mExam}}</h2><div style="font-size: 14px; color: #4F6463; margin-top: 2px">{{mDate}} · {{mCount}}</div></div>
+<button type="button" onClick="{{close}}" aria-label="Fechar" style="background: #F4F7F7; border: 0; border-radius: 8px; width: 44px; height: 44px; font-size: 20px; cursor: pointer; color: #12302F">×</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{mImages}}" as="im" hint-placeholder-count="6">
+<figure style="margin: 0"><div style="{{im.style}}">{{im.icon}}</div><figcaption style="font-size: 13px; color: #4F6463; margin-top: 4px">{{im.label}}</figcaption></figure>
+</sc-for>
+</div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; border-top: 1px solid #EEF2F2; padding-top: 14px"><a href="Paciente.dc.html" style="font-weight: 600">Abrir ficha completa</a><a href="Impressao.dc.html" style="font-weight: 600">Imprimir laudo</a><a href="Portal.dc.html" style="font-weight: 600">Reenviar por WhatsApp</a></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: null, off: false }; }
+  renderVals() {
+    const IMG = {
+      'Abdome total': ['Fígado', 'Vesícula biliar', 'Pâncreas', 'Baço', 'Rim direito', 'Rim esquerdo'],
+      'Aparelho urinário': ['Rim direito', 'Rim esquerdo', 'Bexiga'],
+      'Próstata': ['Próstata transversal', 'Próstata longitudinal', 'Bexiga pós-miccional'],
+      'Transvaginal': ['Útero', 'Endométrio', 'Ovário direito', 'Ovário esquerdo'],
+      'Pélvica': ['Útero', 'Ovário direito', 'Ovário esquerdo'],
+      'Obstétrica': ['Feto', 'Biometria', 'Placenta'],
+      'Obstétrica morfológica 1º trimestre': ['Translucência nucal', 'Osso nasal', 'Biometria'],
+      'Obstétrica morfológica 2º trimestre': ['Perfil', 'Coração', 'Coluna', 'Biometria'],
+      'Tireoide': ['Lobo direito', 'Lobo esquerdo', 'Istmo'],
+      'Mamas e regiões axilares': ['Mama direita', 'Mama esquerda', 'Axila direita', 'Axila esquerda'],
+      'Região cervical': ['Cadeia direita', 'Cadeia esquerda'],
+      'Regiões inguinais': ['Inguinal direita', 'Inguinal esquerda'],
+      'Glândulas salivares': ['Parótida direita', 'Parótida esquerda', 'Submandibulares']
+    };
+    const tile = l => ({ label: l, icon: l === 'Vídeo' ? '▶ vídeo' : '', style: 'aspect-ratio:4/3;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font:600 14px Inter,sans-serif;background:' + (l === 'Vídeo' ? '#0F3B3A' : '#1E2A2A') });
+    const H = [
+      ['Obstétrica morfológica 2º trimestre', '26/11/2026', 'AT-000452 · hoje, 14:40', 'Agendado', true],
+      ['Obstétrica morfológica 1º trimestre', '03/09/2026', 'AT-000318 · LD-000702', 'Entregue · visto pela paciente', false],
+      ['Transvaginal', '10/07/2026', 'AT-000241 · LD-000533', 'Entregue por WhatsApp', false],
+      ['Tireoide', '18/02/2025', 'AT-000087 · LD-000190', 'Entregue por e-mail', false]
+    ];
+    const hist = H.map((h, i) => {
+      const imgs = IMG[h[0]] || ['Imagem 1', 'Imagem 2', 'Imagem 3'];
+      return {
+        exam: h[0], date: h[1], info: h[2], chip: h[3], future: h[4],
+        chipStyle: 'display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;height:fit-content;' + (h[4] ? 'background:#EAF0FB;color:#2B4C86' : 'background:#E3F1F0;color:#0B5554'),
+        cardStyle: 'text-align:left;font-family:inherit;width:100%;background:#fff;border:1px solid ' + (h[4] ? '#9CC5C3' : '#DDE5E4') + ';border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;cursor:' + (h[4] ? 'default' : 'pointer'),
+        thumbs: h[4] ? [] : imgs.slice(0, 4).map(l => ({ icon: l === 'Vídeo' ? '▶' : '', style: 'width:64px;height:64px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;background:' + (l === 'Vídeo' ? '#0F3B3A' : '#1E2A2A') })),
+        open: () => { if (!h[4]) this.setState({ open: i }); }
+      };
+    });
+    const o = this.state.open;
+    const cur = o === null ? H[1] : H[o];
+    const imgs = IMG[cur[0]] || ['Imagem 1', 'Imagem 2', 'Imagem 3'];
+    return {
+      togPacLabel: this.state.off ? 'Ativar cadastro' : 'Desativar cadastro', togglePac: () => this.setState({ off: !this.state.off }),
+      togPacStyle: 'padding:9px 14px;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;background:#fff;min-height:44px;border:1px solid ' + (this.state.off ? '#9CC5C3;color:#0B6B6A' : '#E2B49A;color:#A1350B'),
+      hist, modalOn: o !== null,
+      mPatient: 'Joana Medeiros', mExam: cur[0], mDate: cur[1], mCount: imgs.length + ' imagens',
+      mImages: imgs.map(tile),
+      close: () => this.setState({ open: null }),
+      stop: (e) => e.stopPropagation()
+    };
+  }
+}
+</script>
+</body>
+</html>
