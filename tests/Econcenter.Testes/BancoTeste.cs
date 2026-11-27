@@ -21,6 +21,9 @@ public static class BancoTeste
     public static BancoEconcenter Banco => Instancia.Value.Banco ?? throw new InvalidOperationException(Instancia.Value.Motivo);
     public static string? MotivoIndisponivel => Instancia.Value.Banco is null ? Instancia.Value.Motivo : null;
 
+    /// <summary>String de conexão do banco de teste (para simular outro computador).</summary>
+    public static string StringConexao { get; private set; } = "";
+
     private static (BancoEconcenter?, string) Criar()
     {
         var caminho = Environment.GetEnvironmentVariable("ECON_TESTE_CONFIG") ?? ConfigIni.CaminhoPadrao;
@@ -39,6 +42,7 @@ public static class BancoTeste
                 if (v < BancoEconcenter.VersaoEsperada)
                     return (null, $"Banco {nomeBanco} na versão {v}; rode o Implantador com --banco {nomeBanco}.");
             }
+            StringConexao = cs;
             var banco = new BancoEconcenter(cs, "TESTES");
             banco.DefinirUsuario(0);   // administrador do banco de teste
             return (banco, "");
