@@ -41,9 +41,9 @@ Proposta original guardada em `docs/historico/2026-11-26-laudo-estruturado/`.
 - [x] Núcleo do laudo no Core (`Core/Laudo`): campos, preencher, contar vazios, inserir campo no cursor, normalizar, montar o laudo, estimar o espaço na folha — com testes
 - [x] Financeiro (dados): resumo, por exame, por dia e relatório do dia, filtro de/até; despesas com situação, editar, excluir/restaurar — com testes de integração
 - [x] Skill `econcenter-regras` atualizada
-- [ ] Médicos: WhatsApp embaixo do telefone e ações empilhadas — feito junto com a tela de Médicos (Fase 2)
+- [x] Médicos: WhatsApp embaixo do telefone e ações empilhadas — feito junto com a tela de Médicos (Fase 2)
 
-## Fase 2 — Agenda e pacientes (≈1 semana) · *em andamento*
+## ✅ Fase 2 — Agenda e pacientes (pronta em 27/11/2026)
 - [x] V006: médicos (situação, telefone, e-mail), busca de paciente parecido pelo telefone, tempo real nos médicos
 - [x] Agenda (dia/semana), horários de 20 min só como referência, vários no mesmo horário, encaixes fora do expediente, urgência, avulso digitado, lápis/lixeira com confirmação na linha → Cancelado com Desfazer, fins de semana/plantões, histórico de alterações (auditoria)
 - [x] Paciente novo cadastrado na mesma transação do atendimento + "É esta pessoa?" (mesmo telefone ou nome igual sem acento)
@@ -58,7 +58,9 @@ Proposta original guardada em `docs/historico/2026-11-26-laudo-estruturado/`.
 - [x] Agenda: "Registrar pagamento" (forma + valor, já com o total) e "Desfazer pagamento" no particular; convênio é cobrado depois
 - [x] Início do banco: exames hoje, sala de espera, laudos para assinar, **Recebido hoje** (`econ.recebido_por_forma`, só Finalizou e pago) com aviso de pago e ainda não finalizado (`vw_pago_nao_finalizado`), próximos pacientes
 - [x] Receita do Financeiro conta só atendimentos Finalizou
-- [ ] Tela de Médicos que encaminham (dados prontos em `MedicosRepositorio`): WhatsApp embaixo do telefone, ações empilhadas
+- [x] Médicos que encaminham: cadastro, situação (parceiro / possível parceiro), busca, pacientes encaminhados (vem da Agenda), WhatsApp embaixo do telefone, ações empilhadas, desativar/ativar
+- [x] App mira Windows 10 1809+ (`net10.0-windows10.0.17763.0`), exigência do WebView2
+- [x] Testes de regra e de integração da Fase 2 e da V007 no PostgreSQL
 
 ## Fase 3 — Laudo estruturado (≈1–2 semanas) → **MVP em uso na clínica** · *aguarda aprovação da cliente para começar*
 Sem imagens (são impressas pelo aparelho). Núcleo (`Core/Laudo`) e leitura dos modelos (`LaudoModelosRepositorio`) já prontos.
