@@ -37,16 +37,31 @@
     <div class="linha direita">
         <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar aparência</button>
     </div>
+
+    <section class="cartao pilha" style="gap: 14px">
+        <div><h2>Imagem de fundo da tela de login</h2>
+            <div class="help">PNG ou JPG de até 3 MB, de preferência larga (1920 × 1080). Aparece atrás do quadro de entrada, levemente escurecida. A logo da clínica já vai sozinha para o login, o menu e o laudo (Configurações › Clínica e profissional).</div></div>
+        <div class="linha" style="gap: 16px; align-items: flex-start">
+            <div class="fundo-previa" style="@(fundo is null ? "" : $"background-image: url('{fundo.DataUrl}')")">@(fundo is null ? "Fundo padrão" : "")</div>
+            <div class="pilha" style="gap: 8px">
+                <label for="c-fundo" style="margin: 0">Escolher imagem</label>
+                <InputFile id="c-fundo" accept="image/png,image/jpeg" OnChange="EscolherFundo" />
+                @if (fundo is not null) { <button type="button" class="btn2" disabled="@Ocupado" @onclick="TirarFundo">Voltar ao fundo padrão</button> }
+            </div>
+        </div>
+    </section>
 }
 
 @code {
     private DadosClinica? d;
     private LogoClinica? logo;
     private bool mudou;
+    private LogoClinica? fundo;
 
     protected override async Task CarregarAsync()
     {
         (d, logo) = await ClinicaRepositorio.ObterAsync(Banco);
+        fundo = await ClinicaRepositorio.FundoLoginAsync(Banco);
         mudou = false;
         Marca.Aplicar(d, logo);
     }
@@ -67,6 +82,42 @@
         mudou = false;
         Marca.Aplicar(d, logo);
     }, "Aparência salva. Os outros computadores veem a cor nova na próxima vez que abrirem o sistema.");
+
+    private async Task EscolherFundo(InputFileChangeEventArgs e)
+    {
+        var f = e.File;
+        if (f.ContentType is not ("image/png" or "image/jpeg")) { Aviso = new("Use uma imagem PNG ou JPG.", TipoAviso.Alerta); return; }
+        if (f.Size > ClinicaRepositorio.FundoTamanhoMaximo) { Aviso = new("A imagem passa de 3 MB. Diminua e tente de novo.", TipoAviso.Alerta); return; }
+        using var ms = new MemoryStream();
+        await f.OpenReadStream(ClinicaRepositorio.FundoTamanhoMaximo).CopyToAsync(ms);
+        var nova = new LogoClinica(ms.ToArray(), f.ContentType);
+        var antes = fundo;
+        await Executar(async () =>
+        {
+            d!.VersaoLinha = await ClinicaRepositorio.SalvarFundoLoginAsync(Banco, d.VersaoLinha, nova);
+            fundo = nova;
+            Marca.AplicarFundo(fundo);
+        }, "Imagem de fundo do login salva.", () => VoltarFundo(antes));
+    }
+
+    private Task TirarFundo()
+    {
+        var antes = fundo;
+        return Executar(async () =>
+        {
+            d!.VersaoLinha = await ClinicaRepositorio.SalvarFundoLoginAsync(Banco, d.VersaoLinha, null);
+            fundo = null;
+            Marca.AplicarFundo(null);
+        }, "O login voltou ao fundo padrão.", () => VoltarFundo(antes));
+    }
+
+    private async Task VoltarFundo(LogoClinica? anterior)
+    {
+        var (atual, _) = await ClinicaRepositorio.ObterAsync(Banco);
+        d!.VersaoLinha = await ClinicaRepositorio.SalvarFundoLoginAsync(Banco, atual.VersaoLinha, anterior);
+        fundo = anterior;
+        Marca.AplicarFundo(fundo);
+    }
 
     /// <summary>Saiu da aba sem salvar: o menu volta à cor gravada.</summary>
     public override void Dispose()

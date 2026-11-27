@@ -7,6 +7,7 @@
     <PackageReference Include="Npgsql" />
     <!-- Laudo em PDF A4 (Fase 3). Licença Community: gratuita para empresas com receita anual abaixo de US$ 1 milhão. -->
     <PackageReference Include="QuestPDF" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Econcenter.Core\Econcenter.Core.csproj" />

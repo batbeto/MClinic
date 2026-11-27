@@ -73,6 +73,28 @@ public static class ClinicaRepositorio
             ("logo", logo?.Bytes), ("logotipo", logo?.Tipo), ("v", d.VersaoLinha));
         return nova ?? throw new ConflitoEdicaoException("clinica", 0);
     }
+
+    /// <summary>Imagem de fundo da tela de login (até 3 MB). Lida antes do login, separada dos outros dados.</summary>
+    public const int FundoTamanhoMaximo = 3 * 1024 * 1024;
+
+    public static async Task<LogoClinica?> FundoLoginAsync(BancoEconcenter banco, CancellationToken ct = default)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        await using var c = Sql.Cmd(con, "SELECT fundo_login, fundo_login_tipo FROM econ.clinica WHERE id = 0");
+        await using var r = await c.ExecuteReaderAsync(ct);
+        return await r.ReadAsync(ct) && !r.IsDBNull(0) && !r.IsDBNull(1) ? new LogoClinica((byte[])r[0], r.GetString(1)) : null;
+    }
+
+    /// <summary>Troca (ou tira, com null) a imagem de fundo do login. Trava otimista na linha da clínica; retorna a nova versão.</summary>
+    public static async Task<int> SalvarFundoLoginAsync(BancoEconcenter banco, int versao, LogoClinica? imagem, CancellationToken ct = default)
+    {
+        if (imagem is not null && (imagem.Bytes.Length > FundoTamanhoMaximo || imagem.Tipo is not ("image/png" or "image/jpeg")))
+            throw new RegraNegocioException("Use uma imagem PNG ou JPG de até 3 MB.");
+        await using var con = await banco.AbrirAsync(ct);
+        return await Sql.ScalarAsync<int?>(con, null, """
+            UPDATE econ.clinica SET fundo_login = @i, fundo_login_tipo = @t WHERE id = 0 AND versao_linha = @v RETURNING versao_linha
+            """, ct, ("i", imagem?.Bytes), ("t", imagem?.Tipo), ("v", versao)) ?? throw new ConflitoEdicaoException("clinica", 0);
+    }
 }
 
 /// <summary>Ajustes chave/valor (econ.configuracoes).</summary>

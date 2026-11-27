@@ -12,6 +12,8 @@ public sealed class MarcaClinica(Sessao sessao)
     public string Nome { get; private set; } = DadosClinica.NomeGenerico;
     public string CorMenu { get; private set; } = DadosClinica.CorPadrao;
     public string? LogoDataUrl { get; private set; }
+    /// <summary>Imagem de fundo da tela de login (Configurações › Aparência); null = fundo padrão.</summary>
+    public string? FundoLoginDataUrl { get; private set; }
 
     public event Action? AoMudar;
 
@@ -22,9 +24,16 @@ public sealed class MarcaClinica(Sessao sessao)
         try
         {
             var (d, logo) = await ClinicaRepositorio.ObterAsync(sessao.Banco);
+            FundoLoginDataUrl = (await ClinicaRepositorio.FundoLoginAsync(sessao.Banco))?.DataUrl;
             Aplicar(d, logo);
         }
-        catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { }
+        catch (Exception ex) when (Sessao.EhFalhaConexao(ex) || ex is Npgsql.PostgresException) { }
+    }
+
+    public void AplicarFundo(LogoClinica? fundo)
+    {
+        FundoLoginDataUrl = fundo?.DataUrl;
+        AoMudar?.Invoke();
     }
 
     public void Aplicar(DadosClinica d, LogoClinica? logo)

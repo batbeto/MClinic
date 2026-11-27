@@ -41,7 +41,7 @@ public class LaudoEstruturadoBancoTestes
     public async Task Nota_fiscal_e_imagens_fora_do_sistema()
     {
         var catalogo = await PerfisRepositorio.CatalogoAsync(B);
-        Assert.Equal(25, catalogo.Count);   // 24 + cfg_pagto (V007)
+        Assert.Equal(26, catalogo.Count);   // 24 + cfg_pagto (V007) + wa_atender (V010)
         Assert.DoesNotContain(catalogo, p => p.Chave == "fin_nf");
         Assert.Equal("Ver relatório (receita e atendimentos)", catalogo.Single(p => p.Chave == "fin_ver").Descricao);
         Assert.Equal("Assinatura digital", catalogo.Single(p => p.Chave == "cfg_ass").Descricao);

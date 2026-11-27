@@ -1,6 +1,6 @@
 @page "/configuracoes"
 @* Configurações — referência: docs/prototipo/Configuracoes.dc.html.
-   Abas sem permissão somem. Assinatura digital entra na Fase 6; nota fiscal e imagens ficam fora do sistema. *@
+   Abas sem permissão somem. Assinatura digital (Fase 6): ICP-Brasil em nuvem ou A1/A3; nota fiscal e imagens ficam fora do sistema. *@
 @inject Sessao Sessao
 @using Econcenter.Desktop.Componentes.Configuracoes
 
@@ -24,6 +24,7 @@
             case "horario": <ConfigHorario />; break;
             case "excecoes": <ConfigExcecoes />; break;
             case "pagto": <ConfigFormasPagamento />; break;
+            case "assinatura": <ConfigAssinaturaDigital />; break;
             case "conexao":
                 <section class="cartao pilha" style="gap: 16px">
                     <div class="topo">
@@ -48,6 +49,7 @@
         if (u.Pode(Permissoes.CfgClinica)) abas.AddRange([("clinica", "Clínica e profissional"), ("aparencia", "Aparência")]);
         if (u.Pode(Permissoes.CfgHorario)) abas.AddRange([("horario", "Horário de trabalho"), ("excecoes", "Exceções e urgências")]);
         if (u.Pode(Permissoes.CfgPagamentos)) abas.Add(("pagto", "Formas de pagamento"));
+        if (u.Pode(Permissoes.CfgAssinatura)) abas.Add(("assinatura", "Assinatura"));
         if (u.EhAdministrador) abas.Add(("conexao", "Conexão com o banco · admin"));
         atual = abas.Count > 0 ? abas[0].Id : "";
     }

@@ -13,6 +13,8 @@
     <!-- Desktop: WPF + Blazor Hybrid -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Wpf" Version="10.0.130" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <!-- Assinatura digital do laudo (CMS / PAdES), Fase 6 -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Laudo em PDF e imagens DICOM (fases 2 e 3) -->
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="fo-dicom" Version="5.2.6" />

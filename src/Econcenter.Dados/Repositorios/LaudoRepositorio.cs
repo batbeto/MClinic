@@ -505,7 +505,7 @@ public static class LaudoRepositorio
     /// "Assinar e finalizar (médica)": assinatura manual (o laudo impresso é assinado à mão; ICP-Brasil entra na Fase 6).
     /// Guarda a versão "assinado". O gatilho passa o atendimento para Finalizou quando todos estiverem assinados.
     /// </summary>
-    public static async Task AssinarAsync(BancoEconcenter banco, long atendimentoId, CancellationToken ct = default)
+    public static async Task AssinarAsync(BancoEconcenter banco, long atendimentoId, CancellationToken ct = default, string tipoAssinatura = "manual")
     {
         await using var con = await banco.AbrirAsync(ct);
         await using var tx = await con.BeginTransactionAsync(ct);
@@ -520,9 +520,9 @@ public static class LaudoRepositorio
         foreach (var (id, texto) in ids)
         {
             await Sql.ExecAsync(con, tx, """
-                UPDATE econ.laudos SET status = 'assinado', assinado_em = now(), assinado_por = econ.usuario_atual(), tipo_assinatura = 'manual'
+                UPDATE econ.laudos SET status = 'assinado', assinado_em = now(), assinado_por = econ.usuario_atual(), tipo_assinatura = @tipo
                  WHERE id = @id
-                """, ct, ("id", id));
+                """, ct, ("id", id), ("tipo", tipoAssinatura));
             await Sql.ExecAsync(con, tx, "INSERT INTO econ.laudo_versoes (laudo_id, versao, motivo, texto_final) VALUES (@l, 0, 'assinado', @t)", ct,
                 ("l", id), ("t", texto));
         }

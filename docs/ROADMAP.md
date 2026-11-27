@@ -94,11 +94,20 @@ Sem imagens (são impressas pelo aparelho).
 - [ ] Validar o XML no validador TISS de cada operadora (o arquivo não foi conferido contra o XSD oficial da ANS); CNES e CBO saem como "não informado"
 - [ ] Conferir a tela no app com os convênios reais da clínica
 
-## Fase 6 — Integrações e nuvem (≈1–2 semanas)
-- [ ] WhatsApp (UAZAPI / Z-API / Meta oficial): confirmação com preparo, lembrete, resultado
-- [ ] Google Drive (Drive for desktop espelhando \\SERVIDOR\Econcenter) + backup diário do banco (pg_dump)
-- [ ] Link do paciente (serviço Nuvem) com validade
-- [ ] Assinatura ICP-Brasil em nuvem (VIDaaS/BirdID)
+## Fase 6 — Integrações e nuvem · *em andamento (código pronto em 27/11/2026; falta testar com contas reais)*
+- [x] V010: mensagens viram conversas (entrada/saída, fila pendente → enviando → enviada/entregue/lida/falhou), mensagens padronizadas (`modelos_mensagem`) com variáveis automáticas ({paciente}, {data}, {hora}, {exames}, {preparo}, {link}, {codigo}…) e campos {c1}…{cN} digitados na hora; permissão `wa_atender`
+- [x] WhatsApp (UAZAPI / Z-API / API oficial da Meta, com modelo aprovado): Integrações › WhatsApp (tokens cifrados AES-GCM no banco, teste de envio) e envios automáticos: confirmação ao marcar (com preparo), lembrete na véspera (hora configurável), resultado pronto, paciente faltou — só para o que for marcado depois de ligar
+- [x] Tela WhatsApp: lista de conversas (não lidas, "pediu para remarcar", "envio com falha"), conversa com status ✓/✓✓/lida e "Tentar de novo", envio com mensagem padronizada (campos {cN} + prévia) ou texto livre, cadastro das mensagens padronizadas (+ campo, variáveis, envio automático, modelo da Meta), nova conversa por paciente ou número
+- [x] Carteiro (todo computador, a cada 30 s, fila com SKIP LOCKED): cria automáticas, envia a fila e busca na nuvem as respostas; "1" confirma o atendimento, "2" marca pedido de remarcar
+- [x] Serviço na nuvem (Econcenter.Nuvem): webhooks dos 3 provedores (Meta com X-Hub-Signature-256), fila de eventos para o app, link do paciente com código de 6 números, validade (30 dias), bloqueio após 5 erros; ver `docs/nuvem/LEIA-ME.md`
+- [x] Laudos › entrega: PDF guardado em `\\SERVIDOR\Econcenter\Laudos\AAAA\MM` (`laudos.pdf_caminho` + SHA-256), "Enviar link pelo WhatsApp", "Enviar PDF pelo WhatsApp", "Tirar link do ar"; laudo enviado fica "entregue"
+- [x] Assinatura digital (Configurações › Assinatura, `cfg_ass`): ICP-Brasil em nuvem (VIDaaS / BirdID: CPF + código do app) ou A1/A3 instalado no Windows; PDF em PAdES (ETSI.CAdES.detached, atualização incremental) guardado na pasta do servidor; entrega usa sempre o arquivo assinado
+- [x] Google Drive: pasta do servidor espelhada pelo Drive para computador e/ou API (OAuth de app de computador): copiar laudos assinados (organização por paciente/ano/exame) e as cópias do banco
+- [x] Cópias de segurança: pg_dump cifrado (AES-256-GCM, senha das cópias), a cada 4 h e às 20 h (ou 1 h / diário), 30 diárias + 12 mensais, só no computador escolhido (SERVIDOR); "Fazer cópia agora" e "Restaurar uma cópia" (gera o .backup para o pg_restore)
+- [x] Testes: regras, provedores e PSC com HTTP falso, webhooks, PAdES conferido com CMS, cópia cifrada/adulterada/cortada, retenção, fila/automáticas/respostas e entrega no PostgreSQL
+- [ ] Testar com as contas reais: provedor de WhatsApp, serviço na nuvem publicado (HTTPS), Google Cloud (OAuth) e certificado da médica (VIDaaS/BirdID ou A1/A3); validar o PDF assinado no Validador ITI (validar.iti.gov.br)
+- [ ] gov.br (assinatura avançada) não entrou: o CFM pede ICP-Brasil para documento médico
+- [x] V011: imagem de fundo da tela de login (Configurações › Aparência, PNG/JPG até 3 MB, com Desfazer; a auditoria registra só "(imagem)"); crédito de quem construiu o sistema no login e no rodapé do menu (nome e CNPJ do MEI, sem CPF)
 
 ## Fase 7 — Instaladores e entrega
 - [ ] Implantador com assistente visual de 6 passos (protótipo ImplantadorBanco) incluindo PostgreSQL

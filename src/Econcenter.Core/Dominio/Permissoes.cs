@@ -40,11 +40,13 @@ public static class Permissoes
     public const string CfgUsuarios = "cfg_users";
     /// <summary>Configurações › Formas de pagamento (V007; só Administrador por padrão).</summary>
     public const string CfgPagamentos = "cfg_pagto";
+    /// <summary>Painel de atendimento do WhatsApp (V010; Administrador e Recepção).</summary>
+    public const string WaAtender = "wa_atender";
 
     public const long PerfilAdministradorId = 0;
 
     /// <summary>
-    /// As 25 chaves em uso, na ordem da tabela econ.permissoes. "fin_nf" ficou inativa na V004:
+    /// As 26 chaves em uso, na ordem da tabela econ.permissoes. "fin_nf" ficou inativa na V004:
     /// a nota fiscal é emitida manualmente, fora do sistema.
     /// </summary>
     public static readonly IReadOnlyList<string> Todas =
@@ -56,6 +58,7 @@ public static class Permissoes
         FinCaixa, FinVer, FinDespesas,
         CvGuias, CvFaturamento, CvCadastro,
         CfgClinica, CfgHorario, CfgSensiveis, CfgAssinatura, CfgUsuarios, CfgPagamentos,
+        WaAtender,
     ];
 
     /// <summary>Grupos com chave sensível ganham o selo "sensível" na tela de perfis.</summary>

@@ -21,6 +21,8 @@ public partial class MainWindow : Window
         sc.AddSingleton<Sessao>();
         sc.AddSingleton<MarcaClinica>();
         sc.AddSingleton<TempoReal>();
+        sc.AddSingleton<Carteiro>();
+        sc.AddSingleton<Guardiao>();
         _sp = sc.BuildServiceProvider();
         Resources.Add("services", _sp);
         InitializeComponent();
@@ -31,6 +33,8 @@ public partial class MainWindow : Window
     {
         base.OnClosing(e);
         try { await _sp.GetRequiredService<TempoReal>().DisposeAsync(); } catch { /* fechando mesmo assim */ }
+        try { await _sp.GetRequiredService<Carteiro>().DisposeAsync(); } catch { /* fechando mesmo assim */ }
+        try { await _sp.GetRequiredService<Guardiao>().DisposeAsync(); } catch { /* fechando mesmo assim */ }
         try { await _sp.GetRequiredService<Sessao>().EncerrarAsync(); } catch { /* fechando mesmo assim */ }
     }
 }

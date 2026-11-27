@@ -1,4 +1,4 @@
-﻿using Econcenter.Core.Configuracao;
+using Econcenter.Core.Configuracao;
 using Npgsql;
 
 namespace Econcenter.Dados;
@@ -11,7 +11,7 @@ namespace Econcenter.Dados;
 public sealed class BancoEconcenter : IAsyncDisposable
 {
     /// <summary>Versão de estrutura que esta versão do app espera (última migração).</summary>
-    public const int VersaoEsperada = 9;
+    public const int VersaoEsperada = 11;
 
     private readonly NpgsqlDataSource _fonte;
     private long? _usuarioId;
@@ -26,7 +26,14 @@ public sealed class BancoEconcenter : IAsyncDisposable
         Estacao = estacao;
         _stringConexao = stringConexao;
         _fonte = NpgsqlDataSource.Create(stringConexao);
+        Cofre = new Seguranca.CofreSegredos(new NpgsqlConnectionStringBuilder(stringConexao).Password ?? "");
     }
+
+    /// <summary>Dados da conexão (para o pg_dump da cópia de segurança). Nunca vai para a tela.</summary>
+    internal NpgsqlConnectionStringBuilder Conexao() => new(_stringConexao);
+
+    /// <summary>Cifra os tokens das integrações (chave derivada da senha do app no banco).</summary>
+    public Seguranca.CofreSegredos Cofre { get; }
 
     private readonly string _stringConexao;
 

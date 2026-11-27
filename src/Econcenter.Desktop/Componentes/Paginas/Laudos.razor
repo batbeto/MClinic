@@ -7,6 +7,7 @@
 @inherits PaginaBase
 @using Econcenter.Core.Laudo
 @using Econcenter.Dados.Impressao
+@using Econcenter.Dados.Entrega
 @using Econcenter.Desktop.Componentes.Laudos
 
 <div class="pagina" style="gap: 14px">
@@ -171,14 +172,55 @@
                                 <strong>Com a médica para assinar</strong>
                                 @if (Usuario.Pode(Permissoes.LdAssinar))
                                 {
-                                    <button type="button" class="btn" disabled="@Ocupado" @onclick="Assinar">Assinar e finalizar (médica)</button>
-                                    <div class="help" style="margin: 0">Assinatura à mão no papel (a digital ICP-Brasil entra na Fase 6). Ao assinar, o atendimento vai para Finalizou e o pagamento entra no Recebido hoje.</div>
+                                    @if (assinaturaCfg?.Digital == true)
+                                    {
+                                        @if (assinaturaCfg.Modo == "nuvem")
+                                        {
+                                            <div class="grid2" style="grid-template-columns: 1fr 1fr; gap: 8px">
+                                                <div><label for="ass-cpf">CPF da médica</label><input id="ass-cpf" @bind="assCpf" inputmode="numeric" /></div>
+                                                <div><label for="ass-cod">Código do app</label><input id="ass-cod" @bind="assCodigo" inputmode="numeric" maxlength="8" autocomplete="one-time-code" /></div>
+                                            </div>
+                                        }
+                                        <button type="button" class="btn" disabled="@Ocupado" @onclick="AssinarDigital">Assinar com certificado digital</button>
+                                        <button type="button" class="btn2" disabled="@Ocupado" @onclick="Assinar">Assinar à mão (papel)</button>
+                                        <div class="help" style="margin: 0">@(assinaturaCfg.Modo == "nuvem" ? "Abra o app do certificado (VIDaaS / BirdID) e digite o código." : "O Windows pede o PIN do certificado.") O PDF assinado (ICP-Brasil) fica na pasta do servidor. O atendimento vai para Finalizou.</div>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn" disabled="@Ocupado" @onclick="Assinar">Assinar e finalizar (médica)</button>
+                                        <div class="help" style="margin: 0">Assinatura à mão no papel (a digital se liga em Configurações › Assinatura). Ao assinar, o atendimento vai para Finalizou e o pagamento entra no Recebido hoje.</div>
+                                    }
                                 }
                             </div>
                         }
                         @if (exames.Count > 0 && exames.All(e => e.Status is StatusLaudo.Assinado or StatusLaudo.Entregue))
                         {
-                            <div class="cartao" role="status" style="padding: 14px; font-weight: 600; color: #1E6B3A">Atendimento finalizado: laudos assinados.</div>
+                            <div class="cartao pilha" role="status" style="gap: 8px; padding: 14px">
+                                <strong style="color: #1E6B3A">Atendimento finalizado: laudos assinados.</strong>
+                                @if (entrega is { } en)
+                                {
+                                    <div class="help" style="margin: 0; font-size: 13px; line-height: 1.5">
+                                        @(en.PdfsNaPasta > 0 ? $"PDF guardado na pasta do servidor ({en.PdfsNaPasta})." : "PDF ainda não está na pasta do servidor.")
+                                        @if (en.Link is { } lk) { <br />@($"Link no ar até {lk.ExpiraEm:dd/MM} · código {lk.Codigo} · {lk.Acessos} {(lk.Acessos == 1 ? "acesso" : "acessos")}") }
+                                        @if (en.EnviadoEm is { } ee) { <br />@($"Enviado pelo WhatsApp em {ee:dd/MM HH:mm}.") }
+                                        @if (en.UltimoErro is { } ue) { <br /><span style="color: #A1350B">Último envio falhou: @ue</span> }
+                                    </div>
+                                    @if (Usuario.Pode(Permissoes.LdEnviar))
+                                    {
+                                        @if (en.Telefone is null) { <div class="help" style="margin: 0">O paciente não tem celular no cadastro: não dá para mandar pelo WhatsApp.</div> }
+                                        else if (!en.WhatsAppLigado) { <div class="help" style="margin: 0">WhatsApp desligado em Integrações.</div> }
+                                        else
+                                        {
+                                            <button type="button" class="btn" disabled="@(Ocupado || !en.NuvemPronta)" title="@(en.NuvemPronta ? "" : "Configure o serviço na nuvem em Integrações")" @onclick="() => EnviarResultado(false)">Enviar link pelo WhatsApp</button>
+                                            <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => EnviarResultado(true)">Enviar PDF pelo WhatsApp</button>
+                                        }
+                                        <div class="linha" style="gap: 2px">
+                                            <button type="button" class="lnk lnk-ok pq" disabled="@Ocupado" @onclick="GuardarNaPasta">Guardar PDF na pasta</button>
+                                            @if (en.Link is not null) { <button type="button" class="lnk pq" disabled="@Ocupado" @onclick="RevogarLink">Tirar link do ar</button> }
+                                        </div>
+                                    }
+                                }
+                            </div>
                         }
                         <button type="button" class="btn2" @onclick="AbrirComparar">Comparar com laudos anteriores (@anteriores.Count)</button>
                         @if (laudo.UsaEstrutura)
@@ -324,9 +366,11 @@
         if (!Usuario.Pode(Permissoes.LdPreencher)) return;
         await LerFila();
         if (catalogo.Count == 0) catalogo = await CatalogoRepositorio.ListarAsync(Banco, false);
+        if (assinaturaCfg is null) { assinaturaCfg = (await Econcenter.Dados.Assinatura.ClientePsc.ConfigAsync(Banco)).Config; assCpf ??= assinaturaCfg.Cpf; }
         if (cab is null) return;
         cab = await LaudoRepositorio.CabecalhoAsync(Banco, cab.AtendimentoId) ?? cab;   // status atualizado (também de outro dia)
         exames = await LaudoRepositorio.ExamesAsync(Banco, cab.AtendimentoId);
+        await CarregarEntrega();
         if (laudo is not null && travadoPor is not null)
         {
             var aberto = await LaudoRepositorio.AbrirAsync(Banco, laudo.AtendimentoExameId, Usuario.Id);
@@ -345,6 +389,7 @@
                   ?? throw new RegraNegocioException("Atendimento não encontrado.");
             exames = await LaudoRepositorio.ExamesAsync(Banco, atendimentoId);
             anteriores = await LaudoRepositorio.AnterioresAsync(Banco, cab!.PacienteId, null);
+            await CarregarEntrega();
             await LerFila();
         });
         // Aguardando: só o resumo com "Começar atendimento"; os laudos abrem depois de começar.
@@ -523,9 +568,56 @@
     private Task Assinar() => Executar(async () =>
     {
         await LaudoRepositorio.AssinarAsync(Banco, cab!.AtendimentoId);
+        // Guarda o PDF na pasta do servidor e, com a automática ligada, publica o link (o Carteiro manda a mensagem)
+        var aviso = await EntregaResultado.AposAssinarAsync(Banco, Sessao.Config?.PastaArquivos, cab.AtendimentoId);
         await CarregarAsync();
         if (laudo is not null) laudo = await LaudoRepositorio.LerAsync(Banco, laudo.Id);
-    }, "Laudos assinados. O atendimento foi para Finalizou.");
+        Aviso = new("Laudos assinados. O atendimento foi para Finalizou." + (aviso is null ? "" : " " + aviso), aviso is null ? TipoAviso.Ok : TipoAviso.Alerta);
+    });
+
+    // ---------- assinatura digital (ICP-Brasil) ----------
+    private Econcenter.Dados.Assinatura.ConfigAssinatura? assinaturaCfg;
+    private string? assCpf, assCodigo;
+
+    private Task AssinarDigital() => Executar(async () =>
+    {
+        var at = cab!.AtendimentoId;
+        var n = await Econcenter.Dados.Assinatura.AssinaturaDigital.AssinarAtendimentoAsync(Banco, Sessao.Config?.PastaArquivos, at, assCpf, assCodigo);
+        assCodigo = null;
+        var aviso = await EntregaResultado.AposAssinarAsync(Banco, Sessao.Config?.PastaArquivos, at);
+        await CarregarAsync();
+        if (laudo is not null) laudo = await LaudoRepositorio.LerAsync(Banco, laudo.Id);
+        Aviso = new($"{n} {(n == 1 ? "laudo assinado" : "laudos assinados")} com certificado digital ICP-Brasil. O atendimento foi para Finalizou." + (aviso is null ? "" : " " + aviso),
+                    aviso is null ? TipoAviso.Ok : TipoAviso.Alerta);
+    });
+
+    // ---------- entrega do resultado ----------
+    private SituacaoEntrega? entrega;
+
+    private async Task CarregarEntrega() =>
+        entrega = cab is not null && exames.Count > 0 && exames.All(e => e.Status is StatusLaudo.Assinado or StatusLaudo.Entregue)
+            ? await EntregaResultado.SituacaoAsync(Banco, cab.AtendimentoId) : null;
+
+    private Task EnviarResultado(bool comoPdf) => Executar(async () =>
+    {
+        var msg = await EntregaResultado.EnviarAsync(Banco, cab!.AtendimentoId, comoPdf);
+        await CarregarAsync();
+        Aviso = new(msg);
+    });
+
+    private Task GuardarNaPasta() => Executar(async () =>
+    {
+        var pasta = Sessao.Config?.PastaArquivos ?? throw new RegraNegocioException("Sem pasta de arquivos no config.ini.");
+        var n = await EntregaResultado.GuardarNaPastaAsync(Banco, pasta, cab!.AtendimentoId);
+        await CarregarAsync();
+        Aviso = new($"{n} {(n == 1 ? "PDF guardado" : "PDFs guardados")} em {pasta}\\Laudos.");
+    });
+
+    private Task RevogarLink() => Executar(async () =>
+    {
+        await EntregaResultado.RevogarLinkAsync(Banco, cab!.AtendimentoId);
+        await CarregarAsync();
+    }, "Link tirado do ar: o paciente não consegue mais abrir.");
 
     private Task Mover(int i, int passo) => Executar(async () =>
     {

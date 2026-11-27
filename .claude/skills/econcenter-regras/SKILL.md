@@ -39,7 +39,7 @@ Sistema de gestão da Econcenter, uma clínica de ultrassom em Caicó/RN. A equi
 
 ## Usuários e permissões
 - Perfis: Administrador (id 0, fixo, tudo), Médica, Recepção, Auxiliar de laudo, e outros que o administrador criar.
-- As 25 chaves de permissão em uso estão em `Core/Dominio/Permissoes.cs` e na tabela `permissoes` (só as com `ativo = true`; `fin_nf` ficou inativa na V004; `cfg_pagto` entrou na V007). Itens de menu e botões sem permissão **somem**; não ficam desabilitados.
+- As 26 chaves de permissão em uso estão em `Core/Dominio/Permissoes.cs` e na tabela `permissoes` (só as com `ativo = true`; `fin_nf` ficou inativa na V004; `cfg_pagto` entrou na V007; `wa_atender` na V010). Itens de menu e botões sem permissão **somem**; não ficam desabilitados.
 - Só o Administrador gerencia usuários (`cfg_users`). As senhas usam PBKDF2 (`HashSenha`). Após 5 erros a conta fica bloqueada por 15 minutos.
 
 ## Regras das telas (do protótipo aprovado)
@@ -93,6 +93,14 @@ Sistema de gestão da Econcenter, uma clínica de ultrassom em Caicó/RN. A equi
 - O CFM (Res. 2.299/2021) exige certificado ICP-Brasil para o documento médico digital. O recomendado é o certificado em nuvem (VIDaaS ou BirdID).
 - A assinatura gov.br é "avançada" e só tem fluxo manual, porque a API dela não está liberada para sistemas privados.
 - Assinatura é opcional; o laudo impresso com assinatura manual continua valendo.
+- Implementado (V010, Fase 6): Configurações › Assinatura com ICP-Brasil em nuvem (`Dados/Assinatura/ClientePsc`, CPF + código do app) ou A1/A3 do Windows (`AssinadorCertificado`); o PDF é assinado em PAdES (`AssinadorPades`, atualização incremental) e **o arquivo assinado na pasta do servidor é o documento**: a entrega (link, WhatsApp, Drive) lê esse arquivo e nunca gera outro PDF para laudo `tipo_assinatura = 'icp_brasil'`.
+
+## WhatsApp, nuvem e cópias (Fase 6)
+- Tokens e chaves das integrações ficam em `econ.integracoes.segredo_cifrado` (AES-GCM, chave derivada da senha do `econcenter_app`); a tela nunca mostra o segredo, só "guardado · em branco mantém".
+- Mensagens padronizadas (`modelos_mensagem`): variáveis automáticas `{paciente}`, `{data}`, `{hora}`, `{exames}`, `{preparo}`, `{clinica}`, `{endereco}`, `{link}`, `{codigo}`… e campos `{c1}`…`{cN}` digitados na hora do envio. Uma mensagem por envio automático (confirmacao, lembrete, resultado, falta).
+- `mensagens` é a conversa (direcao saida/entrada). O Carteiro (todo computador, 30 s) usa `FOR UPDATE SKIP LOCKED`: nunca envia duas vezes. Resposta "1" confirma o atendimento; "2" marca pedido de remarcar.
+- O banco nunca fica na internet: o serviço `Econcenter.Nuvem` recebe os webhooks e guarda o resultado publicado (só hash do token e do código de 6 números); o app busca os eventos por `/api/whatsapp/eventos`.
+- Cópias do banco: pg_dump cifrado (.econbk, AES-256-GCM com a senha das cópias), só no computador escolhido; o banco em uso nunca fica dentro da pasta do Drive.
 
 ## Como trabalhar neste repositório
 - Para compilar e testar: `dotnet build Econcenter.sln` e `dotnet test`. Os testes de regra ficam em `tests/Econcenter.Testes`.

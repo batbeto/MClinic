@@ -2,6 +2,8 @@
 @inject Sessao Sessao
 @inject MarcaClinica Marca
 @inject TempoReal TempoReal
+@inject Carteiro Carteiro
+@inject Guardiao Guardiao
 @implements IDisposable
 
 @if (Sessao.Usuario is null)
@@ -30,7 +32,16 @@ else
     private void Atualizar()
     {
         // Depois do login: começa a ouvir as mudanças dos outros computadores
-        if (Sessao.Usuario is not null && Sessao.Banco is not null) TempoReal.Iniciar(Sessao.Banco);
+        if (Sessao.Usuario is not null && Sessao.Banco is not null)
+        {
+            TempoReal.Iniciar(Sessao.Banco);
+            Carteiro.Iniciar(Sessao.Banco);   // WhatsApp: automáticas, fila e respostas
+            if (Sessao.Config is { } cfg)
+            {
+                Econcenter.Dados.Entrega.EntregaResultado.PastaArquivos = cfg.PastaArquivos;
+                Guardiao.Iniciar(Sessao.Banco, cfg.EstacaoNome, cfg.PastaArquivos);   // cópias de segurança (só no computador escolhido)
+            }
+        }
         InvokeAsync(StateHasChanged);
     }
     public void Dispose() => Sessao.AoMudar -= Atualizar;

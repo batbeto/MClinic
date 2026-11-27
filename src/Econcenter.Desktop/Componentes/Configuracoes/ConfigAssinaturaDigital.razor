@@ -1,0 +1,95 @@
+@* Configurações › Assinatura (permissão cfg_ass). Referência: docs/prototipo/Configuracoes.dc.html.
+   Certificado ICP-Brasil em nuvem (VIDaaS / BirdID), certificado A1/A3 instalado no Windows, ou sem assinatura digital
+   (laudo assinado à mão). O laudo assinado digitalmente fica em PDF (PAdES) na pasta do servidor. *@
+@inherits PaginaBase
+@using Econcenter.Dados.Assinatura
+
+<section class="cartao pilha" style="gap: 16px">
+    <div>
+        <h2>Assinatura digital dos laudos <span class="help" style="display: inline; font-weight: 600">(opcional)</span></h2>
+        <div class="help">Escolha como a médica assina. Sem assinatura digital, o laudo sai para assinatura à mão no papel.</div>
+    </div>
+    <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+    <div class="segmentos" role="radiogroup" aria-label="Forma de assinatura">
+        @foreach (var (v, r) in Modos)
+        {
+            <button type="button" role="radio" aria-checked="@(c.Modo == v ? "true" : "false")" @onclick="() => c.Modo = v">@r</button>
+        }
+    </div>
+
+    @if (c.Modo == "nuvem")
+    {
+        <div class="grid2">
+            <div>
+                <label for="as-prov">Provedor do certificado em nuvem</label>
+                <select id="as-prov" @bind="c.Provedor">
+                    @foreach (var (v, r, _) in ConfigAssinatura.Provedores) { <option value="@v">@r</option> }
+                </select>
+            </div>
+            <div><label for="as-cpf">CPF da médica</label><input id="as-cpf" @bind="c.Cpf" inputmode="numeric" placeholder="000.000.000-00" /></div>
+            <div><label for="as-cid">Client ID da integração</label><input id="as-cid" @bind="c.ClientId" placeholder="fornecido pelo provedor" /></div>
+            <div><label for="as-sec">Client Secret</label><input id="as-sec" type="password" @bind="c.ClientSecret" autocomplete="off"
+                       placeholder="@(linha?.Segredo("client_secret") is null ? "••••••••••••" : "guardado · em branco mantém")" /></div>
+            <div><label for="as-url">Endereço da API (opcional)</label><input id="as-url" @bind="c.Url" placeholder="@c.Base" />
+                <div class="help">Deixe em branco para usar o endereço padrão do provedor.</div></div>
+        </div>
+        <div class="help">Na hora de assinar, a médica digita o código de 6 números do app do certificado. É certificado ICP-Brasil, o tipo exigido pelo CFM para documentos médicos eletrônicos.</div>
+    }
+    else if (c.Modo == "certificado")
+    {
+        <div>
+            <label for="as-cert">Certificado da médica (A1 instalado ou A3 no token/cartão)</label>
+            <select id="as-cert" @bind="c.Thumbprint">
+                <option value="">Escolha…</option>
+                @foreach (var x in certificados)
+                {
+                    <option value="@x.Thumbprint">@x.Nome · @x.Emissor · vence @x.Validade.ToString("dd/MM/yyyy")@(x.IcpBrasil ? "" : " (não é ICP-Brasil)")</option>
+                }
+            </select>
+            <div class="help">A lista mostra os certificados deste computador. Abra esta tela no computador da médica (o A1 precisa estar importado no Windows; o A3, com o token conectado). O Windows pede o PIN na hora de assinar.</div>
+            @if (certificados.Count == 0) { <div class="alerta-fixo" style="margin-top: 8px">Nenhum certificado com chave privada neste computador.</div> }
+        </div>
+    }
+    else
+    {
+        <div class="help">O laudo é impresso com a linha para assinatura e carimbo da médica.</div>
+    }
+
+    <div class="linha" style="justify-content: flex-end">
+        <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar</button>
+    </div>
+    <div class="help">A assinatura pelo gov.br não entrou: ela é do tipo "avançada" e a norma do CFM pede certificado ICP-Brasil para documento médico.</div>
+</section>
+
+@code {
+    private static readonly (string, string)[] Modos =
+        [("nuvem", "Certificado ICP-Brasil em nuvem (recomendado)"), ("certificado", "Certificado A1 / A3"), ("nenhuma", "Sem assinatura digital")];
+
+    private ConfigAssinatura c = new();
+    private Econcenter.Dados.Repositorios.Integracao? linha;
+    private List<CertificadoLocal> certificados = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { certificados = AssinadorCertificado.Listar(); } catch (System.Security.Cryptography.CryptographicException) { certificados = []; }
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task CarregarAsync()
+    {
+        (c, linha) = await ClientePsc.ConfigAsync(Banco);
+        c.ClientSecret = null;
+        if (c.Modo == "nenhuma" && !c.Habilitada) c.Modo = "nenhuma";
+    }
+
+    private Task Salvar() => Executar(async () =>
+    {
+        if (c.Modo == "nuvem" && new string((c.Cpf ?? "").Where(char.IsDigit).ToArray()).Length is not (0 or 11))
+            throw new RegraNegocioException("Confira o CPF da médica (11 números).");
+        if (c.Modo == "certificado" && string.IsNullOrWhiteSpace(c.Thumbprint)) throw new RegraNegocioException("Escolha o certificado da médica.");
+        c.Habilitada = c.Modo != "nenhuma";
+        await ClientePsc.SalvarAsync(Banco, linha!, c);
+        await CarregarAsync();
+    }, "Assinatura salva.");
+}

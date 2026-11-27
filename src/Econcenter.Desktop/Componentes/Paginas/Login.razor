@@ -4,7 +4,7 @@
 @inject MarcaClinica Marca
 @implements IDisposable
 
-<div class="login">
+<div class="login @(Marca.FundoLoginDataUrl is null ? "" : "com-fundo")" style="@(Marca.FundoLoginDataUrl is { } fundo ? $"background-image: url('{fundo}')" : "")">
     <div class="cartao @(tecnicoAberto ? "largo" : "")">
         <div class="marca" style="padding: 0 0 18px">
             <div class="logo" style="border-color: var(--borda); color: var(--suave)">
@@ -92,6 +92,7 @@
             }
         }
     </div>
+    <div class="credito-login">@Desenvolvedor.Credito</div>
 </div>
 
 @code {

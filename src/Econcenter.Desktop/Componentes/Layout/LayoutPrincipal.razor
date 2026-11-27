@@ -16,7 +16,8 @@
         {
             <NavLink href="@item.Href" Match="@(item.Href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@item.Texto</NavLink>
         }
-        <div class="rodape"><strong style="color: #fff">@Sessao.Usuario!.Nome</strong><br />@Sessao.Usuario.PerfilNome · @Sessao.Usuario.Estacao</div>
+        <div class="rodape"><strong style="color: #fff">@Sessao.Usuario!.Nome</strong><br />@Sessao.Usuario.PerfilNome · @Sessao.Usuario.Estacao
+            <div class="credito-menu" title="@Desenvolvedor.Credito">Sistema por @Desenvolvedor.Nome<br />CNPJ @Desenvolvedor.Cnpj</div></div>
     </nav>
     <main class="conteudo">@Body</main>
 </div>
@@ -33,6 +34,7 @@
         P("", "Início", null),
         P("agenda", "Agenda", Permissoes.AgVer),
         P("laudos", "Laudos", Permissoes.LdPreencher),
+        P("whatsapp", "WhatsApp", Permissoes.WaAtender),
         P("pacientes", "Pacientes", Permissoes.PacVer),
         P("medicos", "Médicos", Permissoes.MedCadastro),
         P("exames", "Exames", Permissoes.ExCadastro),
