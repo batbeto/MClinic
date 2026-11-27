@@ -276,6 +276,22 @@ public static class AgendaRepositorio
         return await Sql.ScalarAsync<bool>(con, null, "SELECT econ.atendimento_avancar(@id, @s)", ct, ("id", id), ("s", novo));
     }
 
+    /// <summary>
+    /// Desfazer do "Começar atendimento" (clicou sem querer): volta Atendendo → Aguardando e devolve a hora da chegada.
+    /// Só funciona enquanto o atendimento ainda está em Atendendo (se um laudo já ficou pronto, não volta).
+    /// </summary>
+    public static async Task<bool> DesfazerComecarAsync(BancoEconcenter banco, long id, DateTime? chegouEm, CancellationToken ct = default)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        await using var tx = await con.BeginTransactionAsync(ct);
+        var n = await Sql.ExecAsync(con, tx, "UPDATE econ.atendimentos SET status = 'aguardando' WHERE id = @id AND ativo AND status = 'atendendo'", ct, ("id", id));
+        if (n == 0) { await tx.RollbackAsync(ct); return false; }
+        if (chegouEm is { } c)   // o gatilho marcou status_em = agora; devolve a hora em que a pessoa chegou
+            await Sql.ExecAsync(con, tx, "UPDATE econ.atendimentos SET status_em = @em WHERE id = @id", ct, ("em", c.ToUniversalTime()), ("id", id));
+        await tx.CommitAsync(ct);
+        return true;
+    }
+
     /// <summary>"Histórico de alterações" do atendimento, a partir da auditoria (quem fez, quando, o quê).</summary>
     public static async Task<List<ItemHistorico>> HistoricoAsync(BancoEconcenter banco, long id, CancellationToken ct = default)
     {

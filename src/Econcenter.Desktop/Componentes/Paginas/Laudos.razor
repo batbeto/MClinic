@@ -1,7 +1,7 @@
 @page "/laudos"
 @* Laudos — referência: docs/prototipo/Laudo.dc.html (permissão ld_preencher).
    Fila "A laudar hoje" pelos status Aguardando · Atendendo · Laudo · Finalizou (a mesma linha do banco da Agenda);
-   abrir o paciente chama econ.atendimento_avancar(id, 'atendendo'). Um laudo por exame, cada um numa aba.
+   abrir o paciente só mostra; o botão "Começar atendimento" chama econ.atendimento_avancar(id, 'atendendo'). Um laudo por exame, cada um numa aba.
    Salva sozinho; trava "em edição" entre computadores; pronto/reabrir; espaço na folha; comparar com anteriores;
    prévia A4 e PDF (QuestPDF); enviar para a médica e assinar. *@
 @inherits PaginaBase
@@ -19,7 +19,7 @@
     {
         <section class="cartao pilha" style="gap: 8px; padding: 12px 16px">
             <div class="linha" style="justify-content: space-between">
-                <span style="font-weight: 700">A laudar hoje · clique em quem quiser laudar agora</span>
+                <span style="font-weight: 700">Pacientes de hoje · clicar só mostra; o atendimento começa no botão "Começar atendimento"</span>
                 @if (IndiceNaFila is { } pos && fila[pos].Status != StatusAtendimento.Finalizado)
                 {
                     <span class="linha" style="gap: 4px">Mudar a ordem:
@@ -34,12 +34,17 @@
                     var f = fila[n];
                     var i = n;
                     <button type="button" role="tab" aria-selected="@(cab?.AtendimentoId == f.AtendimentoId ? "true" : "false")"
-                            class="fila-item @(cab?.AtendimentoId == f.AtendimentoId ? "on" : "") @(f.Status == StatusAtendimento.Finalizado ? "finalizou" : "")" style="width: auto"
+                            class="fila-item vertical @(cab?.AtendimentoId == f.AtendimentoId ? "on" : "") @(f.Status == StatusAtendimento.Finalizado ? "finalizou" : "")" style="width: auto"
                             @onclick="() => AbrirPaciente(f)">
-                        <span class="pos">@(i + 1)º</span>
-                        <span><strong>@NomeCurto(f.PacienteNome)</strong>
-                            <small>@StatusAtendimento.Rotulo(f.Status) · @f.ExamesProntos de @f.Exames.Count @(f.Exames.Count == 1 ? "exame pronto" : "exames prontos")</small></span>
-                        @if (f.Urgencia) { <span class="urgb">URG</span> }
+                        <span class="topo-fila">@(i + 1)º
+                            @if (f.Status == StatusAtendimento.Aguardando && f.ChegouEm is { } chegou)
+                            {
+                                <span class="chegou" title="@Espera(chegou)"><span class="ponto" aria-hidden="true"></span>chegou @chegou.ToString("HH:mm")</span>
+                            }
+                            @if (f.Urgencia) { <span class="urgb">URG</span> }
+                        </span>
+                        <strong>@NomeCurto(f.PacienteNome)</strong>
+                        <small>@StatusAtendimento.Rotulo(f.Status) · @ResumoFila(f)</small>
                     </button>
                 }
                 @if (fila.Count == 0) { <div class="help">Ninguém na fila. Quando a recepção marcar "Aguardando" na Agenda, o paciente aparece aqui.</div> }
@@ -51,7 +56,26 @@
         @if (cab is null)
         {
             <div class="cartao"><h2 style="font-size: 18px">Escolha um paciente na fila</h2>
-                <p class="help">Ao abrir, o status passa para <strong>Atendendo</strong> sozinho. Laudo pronto → <strong>Laudo</strong>; todos assinados → <strong>Finalizou</strong>.</p></div>
+                <p class="help">Abrir só mostra o paciente. Quando ele entrar na sala, clique em <strong>Começar atendimento</strong>. Laudo pronto → <strong>Laudo</strong>; todos assinados → <strong>Finalizou</strong>.</p></div>
+        }
+        else if (StatusAtual == StatusAtendimento.Aguardando)
+        {
+            var chegou = ItemAberto?.ChegouEm;
+            <section class="cartao pilha resumo-espera" style="gap: 12px">
+                <div class="linha" style="justify-content: space-between; align-items: flex-start; flex-wrap: nowrap">
+                    <div>
+                        <h1 style="font-size: 26px">@cab.PacienteNome, @cab.Idade</h1>
+                        <div class="subtitulo">@cab.PacienteCodigo · Atendimento @cab.AtendimentoCodigo · @cab.Convenio · Solicitante: @(cab.Solicitante ?? "Não informado")</div>
+                    </div>
+                    <span class="st @StatusAtendimento.Classe(StatusAtendimento.Aguardando)">Aguardando</span>
+                </div>
+                <div class="linha" style="gap: 6px">
+                    @foreach (var e in exames) { <span class="chip-exame">@e.Exame</span> }
+                </div>
+                <p style="margin: 0; font-size: 16px">@FraseEspera(chegou)</p>
+                <div><button type="button" class="btn grande" disabled="@Ocupado" @onclick="ComecarAtendimento">Começar atendimento de @NomeCurto(cab.PacienteNome)</button></div>
+                <p class="help" style="margin: 0">Ao começar, o status vai para Atendendo e a recepção vê na Agenda e no Início. Clicou sem querer? Use Desfazer.</p>
+            </section>
         }
         else
         {
@@ -241,6 +265,13 @@
         return p.Length > 1 ? $"{p[0]} {p[1]}" : nome;
     }
 
+    /// <summary>"aguardando há 12 min" no cartão da fila (atualiza a cada recarga da fila).</summary>
+    private static string Espera(DateTime chegou)
+    {
+        var min = (int)Math.Max(0, (DateTime.Now - chegou).TotalMinutes);
+        return min < 1 ? "agora" : min < 60 ? $"esperando há {min} min" : $"esperando há {min / 60} h {min % 60:00} min";
+    }
+
     protected override async Task OnInitializedAsync()
     {
         OuvirTempoReal("atendimentos", "atendimento_exames", "laudos");
@@ -269,15 +300,64 @@
         var ok = await Executar(async () =>
         {
             Aviso = null;
-            if (await AgendaRepositorio.AvancarAsync(Banco, f.AtendimentoId, StatusAtendimento.Atendendo))
-                Aviso = new($"{f.PacienteNome} passou para Atendendo (a recepção já vê na Agenda e no Início).");
             cab = await LaudoRepositorio.CabecalhoAsync(Banco, f.AtendimentoId);
             exames = await LaudoRepositorio.ExamesAsync(Banco, f.AtendimentoId);
             anteriores = await LaudoRepositorio.AnterioresAsync(Banco, cab!.PacienteId, null);
             fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
         });
+        // Aguardando: só o resumo com "Começar atendimento"; os laudos abrem depois de começar.
+        if (ok && StatusAtual != StatusAtendimento.Aguardando) await AbrirPrimeiroExame();
+    }
+
+    private async Task AbrirPrimeiroExame()
+    {
         var primeiro = exames.FirstOrDefault(e => !StatusLaudo.Fechado(e.Status ?? "")) ?? exames.FirstOrDefault();
-        if (ok && primeiro is not null) await AbrirExame(primeiro);
+        if (primeiro is not null) await AbrirExame(primeiro);
+    }
+
+    private ItemFilaLaudo? ItemAberto => cab is null ? null : fila.FirstOrDefault(f => f.AtendimentoId == cab.AtendimentoId);
+
+    /// <summary>Status do atendimento aberto, pela fila (que o tempo real mantém atualizada).</summary>
+    private string? StatusAtual => cab is null ? null : ItemAberto?.Status ?? cab.StatusAtendimento;
+
+    private static string ResumoFila(ItemFilaLaudo f) =>
+        f.Status == StatusAtendimento.Aguardando
+            ? (f.Exames.Count == 1 ? "1 exame" : $"{f.Exames.Count} exames")
+            : $"{f.ExamesProntos} de {f.Exames.Count} {(f.Exames.Count == 1 ? "exame pronto" : "exames prontos")}";
+
+    private string FraseEspera(DateTime? chegou) =>
+        $"{NomeCurto(cab!.PacienteNome)} {(chegou is { } c ? $"chegou às {c:HH:mm} ({Espera(c)})" : "chegou")} e está aguardando. " +
+        "Os laudos abrem quando você começar o atendimento.";
+
+    /// <summary>"Começar atendimento": Aguardando → Atendendo (a recepção vê na Agenda e no Início).</summary>
+    private async Task ComecarAtendimento()
+    {
+        if (cab is null) return;
+        var at = cab;
+        var chegou = ItemAberto?.ChegouEm;
+        var mudou = false;
+        var ok = await Executar(async () =>
+        {
+            Aviso = null;
+            mudou = await AgendaRepositorio.AvancarAsync(Banco, at.AtendimentoId, StatusAtendimento.Atendendo);
+            fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+        });
+        if (!ok) return;
+        await AbrirPrimeiroExame();
+        if (mudou)
+            Aviso = new($"Atendimento de {NomeCurto(at.PacienteNome)} começou: status Atendendo (a recepção já vê na Agenda e no Início).",
+                        TipoAviso.Ok, () => DesfazerComecar(at, chegou));
+    }
+
+    /// <summary>Desfazer do "Começar atendimento": fecha o laudo e volta para Aguardando, com a hora da chegada.</summary>
+    private async Task DesfazerComecar(CabecalhoLaudo at, DateTime? chegou)
+    {
+        await SairDoLaudo();
+        if (!await AgendaRepositorio.DesfazerComecarAsync(Banco, at.AtendimentoId, chegou))
+            throw new RegraNegocioException("Não deu para desfazer: o atendimento já andou (laudo pronto ou mudado em outro computador).");
+        atual = null;
+        fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+        exames = await LaudoRepositorio.ExamesAsync(Banco, at.AtendimentoId);
     }
 
     private async Task AbrirExame(ExameParaLaudar e)

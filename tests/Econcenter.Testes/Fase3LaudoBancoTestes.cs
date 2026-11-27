@@ -106,5 +106,25 @@ public class Fase3LaudoBancoTestes
         Assert.Equal(esperado, trocado.Estruturas.Count);
     }
 
+    [FatoBanco]
+    public async Task Desfazer_comecar_volta_para_aguardando_com_a_hora_da_chegada()
+    {
+        var (_, at, _) = await LaudoEstruturadoBancoTestes.CriarAtendimento(DateTime.Now, "aguardando", "Tireoide", 200m);
+        var hoje = DateOnly.FromDateTime(DateTime.Today);
+        var chegou = (await FilaLaudosRepositorio.HojeAsync(B, hoje)).Single(f => f.AtendimentoId == at).ChegouEm;
+        Assert.NotNull(chegou);
+        await Task.Delay(1100);
+
+        Assert.True(await AgendaRepositorio.AvancarAsync(B, at, StatusAtendimento.Atendendo));
+        Assert.True(await AgendaRepositorio.DesfazerComecarAsync(B, at, chegou));
+
+        var item = (await FilaLaudosRepositorio.HojeAsync(B, hoje)).Single(f => f.AtendimentoId == at);
+        Assert.Equal(StatusAtendimento.Aguardando, item.Status);
+        Assert.Equal(chegou!.Value, item.ChegouEm!.Value, TimeSpan.FromMilliseconds(1));
+
+        // Já está Aguardando: não há o que desfazer
+        Assert.False(await AgendaRepositorio.DesfazerComecarAsync(B, at, chegou));
+    }
+
     private static string BancoTesteCs() => BancoTeste.StringConexao;
 }

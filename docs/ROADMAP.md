@@ -52,7 +52,7 @@ Proposta original guardada em `docs/historico/2026-11-26-laudo-estruturado/`.
 - [x] **Status do atendimento (V007, aprovado em 27/11/2026)** — proposta em `docs/historico/2026-11-27-status-atendimento/`:
   - Confirmação (à mão): Agendado · Confirmado · Sem resposta · Cancelado; Atendimento: Aguardando · Atendendo · Laudo · Finalizou
   - Na Agenda o chip abre os dois grupos; cada mudança entra no histórico e pode ser desfeita
-  - Anda sozinho, só para a frente (`econ.atendimento_avancar`): abrir o paciente em Laudos → Atendendo; laudo pronto/com a médica → Laudo; todos assinados → Finalizou
+  - Anda sozinho, só para a frente (`econ.atendimento_avancar`): botão "Começar atendimento" em Laudos → Atendendo; laudo pronto/com a médica → Laudo; todos assinados → Finalizou
   - Laudos: fila "A laudar hoje" pelos status Aguardando/Atendendo/Laudo/Finalizou, reordenável (‹ ›); o editor do laudo é da Fase 3
 - [x] Formas de pagamento (Configurações, permissão `cfg_pagto`): adicionar, editar, ativar/desativar, ordem, remover com Desfazer
 - [x] Agenda: "Registrar pagamento" (forma + valor, já com o total) e "Desfazer pagamento" no particular; convênio é cobrado depois
@@ -64,7 +64,7 @@ Proposta original guardada em `docs/historico/2026-11-26-laudo-estruturado/`.
 
 ## Fase 3 — Laudo estruturado → **MVP em uso na clínica** · *em andamento (aprovada em 27/11/2026)*
 Sem imagens (são impressas pelo aparelho).
-- [x] Fila "A laudar hoje" pelos status Aguardando/Atendendo/Laudo/Finalizou, reordenável (‹ ›); abrir o paciente → Atendendo
+- [x] Fila "A laudar hoje" pelos status Aguardando/Atendendo/Laudo/Finalizou, reordenável (‹ ›); abrir o paciente só mostra; "Começar atendimento" → Atendendo; Aguardando mostra o resumo (chegou às HH:MM, exames) e o botão; "Desfazer" volta para Aguardando com a hora da chegada; cartão mostra "chegou HH:MM"
 - [x] Uma aba por exame; laudo criado do modelo padrão (opcionais desmarcadas); seletor "Modelo do laudo" (trocar guarda o anterior como removido); "Com estrutura" / "Texto livre"
 - [x] Linhas com campos `{cN}` como caixas de valor (número, texto, escolha com padrão); "Imprimir" por linha e por estrutura; "+ Palavra-chave" (próprias + vinculadas); "+ Linha nova"; "+ consideração aqui"; considerações no início e antes da conclusão (máx. 600, contador); estrutura só deste laudo; remover o que foi incluído por engano
 - [x] Conclusão com sugestões das palavras-chave usadas e busca na biblioteca (gerais + do exame)
