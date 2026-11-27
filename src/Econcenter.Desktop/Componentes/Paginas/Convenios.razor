@@ -1,8 +1,495 @@
 @page "/convenios"
-@* Convênios — Fase 5. Referência visual: protótipo aprovado (Convenios.dc.html). *@
+@* Convênios e guias — Fase 5. Referência: docs/prototipo/Convenios.dc.html.
+   Abas: Convênios (cadastro + tabela de preços, cv_cad), Guias SP/SADT (cv_guias) e Faturamento e glosas (lotes, XML TISS,
+   protocolo, retorno pago/glosa, recurso; cv_fat). As guias nascem sozinhas quando a recepção marca um exame por convênio
+   na Agenda (econ.guias_sincronizar, V008). Nada se apaga: convênio é desativado; cada ação da guia tem Desfazer. *@
+@inherits PaginaBase
+@inject NavigationManager Nav
+@using Econcenter.Dados.Tiss
+@using Econcenter.Desktop.Componentes.Guias
 
-<h1>Convênios</h1>
-<div class="cartao">
-    <p>Guias TISS, lotes, glosas, tabela de preços por convênio.</p>
-    <p style="color: var(--suave)">Em construção — Fase 5. Ver docs/ROADMAP.md.</p>
+<div class="pagina" style="gap: 18px">
+    <div>
+        <h1>Convênios e guias</h1>
+        <div class="subtitulo">Planos de saúde, guias SP/SADT no padrão TISS, lotes de cobrança e glosas.</div>
+    </div>
+
+    @if (!VeCadastro && !VeGuias && !VeFaturamento)
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <div class="abas" role="tablist" aria-label="Seções de convênios">
+            @if (VeCadastro) { <button type="button" role="tab" aria-selected="@(aba == "convenios" ? "true" : "false")" class="@(aba == "convenios" ? "on" : "")" @onclick="@(() => TrocarAba("convenios"))">Convênios</button> }
+            @if (VeGuias) { <button type="button" role="tab" aria-selected="@(aba == "guias" ? "true" : "false")" class="@(aba == "guias" ? "on" : "")" @onclick="@(() => TrocarAba("guias"))">Guias</button> }
+            @if (VeFaturamento) { <button type="button" role="tab" aria-selected="@(aba == "lotes" ? "true" : "false")" class="@(aba == "lotes" ? "on" : "")" @onclick="@(() => TrocarAba("lotes"))">Faturamento e glosas</button> }
+        </div>
+
+        <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+        @if (aba == "convenios")
+        {
+            <div class="colunas" style="gap: 20px">
+                <section class="cartao pilha" style="flex: 1 1 260px; gap: 10px">
+                    <div class="linha" style="justify-content: space-between">
+                        <h2 style="font-size: 18px">Convênios aceitos</h2>
+                        <button type="button" class="lnk lnk-ok" @onclick="NovoConvenio">+ Novo</button>
+                    </div>
+                    @foreach (var c in convenios)
+                    {
+                        <button type="button" class="item-lista @(editConv?.Id == c.Id ? "on" : "") @(c.Ativo ? "" : "desativado")" @onclick="() => EscolherConvenio(c)">
+                            <span style="display: block; font-weight: 700">@c.Nome @(c.Ativo ? "" : "· DESATIVADO")</span>
+                            <span class="help" style="display: block; margin: 0">@c.Codigo@(c.PrazoDias is { } p ? $" · paga em {p} dias" : "") · @c.GuiasAbertas @(c.GuiasAbertas == 1 ? "guia aberta" : "guias abertas")</span>
+                        </button>
+                    }
+                    @if (convenios.Count == 0) { <div class="help">Nenhum convênio cadastrado. Clique em "+ Novo".</div> }
+                    <label class="caixa" style="font-weight: 500; font-size: 14px"><input type="checkbox" checked="@mostrarDesativados" @onchange="AlternarDesativados" /> Mostrar desativados</label>
+                </section>
+
+                <section class="cartao pilha" style="flex: 3 1 520px; min-width: 0; gap: 14px">
+                    @if (editConv is null)
+                    {
+                        <h2 style="font-size: 18px">Escolha um convênio</h2>
+                        <p class="help" style="margin: 0; font-size: 15px">Cada convênio tem a sua tabela de preços e o código TUSS de cada exame, que vai na guia.</p>
+                    }
+                    else
+                    {
+                        <div class="linha" style="justify-content: space-between">
+                            <h2 style="font-size: 18px">@(editConv.Id is null ? "Novo convênio" : editConv.Nome) @if (conv is not null) { <span class="codigo">@conv.Codigo</span> }</h2>
+                            @if (conv is not null) { <BotaoAtivo Ativo="conv.Ativo" Nome="@conv.Nome" AoAlternar="a => AlternarConvenio(conv, a)" /> }
+                        </div>
+                        <div class="grid3">
+                            <div><label for="cv-nome">Nome</label><input id="cv-nome" @bind="editConv.Nome" placeholder="Ex.: Unimed" /></div>
+                            <div><label for="cv-ans">Registro ANS da operadora</label><input id="cv-ans" @bind="editConv.RegistroAns" inputmode="numeric" maxlength="6" placeholder="nº de 6 dígitos" /></div>
+                            <div><label for="cv-prest">Código da clínica na operadora</label><input id="cv-prest" @bind="editConv.CodigoPrestador" placeholder="código do prestador" /></div>
+                            <div><label for="cv-prazo">Prazo de pagamento (dias)</label><input id="cv-prazo" @bind="editConv.Prazo" inputmode="numeric" /></div>
+                            <div>
+                                <label for="cv-envio">Como enviar as guias</label>
+                                <select id="cv-envio" @bind="editConv.FormaEnvio">
+                                    @foreach (var (v, r) in FormaEnvioGuias.Todas) { <option value="@v">@r</option> }
+                                </select>
+                            </div>
+                            <div>
+                                <label for="cv-aut">Precisa de autorização prévia?</label>
+                                <select id="cv-aut" @bind="ExigeSenhaTexto">
+                                    <option value="sim">Sim, senha antes do exame</option>
+                                    <option value="nao">Não</option>
+                                </select>
+                            </div>
+                            <div><label for="cv-tiss">Versão do padrão TISS</label><input id="cv-tiss" @bind="editConv.VersaoTiss" placeholder="a versão exigida pela operadora" /></div>
+                            <div><label for="cv-cont">Contato na operadora</label><input id="cv-cont" @bind="editConv.Contato" placeholder="opcional" /></div>
+                        </div>
+                        <div class="linha">
+                            <button type="button" class="btn" disabled="@Ocupado" @onclick="SalvarConvenio">Salvar convênio</button>
+                            @if (editConv.Id is null) { <button type="button" class="btn2" @onclick="() => editConv = null">Cancelar</button> }
+                        </div>
+
+                        @if (conv is not null)
+                        {
+                            <div>
+                                <div style="font-weight: 700; margin-bottom: 4px">Tabela de preços deste convênio</div>
+                                <div class="help" style="margin: 0 0 6px">Grava ao sair do campo. Sem valor, o exame usa o preço particular. O código TUSS vai em cada guia.</div>
+                                <div class="tabela-rolagem">
+                                    <table>
+                                        <thead><tr><th>Exame</th><th>Código TUSS</th><th style="text-align: right">Valor pago</th><th style="text-align: right">Particular</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var p in precos)
+                                            {
+                                                var ed = precoEdit[p.ExameId];
+                                                <tr>
+                                                    <td>@p.Exame</td>
+                                                    <td style="width: 160px"><input aria-label="Código TUSS de @p.Exame" value="@ed.Tuss" inputmode="numeric" maxlength="8"
+                                                               placeholder="@(p.TussExame ?? "confirmar na tabela TUSS")" @onchange="e => MudarPreco(p, e.Value?.ToString(), null)" /></td>
+                                                    <td style="width: 140px"><input aria-label="Valor de @p.Exame" value="@ed.Valor" inputmode="decimal" placeholder="—" style="text-align: right"
+                                                               @onchange="e => MudarPreco(p, null, e.Value?.ToString())" /></td>
+                                                    <td style="text-align: right; color: var(--suave); white-space: nowrap">R$ @Dinheiro.Formatar(p.PrecoParticular)</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        }
+                    }
+                </section>
+            </div>
+        }
+        else if (aba == "guias")
+        {
+            <div class="linha" style="align-items: flex-end; gap: 10px">
+                <div style="width: 220px">
+                    <label for="g-st">Situação</label>
+                    <select id="g-st" @bind="filtroStatus" @bind:after="Recarregar">
+                        <option value="">Todas</option>
+                        @foreach (var (v, r) in StatusGuia.Todos) { <option value="@v">@r</option> }
+                    </select>
+                </div>
+                <div style="width: 180px">
+                    <label for="g-cv">Convênio</label>
+                    <select id="g-cv" @bind="FiltroConvenioTexto" @bind:after="Recarregar">
+                        <option value="">Todos</option>
+                        @foreach (var c in convenios.Where(c => c.Ativo)) { <option value="@c.Id">@c.Nome</option> }
+                    </select>
+                </div>
+                <div style="flex: 1 1 220px"><label for="g-q">Buscar</label><input id="g-q" type="search" value="@busca" @oninput="Buscar" placeholder="Paciente, GP-000321 ou AT-000451" /></div>
+                @if (filtroLote is not null)
+                {
+                    <span class="chip chip-ok">Só o lote @lotes.FirstOrDefault(l => l.Id == filtroLote)?.Codigo <button type="button" class="lnk lnk-neutro" @onclick="TirarFiltroLote">× tirar</button></span>
+                }
+                <button type="button" class="btn" style="margin-left: auto" title="A guia nasce ao marcar o exame por convênio na Agenda" @onclick="NovaGuia">+ Nova guia SP/SADT (marcar na Agenda)</button>
+            </div>
+
+            @if (editGuia is not null)
+            {
+                <section class="cartao pilha" style="gap: 12px; border-color: #9CC5C3">
+                    <h2 style="font-size: 17px">Guia @guiaEditada?.Codigo · @guiaEditada?.PacienteNome · @guiaEditada?.Exame</h2>
+                    <div class="grid3">
+                        <div><label for="eg-cart">Nº da carteirinha</label><input id="eg-cart" @bind="editGuia.Carteirinha" placeholder="número do cartão do plano" /></div>
+                        <div><label for="eg-val">Validade da carteirinha</label><input id="eg-val" type="date" @bind="editGuia.Validade" /></div>
+                        <div><label for="eg-tuss">Código TUSS</label><input id="eg-tuss" @bind="editGuia.Tuss" inputmode="numeric" maxlength="8" /></div>
+                        <div><label for="eg-num">Nº da guia na operadora</label><input id="eg-num" @bind="editGuia.NumeroOperadora" placeholder="se a operadora já deu" /></div>
+                        <div><label for="eg-senha">Senha de autorização</label><input id="eg-senha" @bind="editGuia.Senha" placeholder="quando o convênio exige" /></div>
+                    </div>
+                    <div class="linha">
+                        <button type="button" class="btn" disabled="@Ocupado" @onclick="SalvarGuia">Salvar guia</button>
+                        <button type="button" class="btn2" @onclick="() => editGuia = null">Cancelar</button>
+                    </div>
+                </section>
+            }
+
+            <section class="cartao" style="padding: 8px 8px 4px">
+                <div class="tabela-rolagem">
+                    <table>
+                        <thead><tr><th>Guia</th><th>Paciente</th><th>Convênio</th><th>Exame · TUSS</th><th>Senha</th><th>Situação</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var g in guias)
+                            {
+                                <tr class="@(editGuia?.Id == g.Id ? "editando" : "")">
+                                    <td class="codigo">@g.Codigo<div class="help" style="margin: 0; font-weight: 400">@g.DataHora.ToString("dd/MM/yyyy")</div></td>
+                                    <td>@g.PacienteNome<div class="help" style="margin: 0">carteirinha @(g.Carteirinha ?? "—")</div></td>
+                                    <td>@g.Convenio</td>
+                                    <td>@g.Exame<div class="help" style="margin: 0">@(g.Tuss ?? "TUSS a confirmar")</div></td>
+                                    <td style="white-space: nowrap">@(g.Senha ?? "—")</td>
+                                    <td>
+                                        <span class="chip @StatusGuia.Classe(g.Status)">@StatusGuia.Rotulo(g.Status)</span>
+                                        @if (g.LoteCodigo is not null) { <div class="help" style="margin: 0">@g.LoteCodigo</div> }
+                                        @if (g.ValorGlosado > 0) { <div class="help" style="margin: 0; color: #8E1B1B">glosa R$ @Dinheiro.Formatar(g.ValorGlosado)</div> }
+                                    </td>
+                                    <td class="acoes">
+                                        <AcoesGuia G="g" Acao="acao" AoAcao="Agir" AoAbrir="AbrirAcao" AoFechar="() => acao = null" AoEditar="() => EditarGuia(g)" Ocupado="Ocupado" PodeFaturar="VeFaturamento" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (guias.Count == 0) { <div class="help" style="padding: 12px">Nenhuma guia com este filtro.</div> }
+            </section>
+            <div class="help">Caminho da guia: aguardando autorização → autorizada → realizada → no lote → paga (ou glosada). As guias nascem sozinhas quando a recepção marca um exame por convênio na Agenda; quando o atendimento chega a Finalizou, a guia autorizada vira realizada.</div>
+        }
+        else if (aba == "lotes")
+        {
+            <section class="cartao" style="padding: 8px 8px 4px">
+                <div class="tabela-rolagem">
+                    <table>
+                        <thead><tr><th>Lote</th><th>Convênio</th><th>Competência</th><th>Guias</th><th style="text-align: right">Valor</th><th>Situação</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var l in lotes)
+                            {
+                                <tr>
+                                    <td class="codigo">@l.Codigo</td>
+                                    <td>@l.Convenio</td>
+                                    <td>@Competencia.Rotulo(l.Competencia)</td>
+                                    <td><button type="button" class="lnk lnk-ok" @onclick="() => VerGuiasDoLote(l)">@l.Guias</button></td>
+                                    <td style="text-align: right; white-space: nowrap">R$ @Dinheiro.Formatar(l.ValorTotal)</td>
+                                    <td>
+                                        <span class="chip @StatusLote.Classe(l.Status)">@StatusLote.Rotulo(l.Status)</span>
+                                        <div class="help" style="margin: 0">@InfoLote(l)</div>
+                                    </td>
+                                    <td class="acoes">
+                                        @if (enviando == l.Id)
+                                        {
+                                            <span class="confirma">
+                                                <input aria-label="Protocolo da operadora" @bind="protocolo" placeholder="protocolo da operadora" style="width: 170px; min-height: 36px" />
+                                                <button type="button" class="lnk lnk-ok" disabled="@Ocupado" @onclick="() => Enviar(l)">Confirmar envio</button>
+                                                <button type="button" class="lnk lnk-neutro" @onclick="() => enviando = null">Cancelar</button>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <div class="acoes-pilha">
+                                                <button type="button" class="lnk lnk-ok" disabled="@Ocupado" @onclick="() => GerarXml(l)">Gerar XML TISS</button>
+                                                @if (l.Status == StatusLote.Aberto) { <button type="button" class="lnk lnk-ok" @onclick="() => (enviando, protocolo) = (l.Id, null)">Enviar</button> }
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (lotes.Count == 0) { <div class="help" style="padding: 12px">Nenhum lote ainda. Na aba Guias, use "Pôr no lote" nas guias realizadas.</div> }
+            </section>
+            <div class="help" style="margin-top: -8px">O lote é por convênio e mês do atendimento. Gere o XML, mande no portal da operadora e digite aqui o protocolo. Quando a operadora pagar, marque cada guia como paga ou glosada na aba Guias (ou nas glosas abaixo).</div>
+
+            <section class="cartao pilha" style="gap: 10px">
+                <h2 style="font-size: 17px">Glosas para resolver</h2>
+                @foreach (var g in glosas)
+                {
+                    <div class="glosa">
+                        <div>
+                            <div style="font-weight: 600">@g.Codigo · @g.PacienteNome · @g.Convenio · R$ @Dinheiro.Formatar(g.ValorGlosado)</div>
+                            <div style="font-size: 13px; color: #7A3A06">Motivo da operadora: @(g.MotivoGlosa ?? "—")</div>
+                            @if (g.RecursoTexto is not null) { <div class="help" style="margin: 0">Recurso: @g.RecursoTexto</div> }
+                        </div>
+                        <AcoesGuia G="g" Acao="acao" AoAcao="Agir" AoAbrir="AbrirAcao" AoFechar="() => acao = null" Ocupado="Ocupado" PodeFaturar="true" SoRetorno="true" />
+                    </div>
+                }
+                @if (glosas.Count == 0) { <div class="help">Nenhuma glosa para resolver.</div> }
+            </section>
+        }
+    }
 </div>
+
+@code {
+    private string aba = "guias";
+    private List<ConvenioLista> convenios = [];
+    private ConvenioLista? conv;
+    private ConvenioEdicao? editConv;
+    private bool mostrarDesativados;
+    private List<PrecoConvenio> precos = [];
+    private Dictionary<long, (string Tuss, string Valor)> precoEdit = [];
+
+    private List<GuiaLista> guias = [];
+    private List<GuiaLista> glosas = [];
+    private List<LoteLista> lotes = [];
+    private string filtroStatus = "";
+    private long? filtroConvenio, filtroLote;
+    private string busca = "";
+    private CancellationTokenSource? digitando;
+    private GuiaEdicao? editGuia;
+    private GuiaLista? guiaEditada;
+    private AcaoGuia? acao;
+    private long? enviando;
+    private string? protocolo;
+
+    private bool VeCadastro => Usuario.Pode(Permissoes.CvCadastro);
+    private bool VeGuias => Usuario.Pode(Permissoes.CvGuias);
+    private bool VeFaturamento => Usuario.Pode(Permissoes.CvFaturamento);
+
+    private string ExigeSenhaTexto
+    {
+        get => editConv?.ExigeSenha == true ? "sim" : "nao";
+        set { if (editConv is not null) editConv.ExigeSenha = value == "sim"; }
+    }
+
+    private string FiltroConvenioTexto
+    {
+        get => filtroConvenio?.ToString() ?? "";
+        set => filtroConvenio = long.TryParse(value, out var v) ? v : null;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        aba = VeGuias ? "guias" : VeFaturamento ? "lotes" : "convenios";
+        OuvirTempoReal("guias", "lotes", "convenios", "atendimentos");
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task CarregarAsync()
+    {
+        if (!VeCadastro && !VeGuias && !VeFaturamento) return;
+        convenios = await ConveniosRepositorio.ListarAsync(Banco, mostrarDesativados || aba != "convenios");
+        if (conv is not null) conv = convenios.FirstOrDefault(c => c.Id == conv.Id);
+        if (aba == "guias" && VeGuias)
+            guias = await GuiasRepositorio.ListarAsync(Banco, filtroStatus == "" ? null : filtroStatus, filtroConvenio, busca, filtroLote);
+        if (VeFaturamento && (aba == "lotes" || filtroLote is not null)) lotes = await LotesRepositorio.ListarAsync(Banco);
+        if (aba == "lotes" && VeFaturamento) glosas = await GuiasRepositorio.ListarAsync(Banco, "glosas", null);
+    }
+
+    private Task Recarregar() => Executar(CarregarAsync);
+
+    private Task TrocarAba(string a)
+    {
+        (aba, acao, editGuia, enviando, Aviso) = (a, null, null, null, null);
+        return Recarregar();
+    }
+
+    // ---------- convênios ----------
+    private void NovoConvenio() => (conv, editConv, precos, Aviso) = (null, new ConvenioEdicao(), [], null);
+
+    private async Task EscolherConvenio(ConvenioLista c)
+    {
+        (conv, editConv, Aviso) = (c, ConveniosRepositorio.ParaEdicao(c), null);
+        await Executar(CarregarPrecos);
+    }
+
+    private async Task CarregarPrecos()
+    {
+        precos = conv is null ? [] : await ConveniosRepositorio.PrecosAsync(Banco, conv.Id);
+        precoEdit = precos.ToDictionary(p => p.ExameId, p => (p.Tuss ?? "", p.Valor is { } v ? Dinheiro.Formatar(v) : ""));
+    }
+
+    private Task AlternarDesativados()
+    {
+        mostrarDesativados = !mostrarDesativados;
+        return Recarregar();
+    }
+
+    private Task SalvarConvenio()
+    {
+        var e = editConv!;
+        var novo = e.Id is null;
+        return Executar(async () =>
+        {
+            var id = await ConveniosRepositorio.SalvarAsync(Banco, e);
+            await CarregarAsync();
+            conv = convenios.FirstOrDefault(c => c.Id == id);
+            editConv = conv is null ? null : ConveniosRepositorio.ParaEdicao(conv);
+            await CarregarPrecos();
+        }, novo ? $"Convênio {e.Nome.Trim()} cadastrado. Agora preencha a tabela de preços." : $"Convênio {e.Nome.Trim()} atualizado.");
+    }
+
+    private Task AlternarConvenio(ConvenioLista c, bool ativo)
+    {
+        var nova = 0;
+        return Executar(async () =>
+        {
+            nova = await ConveniosRepositorio.AlternarAtivoAsync(Banco, c.Id, c.VersaoLinha, ativo);
+            await CarregarAsync();
+            if (conv is not null) editConv = ConveniosRepositorio.ParaEdicao(conv);
+        }, ativo ? "Convênio ativado de novo." : "Convênio desativado: não aparece mais para marcar, mas guias e lotes antigos continuam.",
+        ativo ? null : async () =>
+        {
+            await ConveniosRepositorio.AlternarAtivoAsync(Banco, c.Id, nova, true);
+            await CarregarAsync();
+            if (conv is not null) editConv = ConveniosRepositorio.ParaEdicao(conv);
+        });
+    }
+
+    private Task MudarPreco(PrecoConvenio p, string? tuss, string? valor)
+    {
+        var atual = precoEdit[p.ExameId];
+        var novo = (Tuss: tuss ?? atual.Tuss, Valor: valor ?? atual.Valor);
+        precoEdit[p.ExameId] = novo;
+        // TUSS sem valor ainda: guarda na tela e grava quando o valor vier
+        if (string.IsNullOrWhiteSpace(novo.Valor) && p.Valor is null) return Task.CompletedTask;
+        return Executar(async () =>
+        {
+            await ConveniosRepositorio.SalvarPrecoAsync(Banco, conv!.Id, p.ExameId, novo.Tuss, novo.Valor);
+            await CarregarPrecos();
+        }, string.IsNullOrWhiteSpace(novo.Valor) ? $"{p.Exame} saiu da tabela: usa o preço particular." : $"{p.Exame}: preço gravado.");
+    }
+
+    // ---------- guias ----------
+    private async Task Buscar(ChangeEventArgs e)
+    {
+        busca = e.Value?.ToString() ?? "";
+        digitando?.Cancel();
+        var cts = digitando = new CancellationTokenSource();
+        try { await Task.Delay(300, cts.Token); } catch (TaskCanceledException) { return; }
+        await Recarregar();
+    }
+
+    /// <summary>A guia nasce quando a recepção marca o exame por convênio na Agenda (com carteirinha e senha).</summary>
+    private void NovaGuia() => Nav.NavigateTo("agenda");
+
+    private void EditarGuia(GuiaLista g) => (editGuia, guiaEditada, acao, Aviso) = (GuiasRepositorio.ParaEdicao(g), g, null, null);
+
+    private Task SalvarGuia()
+    {
+        var e = editGuia!;
+        return Executar(async () =>
+        {
+            await GuiasRepositorio.SalvarAsync(Banco, e);
+            editGuia = null;
+            await CarregarAsync();
+        }, $"Guia {guiaEditada?.Codigo} atualizada.");
+    }
+
+    private void AbrirAcao(AcaoGuia a) => (acao, editGuia) = (a, null);
+
+    /// <summary>Executa a ação escolhida em AcoesGuia, com Desfazer (volta a guia como estava).</summary>
+    private Task Agir(AcaoGuia a)
+    {
+        var g = a.Guia;
+        string? msg = null;
+        return Executar(async () =>
+        {
+            msg = a.Tipo switch
+            {
+                "senha" => await Feito(GuiasRepositorio.RegistrarSenhaAsync(Banco, g.Id, g.VersaoLinha, a.Texto), $"Guia {g.Codigo}: autorizada."),
+                "realizada" => await Feito(GuiasRepositorio.MarcarRealizadaAsync(Banco, g.Id, g.VersaoLinha), $"Guia {g.Codigo}: realizada."),
+                "lote" => $"Guia {g.Codigo} entrou no lote {await GuiasRepositorio.PorNoLoteAsync(Banco, g.Id, g.VersaoLinha)}.",
+                "tirar" => await Feito(GuiasRepositorio.TirarDoLoteAsync(Banco, g.Id, g.VersaoLinha), $"Guia {g.Codigo} saiu do lote."),
+                "paga" => await Feito(GuiasRepositorio.RegistrarPagaAsync(Banco, g.Id, g.VersaoLinha), $"Guia {g.Codigo}: paga."),
+                "glosa" => await Feito(GuiasRepositorio.RegistrarGlosaAsync(Banco, g.Id, g.VersaoLinha, a.Valor, a.Texto), $"Guia {g.Codigo}: glosa registrada."),
+                "recurso" => await Feito(GuiasRepositorio.RecursoAsync(Banco, g.Id, g.VersaoLinha, a.Texto), $"Recurso da guia {g.Codigo} registrado. Ele vai no próximo envio à operadora."),
+                _ => throw new RegraNegocioException("Ação desconhecida."),
+            };
+            acao = null;
+            await CarregarAsync();
+            Aviso = new(msg, TipoAviso.Ok, async () =>
+            {
+                await GuiasRepositorio.VoltarAsync(Banco, g);
+                await CarregarAsync();
+            });
+        });
+    }
+
+    private static async Task<string> Feito(Task t, string msg)
+    {
+        await t;
+        return msg;
+    }
+
+    private Task TirarFiltroLote()
+    {
+        filtroLote = null;
+        return Recarregar();
+    }
+
+    // ---------- lotes ----------
+    private static string InfoLote(LoteLista l) => l.Status switch
+    {
+        StatusLote.Aberto => $"fecha quando você enviar · {Competencia.Rotulo(l.Competencia)}",
+        StatusLote.Enviado => $"protocolo {l.Protocolo}" + (l.Previsao is { } p ? $" · previsão {p:dd/MM}" : ""),
+        StatusLote.PagoParcial => $"protocolo {l.Protocolo} · pago R$ {Dinheiro.Formatar(l.ValorPago)} · glosa R$ {Dinheiro.Formatar(l.ValorGlosado)}",
+        StatusLote.Pago => $"protocolo {l.Protocolo} · pago R$ {Dinheiro.Formatar(l.ValorPago)}",
+        _ => "",
+    };
+
+    private Task VerGuiasDoLote(LoteLista l)
+    {
+        (filtroLote, filtroStatus, filtroConvenio, busca) = (l.Id, "", null, "");
+        return VeGuias ? TrocarAba("guias") : Task.CompletedTask;
+    }
+
+    private Task Enviar(LoteLista l) => Executar(async () =>
+    {
+        await LotesRepositorio.EnviarAsync(Banco, l.Id, l.VersaoLinha, protocolo);
+        enviando = null;
+        await CarregarAsync();
+    }, $"Lote {l.Codigo} enviado. O protocolo da operadora fica guardado aqui.", async () =>
+    {
+        await LotesRepositorio.DesfazerEnvioAsync(Banco, l.Id);
+        await CarregarAsync();
+    });
+
+    private Task GerarXml(LoteLista l)
+    {
+        string? arquivo = null;
+        return Executar(async () =>
+        {
+            var dados = await XmlTiss.CarregarAsync(Banco, l.Id);
+            var xml = XmlTiss.Gerar(dados, DateTime.Now);
+            var pasta = Path.Combine(Path.GetTempPath(), "TISS");
+            Directory.CreateDirectory(pasta);
+            arquivo = Path.Combine(pasta, $"{l.Codigo} {l.Convenio} {l.Competencia:yyyy-MM}.xml");
+            await File.WriteAllBytesAsync(arquivo, xml);
+            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{arquivo}\"");
+            Aviso = new($"Arquivo XML TISS do lote {l.Codigo} gerado ({dados.Guias.Count} {(dados.Guias.Count == 1 ? "guia" : "guias")}). A pasta abriu com ele selecionado: mande no portal da operadora. Confira no validador TISS da operadora antes do primeiro envio.", TipoAviso.Ok);
+        });
+    }
+}

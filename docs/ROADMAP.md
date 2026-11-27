@@ -85,8 +85,14 @@ Sem imagens (são impressas pelo aparelho).
 - [x] Testes: relatório/caixa/convênios só com Finalizou, despesas pelo vencimento e troca de situação, PDF
 - [ ] Conferir a tela no app com dados reais da clínica
 
-## Fase 5 — Convênios (≈1–2 semanas)
-- [ ] Cadastro + tabela de preços, guias SP/SADT, lotes XML TISS, glosas
+## Fase 5 — Convênios · *em andamento (tela pronta em 27/11/2026)*
+- [x] V008/V009: guia SP/SADT por exame que nasce sozinha da Agenda (`econ.guias_sincronizar`): autorizada se o convênio não exige senha ou já tem senha; cancelou/faltou → sai (ativo = false); Finalizou → realizada; em lote em diante a Agenda não mexe. Convênio com forma de envio; médico com CRM/UF
+- [x] Aba Convênios (`cv_cad`): cadastro (ANS, código do prestador, prazo, envio, autorização, versão TISS), desativar/ativar, tabela de preços com TUSS e valor (a Agenda usa o valor)
+- [x] Aba Guias (`cv_guias`): filtros e busca; registrar senha, marcar realizada, pôr/tirar do lote, paga, glosa (total/parcial), recurso — tudo com Desfazer; editar carteirinha, validade, nº na operadora, senha, TUSS
+- [x] Aba Faturamento e glosas (`cv_fat`): lotes por convênio e mês; "Gerar XML TISS" (ENVIO_LOTE_GUIAS SP/SADT, ISO-8859-1, hash MD5; aponta o que falta no cadastro); "Enviar" com protocolo (Desfazer); lote pago / pago com glosa sozinho; glosas para resolver
+- [x] Testes: preços, guias seguindo o atendimento, lote → envio → glosa → recurso → pago, XML
+- [ ] Validar o XML no validador TISS de cada operadora (o arquivo não foi conferido contra o XSD oficial da ANS); CNES e CBO saem como "não informado"
+- [ ] Conferir a tela no app com os convênios reais da clínica
 
 ## Fase 6 — Integrações e nuvem (≈1–2 semanas)
 - [ ] WhatsApp (UAZAPI / Z-API / Meta oficial): confirmação com preparo, lembrete, resultado

@@ -30,3 +30,19 @@
 .selo-sit.pago { background: #E3F1F0; color: #0B5554; }
 .selo-sit.aberto { background: #FDF1E3; color: #7A3A06; }
 .selo-sit:disabled { cursor: default; }
+
+/* Fase 5: Convênios e guias (protótipo Convenios.dc.html) */
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.item-lista { text-align: left; font-family: inherit; color: var(--texto); cursor: pointer; padding: 10px 12px; border-radius: 10px; min-height: 44px; background: #fff; border: 1px solid #DDE5E4; width: 100%; }
+.item-lista.on { background: #F1F8F7; border: 2px solid var(--primaria); }
+.item-lista.desativado { opacity: .6; }
+.gs-pendente { background: #FDF1E3; color: #7A3A06; }
+.gs-autorizada { background: #EAF0FB; color: #2B4C86; }
+.gs-realizada { background: #E3F1F0; color: #0B5554; }
+.gs-lote { background: #EFEDFF; color: #4B3B9A; }
+.gs-paga { background: #EEF2F2; color: #3F5352; }
+.gs-glosada { background: #FBE3E3; color: #8E1B1B; }
+.gs-recurso { background: #FFF6D6; color: #7A5A00; }
+.acao-guia { display: flex; flex-direction: column; gap: 6px; min-width: 230px; }
+.acao-guia input, .acao-guia textarea { min-height: 36px; }
+.glosa { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #F1D3B3; background: #FFF8F0; border-radius: 10px; }

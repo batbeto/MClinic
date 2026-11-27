@@ -64,6 +64,12 @@ public static class Permissoes
     /// <summary>Vê o menu Configurações se puder ao menos uma das abas.</summary>
     public static bool VeConfiguracoes(UsuarioLogado u) =>
         u.EhAdministrador || u.Pode(CfgClinica) || u.Pode(CfgHorario) || u.Pode(CfgPagamentos);
+
+    /// <summary>Menu Convênios: guias, faturamento ou cadastro.</summary>
+    public static bool VeConvenios(UsuarioLogado u) => u.Pode(CvGuias) || u.Pode(CvFaturamento) || u.Pode(CvCadastro);
+
+    /// <summary>Menu Financeiro: caixa, relatório ou despesas.</summary>
+    public static bool VeFinanceiro(UsuarioLogado u) => u.Pode(FinCaixa) || u.Pode(FinVer) || u.Pode(FinDespesas);
 }
 
 /// <summary>Usuário logado nesta estação.</summary>

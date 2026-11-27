@@ -84,6 +84,11 @@
                     <div><label for="m-nome">Nome</label><input id="m-nome" @bind="editando.Nome" placeholder="Ex.: Dra. Lívia Medeiros" /></div>
                     <div><label for="m-tel">Telefone / WhatsApp</label><input id="m-tel" @bind="editando.Telefone" inputmode="tel" placeholder="(84) 9 0000-0000" /></div>
                     <div><label for="m-email">E-mail</label><input id="m-email" type="email" @bind="editando.Email" placeholder="opcional" /></div>
+                    <div class="grid2" style="grid-template-columns: 2fr 1fr">
+                        <div><label for="m-crm">CRM</label><input id="m-crm" @bind="editando.Crm" inputmode="numeric" placeholder="opcional" /></div>
+                        <div><label for="m-uf">UF</label><input id="m-uf" @bind="editando.CrmUf" maxlength="2" placeholder="RN" style="text-transform: uppercase" /></div>
+                    </div>
+                    <div class="help" style="margin-top: -6px">CRM e UF vão na guia do convênio (SP/SADT).</div>
                     <div><label for="m-cli">Clínica ou local de trabalho</label><input id="m-cli" @bind="editando.Clinica" placeholder="Ex.: Clínica São José, Caicó" /></div>
                     <div>
                         <label for="m-sit">Situação</label>
@@ -143,7 +148,7 @@
 
     private void Editar(MedicoLista m) => (editando, Aviso) = (new MedicoEdicao
     {
-        Id = m.Id, VersaoLinha = m.VersaoLinha, Nome = m.Nome, Telefone = m.Telefone, Email = m.Email, Clinica = m.Clinica, Situacao = m.Situacao,
+        Id = m.Id, VersaoLinha = m.VersaoLinha, Nome = m.Nome, Telefone = m.Telefone, Email = m.Email, Clinica = m.Clinica, Situacao = m.Situacao, Crm = m.Crm, CrmUf = m.CrmUf,
     }, null);
 
     private Task Salvar()

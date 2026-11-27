@@ -383,16 +383,3 @@ public static class AgendaRepositorio
     }
 }
 
-/// <summary>Convênios ativos para o seletor de pagamento (cadastro completo na Fase 5).</summary>
-public static class ConveniosRepositorio
-{
-    public static async Task<List<(long Id, string Nome, bool ExigeSenha)>> AtivosAsync(BancoEconcenter banco, CancellationToken ct = default)
-    {
-        await using var con = await banco.AbrirAsync(ct);
-        await using var c = Sql.Cmd(con, "SELECT id, nome, exige_senha FROM econ.convenios WHERE ativo ORDER BY nome");
-        await using var r = await c.ExecuteReaderAsync(ct);
-        var l = new List<(long, string, bool)>();
-        while (await r.ReadAsync(ct)) l.Add((r.GetInt64(0), r.GetString(1), r.GetBoolean(2)));
-        return l;
-    }
-}

@@ -86,6 +86,8 @@ Sistema de gestão da Econcenter, uma clínica de ultrassom em Caicó/RN. A equi
 - **NFS-e fora do sistema:** a clínica emite a nota manualmente (decisão de 26/11/2026). A tabela `notas_fiscais` continua no banco, sem uso, e `configuracoes.nfse.habilitada = false`. Não criar telas, abas nem menções de nota fiscal.
 - TUSS: 40901122 abdome total, 40901114 mamas e 40901300 transvaginal. Os demais ficam vazios até confirmar com o convênio.
 - Guias TISS do tipo SP/SADT, agrupadas em lotes por convênio e competência, com controle de glosas.
+- **Guia nasce da Agenda (V008):** uma guia por exame marcado por convênio (`econ.guias_sincronizar`, gatilhos em `atendimentos` e `atendimento_exames`). Caminho: pendente (aguardando autorização) → autorizada → realizada (sozinho ao Finalizou) → em_lote → enviada → paga / glosada / glosa_parcial → recurso. Cancelou/faltou tira a guia ainda aberta (ativo = false). Do lote em diante a Agenda não mexe. Lote por convênio + mês do atendimento; "Enviar" guarda o protocolo; o lote fica pago / pago_parcial sozinho (`LotesRepositorio.RecalcularAsync`).
+- XML TISS (`Dados/Tiss/XmlTiss.cs`): conferir no validador da operadora antes do primeiro envio.
 
 ## Assinatura do laudo
 - O CFM (Res. 2.299/2021) exige certificado ICP-Brasil para o documento médico digital. O recomendado é o certificado em nuvem (VIDaaS ou BirdID).

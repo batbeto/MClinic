@@ -1,0 +1,102 @@
+@* Botões da guia conforme a situação (protótipo Convenios.dc.html), com os campos que a ação pede na própria linha:
+   aguardando autorização → "Registrar senha"; autorizada → "Marcar realizada"; realizada → "Pôr no lote";
+   no lote → "Tirar do lote"; enviada / em recurso → "Paga" ou "Glosa…"; glosada → "Fazer recurso" (ou "Paga"). *@
+@using Econcenter.Core.Dominio
+@using Econcenter.Dados.Repositorios
+
+@if (Acao?.Guia.Id == G.Id)
+{
+    var a = Acao;
+    <div class="acao-guia" role="group" aria-label="@Titulo(a.Tipo)">
+        @switch (a.Tipo)
+        {
+            case "senha":
+                <input aria-label="Senha de autorização" @bind="a.Texto" placeholder="senha da operadora" />
+                break;
+            case "glosa":
+                <input aria-label="Valor glosado" @bind="a.Valor" inputmode="decimal" placeholder="valor glosado" style="width: 120px" />
+                <input aria-label="Motivo da glosa" @bind="a.Texto" placeholder="motivo que a operadora deu" />
+                break;
+            case "recurso":
+                <textarea aria-label="Justificativa do recurso" rows="2" @bind="a.Texto" placeholder="Ex.: senha válida na data do exame (anexar autorização)"></textarea>
+                break;
+        }
+        <span class="linha" style="gap: 4px; justify-content: flex-end">
+            <button type="button" class="lnk lnk-ok" disabled="@Ocupado" @onclick="() => AoAcao.InvokeAsync(a)">@Confirmar(a.Tipo)</button>
+            <button type="button" class="lnk lnk-neutro" @onclick="AoFechar">Cancelar</button>
+        </span>
+    </div>
+}
+else
+{
+    <div class="acoes-pilha">
+        @switch (G.Status)
+        {
+            case StatusGuia.Pendente when !SoRetorno:
+                <button type="button" class="lnk lnk-ok" @onclick="AbrirSenha">Registrar senha</button>
+                break;
+            case StatusGuia.Autorizada when !SoRetorno:
+                <button type="button" class="lnk lnk-ok" disabled="@Ocupado" @onclick="Realizada">Marcar realizada</button>
+                break;
+            case StatusGuia.Realizada when !SoRetorno && PodeFaturar:
+                <button type="button" class="lnk lnk-ok" disabled="@Ocupado" @onclick="PorNoLote">Pôr no lote</button>
+                break;
+            case StatusGuia.EmLote when !SoRetorno && PodeFaturar:
+                <button type="button" class="lnk lnk-neutro" disabled="@Ocupado" @onclick="TirarDoLote">Tirar do lote</button>
+                break;
+            case StatusGuia.Enviada or StatusGuia.Recurso when PodeFaturar:
+                <button type="button" class="lnk lnk-ok" disabled="@Ocupado" @onclick="Paga">Paga</button>
+                <button type="button" class="lnk" @onclick="AbrirGlosa">@(G.Status == StatusGuia.Recurso ? "Glosa mantida…" : "Glosa…")</button>
+                break;
+            case StatusGuia.Glosada or StatusGuia.GlosaParcial when PodeFaturar:
+                <button type="button" class="lnk lnk-ok" @onclick="AbrirRecurso">Fazer recurso</button>
+                <button type="button" class="lnk lnk-neutro" disabled="@Ocupado" @onclick="Paga">Paga</button>
+                break;
+        }
+        @if (AoEditar.HasDelegate && G.Status is not (StatusGuia.Paga or StatusGuia.Glosada or StatusGuia.GlosaParcial))
+        {
+            <button type="button" class="lnk lnk-neutro" @onclick="AoEditar">Editar</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GuiaLista G { get; set; } = default!;
+    [Parameter] public AcaoGuia? Acao { get; set; }
+    [Parameter] public EventCallback<AcaoGuia> AoAcao { get; set; }
+    [Parameter] public EventCallback<AcaoGuia> AoAbrir { get; set; }
+    [Parameter] public EventCallback AoFechar { get; set; }
+    [Parameter] public EventCallback AoEditar { get; set; }
+    [Parameter] public bool Ocupado { get; set; }
+    [Parameter] public bool PodeFaturar { get; set; }
+    /// <summary>Lista de glosas: só as ações de retorno da operadora.</summary>
+    [Parameter] public bool SoRetorno { get; set; }
+
+    private Task Abrir(string tipo) =>
+        AoAbrir.InvokeAsync(new AcaoGuia(G, tipo) { Texto = tipo == "senha" ? G.Senha : null, Valor = tipo == "glosa" ? Dinheiro.Formatar(G.Valor) : null });
+
+    private Task AbrirSenha() => Abrir("senha");
+    private Task AbrirGlosa() => Abrir("glosa");
+    private Task AbrirRecurso() => Abrir("recurso");
+    private Task Fazer(string tipo) => AoAcao.InvokeAsync(new AcaoGuia(G, tipo));
+    private Task Realizada() => Fazer("realizada");
+    private Task PorNoLote() => Fazer("lote");
+    private Task TirarDoLote() => Fazer("tirar");
+    private Task Paga() => Fazer("paga");
+
+    private static string Titulo(string tipo) => tipo switch
+    {
+        "senha" => "Registrar senha de autorização",
+        "glosa" => "Registrar glosa",
+        "recurso" => "Fazer recurso da glosa",
+        _ => tipo,
+    };
+
+    private static string Confirmar(string tipo) => tipo switch
+    {
+        "senha" => "Autorizar",
+        "glosa" => "Registrar glosa",
+        "recurso" => "Registrar recurso",
+        _ => "Confirmar",
+    };
+}
