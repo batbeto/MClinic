@@ -1,0 +1,95 @@
+@* Uma linha do laudo: caixa "imprimir", texto com os campos {cN} como caixas de valor (número, texto ou escolha),
+   editar o texto, "+ consideração aqui" e remover (só o que foi incluído neste laudo). *@
+@using System.Text.RegularExpressions
+@using Econcenter.Core.Laudo
+
+<div class="laudo-linha @(L.Impressa ? "" : "desligada") @(L.Tipo == TipoLinha.Consideracao ? "consideracao" : "")">
+    <input type="checkbox" checked="@L.Impressa" disabled="@SoLeitura" aria-label="Imprimir esta linha" title="Desmarque para a linha não sair na impressão"
+           @onchange="e => { L.Impressa = e.Value is true; Mudou(); }" />
+    <div class="quebra" style="flex: 1; min-width: 0">
+        @if (L.Tipo == TipoLinha.Consideracao) { <div class="rotulo-consideracao">CONSIDERAÇÃO</div> }
+        @if (L.Editando && !SoLeitura)
+        {
+            <textarea id="@Id" aria-label="Texto da linha" rows="2" maxlength="@(TextoLaudo.LimiteCaracteres)" @bind="L.Texto" @bind:event="oninput" @bind:after="Mudou"
+                      placeholder="Escreva a linha. Para um campo de valor, use + Inserir campo."></textarea>
+            <div class="contador">@TextoLaudo.Contador(L.Texto)</div>
+            @if (L.Tipo != TipoLinha.Consideracao)
+            {
+                <Econcenter.Desktop.Componentes.Exames.EditorCampos Id="@Id" Texto="@L.Texto" Campos="L.Campos" AoMudar="r => { L.Texto = r.Texto; L.Campos = r.Campos; Mudou(); }" />
+            }
+        }
+        else
+        {
+            <div class="texto-linha">
+                @foreach (var (parte, campo) in Partes())
+                {
+                    if (campo is null) { @parte }
+                    else if (campo.Tipo == TipoCampo.Escolha)
+                    {
+                        <select class="fsel" aria-label="@(campo.Rotulo ?? campo.Chave)" disabled="@SoLeitura" value="@Valor(campo)" @onchange="e => Definir(campo, e.Value?.ToString())">
+                            @foreach (var o in campo.Opcoes) { <option value="@o">@o</option> }
+                        </select>
+                    }
+                    else
+                    {
+                        <input class="@(campo.Tipo == TipoCampo.Numero ? "fnum" : "ftxt")" aria-label="@(campo.Rotulo ?? campo.Chave)" placeholder="—" disabled="@SoLeitura"
+                               inputmode="@(campo.Tipo == TipoCampo.Numero ? "decimal" : "text")" title="@(campo.Vn is null ? campo.Descricao : $"{campo.Descricao} · normal: {campo.Vn}")"
+                               value="@Valor(campo)" @onchange="e => Definir(campo, e.Value?.ToString())" />
+                    }
+                }
+            </div>
+        }
+        @if (!SoLeitura)
+        {
+            <div class="linha" style="gap: 2px">
+                <button type="button" class="lnk lnk-ok pq" @onclick="AlternarEdicao">@(L.Editando ? "Concluir" : "Editar")</button>
+                @if (AoConsiderar.HasDelegate) { <button type="button" class="lnk lnk-ok pq" @onclick="AoConsiderar">+ consideração aqui</button> }
+                @if (L.ModeloLinhaId is null) { <button type="button" class="lnk pq" @onclick="Remover">Remover</button> }
+                @if (!string.IsNullOrWhiteSpace(L.ConclusaoSugerida)) { <span class="sugestao">→ conclusão sugerida: @L.ConclusaoSugerida</span> }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public LinhaLaudoEdicao L { get; set; } = default!;
+    [Parameter] public bool SoLeitura { get; set; }
+    [Parameter] public EventCallback AoMudar { get; set; }
+    [Parameter] public EventCallback AoConsiderar { get; set; }
+
+    private readonly string Id = "ll-" + Guid.NewGuid().ToString("N")[..8];
+
+    private string Valor(CampoLaudo c) => L.Valores.TryGetValue(c.Chave, out var v) && !string.IsNullOrWhiteSpace(v) ? v : c.Tipo == TipoCampo.Escolha ? c.Padrao ?? "" : "";
+
+    private void Definir(CampoLaudo c, string? v)
+    {
+        L.Valores[c.Chave] = v;
+        Mudou();
+    }
+
+    private void AlternarEdicao()
+    {
+        if (L.Editando) L.Texto = Regex.Replace(L.Texto, @"\s+", " ").Trim();
+        L.Editando = !L.Editando;
+        Mudou();
+    }
+
+    private void Remover()
+    {
+        L.Removida = true;
+        Mudou();
+    }
+
+    private void Mudou() => AoMudar.InvokeAsync();
+
+    private IEnumerable<(string, CampoLaudo?)> Partes()
+    {
+        foreach (var p in Regex.Split(L.Texto ?? "", @"(\{c\d+\})"))
+        {
+            if (p.Length == 0) continue;
+            var m = Regex.Match(p, @"^\{(c\d+)\}$");
+            if (!m.Success) { yield return (p, null); continue; }
+            yield return ("", L.Campos.FirstOrDefault(c => c.Chave == m.Groups[1].Value) ?? new CampoLaudo { Chave = m.Groups[1].Value, Tipo = TipoCampo.Texto });
+        }
+    }
+}

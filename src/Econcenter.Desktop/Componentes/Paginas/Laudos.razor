@@ -1,84 +1,245 @@
 @page "/laudos"
 @* Laudos — referência: docs/prototipo/Laudo.dc.html (permissão ld_preencher).
-   Fila "A laudar hoje" pelos status Aguardando · Atendendo · Laudo · Finalizou — a mesma linha do banco da Agenda.
-   Abrir o paciente chama econ.atendimento_avancar(id, 'atendendo') (só avança; nunca volta).
-   O editor do laudo estruturado entra na Fase 3. *@
+   Fila "A laudar hoje" pelos status Aguardando · Atendendo · Laudo · Finalizou (a mesma linha do banco da Agenda);
+   abrir o paciente chama econ.atendimento_avancar(id, 'atendendo'). Um laudo por exame, cada um numa aba.
+   Salva sozinho; trava "em edição" entre computadores; pronto/reabrir; espaço na folha; comparar com anteriores;
+   prévia A4 e PDF (QuestPDF); enviar para a médica e assinar. *@
 @inherits PaginaBase
+@using Econcenter.Core.Laudo
+@using Econcenter.Dados.Impressao
+@using Econcenter.Desktop.Componentes.Laudos
 
-<div class="pagina" style="gap: 18px">
-    <div>
-        <h1>Laudos</h1>
-        <div class="subtitulo">A laudar hoje · a fila atualiza sozinha quando a recepção muda alguém na Agenda.</div>
-    </div>
-
+<div class="pagina" style="gap: 14px">
     @if (!Usuario.Pode(Permissoes.LdPreencher))
     {
+        <h1>Laudos</h1>
         <SemPermissao />
     }
     else
     {
-        <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
-        @if (AvisoTempoReal is not null) { <div class="help" role="status" style="margin: 0">@AvisoTempoReal</div> }
+        <section class="cartao pilha" style="gap: 8px; padding: 12px 16px">
+            <div class="linha" style="justify-content: space-between">
+                <span style="font-weight: 700">A laudar hoje · clique em quem quiser laudar agora</span>
+                @if (IndiceNaFila is { } pos && fila[pos].Status != StatusAtendimento.Finalizado)
+                {
+                    <span class="linha" style="gap: 4px">Mudar a ordem:
+                        <button type="button" class="btn2" style="min-height: 36px" aria-label="Mover para antes na fila" disabled="@(pos == 0)" @onclick="() => Mover(pos, -1)">‹</button>
+                        <button type="button" class="btn2" style="min-height: 36px" aria-label="Mover para depois na fila" disabled="@(pos + 1 >= fila.Count || fila[pos + 1].Status == StatusAtendimento.Finalizado)" @onclick="() => Mover(pos, 1)">›</button>
+                    </span>
+                }
+            </div>
+            <div class="linha" style="gap: 8px" role="tablist" aria-label="Pacientes a laudar">
+                @for (var n = 0; n < fila.Count; n++)
+                {
+                    var f = fila[n];
+                    var i = n;
+                    <button type="button" role="tab" aria-selected="@(cab?.AtendimentoId == f.AtendimentoId ? "true" : "false")"
+                            class="fila-item @(cab?.AtendimentoId == f.AtendimentoId ? "on" : "") @(f.Status == StatusAtendimento.Finalizado ? "finalizou" : "")" style="width: auto"
+                            @onclick="() => AbrirPaciente(f)">
+                        <span class="pos">@(i + 1)º</span>
+                        <span><strong>@NomeCurto(f.PacienteNome)</strong>
+                            <small>@StatusAtendimento.Rotulo(f.Status) · @f.ExamesProntos de @f.Exames.Count @(f.Exames.Count == 1 ? "exame pronto" : "exames prontos")</small></span>
+                        @if (f.Urgencia) { <span class="urgb">URG</span> }
+                    </button>
+                }
+                @if (fila.Count == 0) { <div class="help">Ninguém na fila. Quando a recepção marcar "Aguardando" na Agenda, o paciente aparece aqui.</div> }
+            </div>
+        </section>
 
-        <div class="colunas" style="gap: 20px">
-            <section class="cartao pilha" style="flex: 1 1 300px; max-width: 380px; gap: 10px">
-                <h2 style="font-size: 17px">A laudar hoje <span class="help">· @fila.Count(f => f.Status != StatusAtendimento.Finalizado) na fila</span></h2>
-                <div class="fila">
-                    @for (var n = 0; n < fila.Count; n++)
+        <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+        @if (cab is null)
+        {
+            <div class="cartao"><h2 style="font-size: 18px">Escolha um paciente na fila</h2>
+                <p class="help">Ao abrir, o status passa para <strong>Atendendo</strong> sozinho. Laudo pronto → <strong>Laudo</strong>; todos assinados → <strong>Finalizou</strong>.</p></div>
+        }
+        else
+        {
+            <div class="topo">
+                <div>
+                    <h1 style="font-size: 24px">@cab.PacienteNome, @cab.Idade</h1>
+                    <div class="subtitulo">@cab.PacienteCodigo · Atendimento @cab.AtendimentoCodigo · @cab.Convenio · Solicitante: @(cab.Solicitante ?? "não informado")</div>
+                </div>
+                <span style="font-size: 14px; font-weight: 600; color: var(--primaria)">@estadoSalvo</span>
+            </div>
+
+            <section class="cartao pilha" style="gap: 8px; padding: 12px 16px">
+                <div class="linha" style="justify-content: space-between">
+                    <strong>@(exames.Count == 1 ? "1 exame neste atendimento" : $"{exames.Count} exames neste atendimento · um laudo para cada")</strong>
+                    <span class="help" style="margin: 0">@Prontos de @exames.Count prontos</span>
+                </div>
+                <div class="barra"><div style="width: @(exames.Count == 0 ? 0 : Prontos * 100 / exames.Count)%"></div></div>
+                <div class="abas" role="tablist" aria-label="Laudos do atendimento">
+                    @foreach (var e in exames)
                     {
-                        var i = n;
-                        var f = fila[i];
-                        var fin = f.Status == StatusAtendimento.Finalizado;
-                        <div class="linha" style="flex-wrap: nowrap; gap: 4px">
-                            <button type="button" class="fila-item @(sel?.AtendimentoId == f.AtendimentoId ? "on" : "") @(fin ? "finalizou" : "")" @onclick="() => Abrir(f)">
-                                <span class="pos">@(i + 1)</span>
-                                <span style="flex: 1; min-width: 0">
-                                    <strong>@f.PacienteNome</strong>@if (f.Urgencia) { <text> </text><span class="urgb">URGÊNCIA</span> }
-                                    <small>@f.DataHora.ToString("HH:mm") · @(f.Exames.Count == 1 ? "1 exame" : $"{f.Exames.Count} exames")@(f.ChegouEm is { } c ? $" · chegou {c:HH:mm}" : "")</small>
-                                </span>
-                                <span class="st @StatusAtendimento.Classe(f.Status)">@StatusAtendimento.Rotulo(f.Status)</span>
-                            </button>
-                            @if (!fin)
-                            {
-                                <span class="pilha" style="gap: 0">
-                                    <button type="button" class="lnk lnk-cinza pq" aria-label="Subir @f.PacienteNome na fila" disabled="@(i == 0)" @onclick="() => Mover(i, -1)">‹</button>
-                                    <button type="button" class="lnk lnk-cinza pq" aria-label="Descer @f.PacienteNome na fila" disabled="@(i + 1 >= fila.Count || fila[i + 1].Status == StatusAtendimento.Finalizado)" @onclick="() => Mover(i, 1)">›</button>
-                                </span>
-                            }
-                        </div>
+                        <button type="button" role="tab" aria-selected="@(atual?.AtendimentoExameId == e.AtendimentoExameId ? "true" : "false")"
+                                class="@(atual?.AtendimentoExameId == e.AtendimentoExameId ? "on" : "")" @onclick="() => AbrirExame(e)">
+                            @e.Exame <small style="font-weight: 500; margin-left: 6px">@(e.LaudoCodigo ?? "novo") · @StatusLaudo.Rotulo(e.Status ?? StatusLaudo.Rascunho)</small>
+                        </button>
                     }
-                    @if (fila.Count == 0) { <div class="help">Ninguém na fila. Quando a recepção marcar "Aguardando" na Agenda, o paciente aparece aqui.</div> }
                 </div>
             </section>
 
-            <section class="cartao col-larga pilha">
-                @if (sel is null)
+            @if (laudo is not null)
+            {
+                @if (travadoPor is not null)
                 {
-                    <h2 style="font-size: 18px">Escolha um paciente na fila</h2>
-                    <p class="help">Ao abrir o paciente, o status dele passa para <strong>Atendendo</strong> sozinho (a recepção vê na Agenda e no Início). Enviar os laudos para a médica passa para <strong>Laudo</strong>; todos assinados, <strong>Finalizou</strong>.</p>
+                    <div class="alerta-fixo" role="alert">Este laudo está aberto por @travadoPor. Você pode ler, mas só quem está com ele aberto consegue mudar. A trava sai sozinha quando ele fecha o laudo.</div>
                 }
-                else
-                {
-                    <div class="topo">
-                        <div>
-                            <h2>@sel.PacienteNome <span class="codigo">@sel.PacienteCodigo</span></h2>
-                            <div class="help" style="margin: 0">@sel.AtendimentoCodigo · @sel.DataHora.ToString("dd/MM HH:mm")</div>
+                <div class="colunas" style="gap: 20px">
+                    <section class="col-larga">
+                        <EditorLaudo L="laudo" SoLeitura="SoLeitura" Modelos="modelos" Catalogo="catalogo" AoMudar="Mudou" AoTrocarModelo="TrocarModelo" />
+                        <div class="pilha" style="gap: 10px; margin-top: 12px">
+                            @if (!laudo.Fechado && laudo.CamposVazios > 0)
+                            {
+                                <div class="alerta-fixo" role="alert">@(laudo.CamposVazios == 1 ? "Falta 1 valor" : $"Faltam {laudo.CamposVazios} valores") nas caixinhas (aparecem como ____ na folha). Preencha ou desmarque a linha.</div>
+                            }
+                            @if (!laudo.Fechado && travadoPor is null)
+                            {
+                                <button type="button" class="btn" disabled="@Ocupado" @onclick="MarcarPronto">Laudo de @laudo.Exame pronto@(ProximoExame is null ? "" : " — ir para o próximo")</button>
+                            }
+                            else if (laudo.Fechado)
+                            {
+                                <div class="linha">
+                                    <span style="font-weight: 600; color: #0B5554">Este laudo está @StatusLaudo.Rotulo(laudo.Status). O texto foi guardado para comparações futuras.</span>
+                                    @if (travadoPor is null && (laudo.Status is StatusLaudo.Pronto or StatusLaudo.ComMedica || Usuario.Pode(Permissoes.LdRetificar)))
+                                    {
+                                        <button type="button" class="btn2" @onclick="Reabrir">Reabrir para corrigir</button>
+                                    }
+                                </div>
+                            }
                         </div>
-                        <span class="st @StatusAtendimento.Classe(sel.Status)">@StatusAtendimento.Rotulo(sel.Status)</span>
-                    </div>
-                    <div class="pilha" style="gap: 6px">
-                        @foreach (var e in sel.Exames) { <div class="ficha-exame" style="cursor: default"><strong>@e</strong></div> }
-                    </div>
-                    <div class="alerta-fixo">O editor do laudo estruturado (modelos, palavras-chave, conclusão e impressão) entra na Fase 3, depois da aprovação da cliente.</div>
-                }
-            </section>
-        </div>
+                    </section>
+
+                    <aside class="pilha lateral-fixa" style="gap: 12px; flex: 1 1 300px; max-width: 380px; min-width: 0">
+                        <button type="button" class="btn2" @onclick="AbrirComparar">Comparar com laudos anteriores (@anteriores.Count)</button>
+                        @if (laudo.UsaEstrutura)
+                        {
+                            var est = EstimadorPagina.Estimar(laudo.Montar());
+                            <div class="cartao pilha" style="gap: 6px; padding: 14px">
+                                <div class="linha" style="justify-content: space-between; font-size: 13px; font-weight: 700"><span>Espaço na folha</span><span>@est.Paginas pág.</span></div>
+                                <div class="barra"><div style="width: @Math.Min(est.Percentual, 100)%; background: @(est.Percentual > 100 ? "#D98B4A" : est.Percentual > 85 ? "#C9A227" : "var(--primaria)")"></div></div>
+                                <div class="help" style="margin: 0; font-size: 12px">@est.Texto</div>
+                                @if (est.PassaDeUmaPagina) { <div style="font-size: 12px; color: #7A3A06; font-weight: 600">@EstimativaPagina.Dica</div> }
+                            </div>
+                        }
+                        <div class="cartao pilha previa-texto" style="gap: 2px; padding: 14px">
+                            <div style="font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--suave)">PRÉVIA DA IMPRESSÃO · @laudo.Exame.ToUpperInvariant()</div>
+                            @if (laudo.UsaEstrutura)
+                            {
+                                @foreach (var b in laudo.Montar().Blocos)
+                                {
+                                    <div class="quebra pv-@b.Tipo.ToString().ToLowerInvariant() @(b.Texto.Contains(TextoLaudo.Vazio) ? "pv-vazio" : "")">@b.Texto</div>
+                                }
+                            }
+                            else { <div class="quebra" style="white-space: pre-wrap; font-size: 13px">@laudo.TextoLivre</div> }
+                        </div>
+                        <button type="button" class="btn2" disabled="@Ocupado" @onclick="AbrirPrevia">Ver página impressa (A4)</button>
+                        @if (exames.Count > 0 && exames.All(e => e.Status == StatusLaudo.Pronto))
+                        {
+                            <button type="button" class="btn" disabled="@Ocupado" @onclick="EnviarParaMedica">Enviar @(exames.Count == 1 ? "o laudo" : $"os {exames.Count} laudos") para a médica assinar</button>
+                        }
+                        @if (exames.Count > 0 && exames.All(e => e.Status is StatusLaudo.ComMedica or StatusLaudo.Assinado) && exames.Any(e => e.Status == StatusLaudo.ComMedica))
+                        {
+                            <div class="cartao pilha" role="status" style="gap: 6px; padding: 14px">
+                                <strong>Com a médica para assinar</strong>
+                                @if (Usuario.Pode(Permissoes.LdAssinar))
+                                {
+                                    <button type="button" class="btn" disabled="@Ocupado" @onclick="Assinar">Assinar e finalizar (médica)</button>
+                                    <div class="help" style="margin: 0">Assinatura à mão no papel (a digital ICP-Brasil entra na Fase 6). Ao assinar, o atendimento vai para Finalizou e o pagamento entra no Recebido hoje.</div>
+                                }
+                            </div>
+                        }
+                        @if (exames.Count > 0 && exames.All(e => e.Status is StatusLaudo.Assinado or StatusLaudo.Entregue))
+                        {
+                            <div class="cartao" role="status" style="padding: 14px; font-weight: 600; color: #1E6B3A">Atendimento finalizado: laudos assinados.</div>
+                        }
+                    </aside>
+                </div>
+            }
+        }
     }
 </div>
 
+@if (comparando && cab is not null && laudo is not null)
+{
+    var lista = anteriores.Where(a => !mesmoTipo || a.ExameId == laudo.ExameId).ToList();
+    var sel = lista.Count == 0 ? null : lista[Math.Min(escolhido, lista.Count - 1)];
+    <div class="modal-fundo" @onclick="() => comparando = false">
+        <div class="laudo-modal" role="dialog" aria-modal="true" aria-label="Comparar com laudos anteriores" style="max-width: 1100px" @onclick:stopPropagation="true">
+            <div class="linha" style="justify-content: space-between">
+                <h2>Laudos anteriores de @cab.PacienteNome</h2>
+                <button type="button" class="fechar-x" aria-label="Fechar" @onclick="() => comparando = false">×</button>
+            </div>
+            <label class="caixa"><input type="checkbox" checked="@mesmoTipo" @onchange="e => { mesmoTipo = e.Value is true; escolhido = 0; }" /> Só do mesmo exame (@laudo.Exame)</label>
+            @if (sel is null) { <div class="help">Nenhum laudo anterior@(mesmoTipo ? " deste exame" : "").</div> }
+            else
+            {
+                <div class="linha" style="gap: 6px">
+                    @for (var n = 0; n < lista.Count; n++)
+                    {
+                        var i = n;
+                        <button type="button" class="chip-modelo @(escolhido == i ? "padrao" : "")" @onclick="() => escolhido = i">@lista[i].DataHora.ToString("dd/MM/yyyy") · @lista[i].Exame</button>
+                    }
+                </div>
+                <div class="colunas" style="gap: 14px">
+                    <div class="col-larga"><div class="help" style="margin: 0">Anterior · @sel.LaudoCodigo · @sel.DataHora.ToString("dd/MM/yyyy")</div>
+                        <div class="laudo-texto quebra">@sel.Texto</div></div>
+                    <div class="col-larga"><div class="help" style="margin: 0">Este laudo (agora)</div>
+                        <div class="laudo-texto quebra">@laudo.TextoFinal()</div></div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@if (previa is not null)
+{
+    <div class="modal-fundo" style="background: rgba(40,50,50,.85)" @onclick="() => previa = null">
+        <div class="pilha" style="gap: 12px; align-items: center" @onclick:stopPropagation="true">
+            <div class="cartao linha" style="gap: 10px; width: 100%; max-width: 820px; justify-content: space-between">
+                <div><strong>Prévia de impressão</strong><div class="help" style="margin: 0">@cab?.PacienteNome · @cab?.AtendimentoCodigo · papel A4 · as imagens saem pela impressora do aparelho</div></div>
+                <div class="linha" style="gap: 8px">
+                    @if (exames.Count > 1) { <label class="caixa" style="min-height: 36px"><input type="checkbox" checked="@todosNoPdf" @onchange="e => todosNoPdf = e.Value is true" /> Os @exames.Count laudos do atendimento</label> }
+                    <button type="button" class="btn" disabled="@Ocupado" @onclick="AbrirPdf">Abrir PDF para imprimir</button>
+                    <button type="button" class="fechar-x" aria-label="Fechar" @onclick="() => previa = null">×</button>
+                </div>
+            </div>
+            @for (var n = 0; n < previa.Count; n++)
+            {
+                <div style="color: #E4ECEB; font-size: 13px; font-weight: 600">Página @(n + 1) de @previa.Count</div>
+                <img src="data:image/png;base64,@Convert.ToBase64String(previa[n])" alt="Página @(n + 1) do laudo" style="width: 794px; max-width: 95vw; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.4)" />
+            }
+        </div>
+    </div>
+}
+
 @code {
     private List<ItemFilaLaudo> fila = [];
-    private ItemFilaLaudo? sel;
+    private CabecalhoLaudo? cab;
+    private List<ExameParaLaudar> exames = [];
+    private ExameParaLaudar? atual;
+    private LaudoEdicao? laudo;
+    private string? travadoPor;
+    private List<ModeloResumo> modelos = [];
+    private List<EstruturaCatalogo> catalogo = [];
+    private List<LaudoAnterior> anteriores = [];
+    private string estadoSalvo = "";
+    private CancellationTokenSource? salvando;
+    private bool comparando, mesmoTipo = true, todosNoPdf;
+    private int escolhido;
+    private IReadOnlyList<byte[]>? previa;
+
+    private bool SoLeitura => travadoPor is not null || laudo?.Fechado == true;
+    private int? IndiceNaFila => cab is null ? null : fila.FindIndex(f => f.AtendimentoId == cab.AtendimentoId) is var i and >= 0 ? i : null;
+    private int Prontos => exames.Count(e => StatusLaudo.Fechado(e.Status ?? ""));
+    private ExameParaLaudar? ProximoExame => exames.FirstOrDefault(e => e.AtendimentoExameId != atual?.AtendimentoExameId && !StatusLaudo.Fechado(e.Status ?? ""));
+
+    private static string NomeCurto(string nome)
+    {
+        var p = nome.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return p.Length > 1 ? $"{p[0]} {p[1]}" : nome;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -86,28 +247,201 @@
         await base.OnInitializedAsync();
     }
 
+    /// <summary>Recarrega a fila e as abas; o laudo em edição aqui não é trocado (só o de leitura).</summary>
     protected override async Task CarregarAsync()
     {
         if (!Usuario.Pode(Permissoes.LdPreencher)) return;
         fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
-        if (sel is not null) sel = fila.FirstOrDefault(f => f.AtendimentoId == sel.AtendimentoId);
+        if (catalogo.Count == 0) catalogo = await CatalogoRepositorio.ListarAsync(Banco, false);
+        if (cab is null) return;
+        exames = await LaudoRepositorio.ExamesAsync(Banco, cab.AtendimentoId);
+        if (laudo is not null && travadoPor is not null)
+        {
+            var aberto = await LaudoRepositorio.AbrirAsync(Banco, laudo.AtendimentoExameId, Usuario.Id);
+            (laudo, travadoPor) = (aberto.Laudo, aberto.TravadoPor);
+        }
     }
 
-    /// <summary>Abrir o paciente → Atendendo (só avança: quem já está em Laudo/Finalizou não volta).</summary>
-    private Task Abrir(ItemFilaLaudo f) => Executar(async () =>
+    // ---------- paciente e exame ----------
+    private async Task AbrirPaciente(ItemFilaLaudo f)
     {
-        Aviso = null;
-        sel = f;
-        if (await AgendaRepositorio.AvancarAsync(Banco, f.AtendimentoId, StatusAtendimento.Atendendo))
-            Aviso = new($"{f.PacienteNome} passou para Atendendo (a recepção já vê na Agenda e no Início).");
+        await SairDoLaudo();
+        var ok = await Executar(async () =>
+        {
+            Aviso = null;
+            if (await AgendaRepositorio.AvancarAsync(Banco, f.AtendimentoId, StatusAtendimento.Atendendo))
+                Aviso = new($"{f.PacienteNome} passou para Atendendo (a recepção já vê na Agenda e no Início).");
+            cab = await LaudoRepositorio.CabecalhoAsync(Banco, f.AtendimentoId);
+            exames = await LaudoRepositorio.ExamesAsync(Banco, f.AtendimentoId);
+            anteriores = await LaudoRepositorio.AnterioresAsync(Banco, cab!.PacienteId, null);
+            fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+        });
+        var primeiro = exames.FirstOrDefault(e => !StatusLaudo.Fechado(e.Status ?? "")) ?? exames.FirstOrDefault();
+        if (ok && primeiro is not null) await AbrirExame(primeiro);
+    }
+
+    private async Task AbrirExame(ExameParaLaudar e)
+    {
+        await SairDoLaudo();
+        await Executar(async () =>
+        {
+            var aberto = await LaudoRepositorio.AbrirAsync(Banco, e.AtendimentoExameId, Usuario.Id);
+            (laudo, travadoPor, estadoSalvo) = (aberto.Laudo, aberto.TravadoPor, "");
+            modelos = laudo.ExameId is { } ex ? await LaudoModelosRepositorio.ModelosDoExameAsync(Banco, ex) : [];
+            exames = await LaudoRepositorio.ExamesAsync(Banco, cab!.AtendimentoId);
+            atual = exames.First(x => x.AtendimentoExameId == e.AtendimentoExameId);
+            anteriores = await LaudoRepositorio.AnterioresAsync(Banco, cab.PacienteId, laudo.Id);
+        });
+    }
+
+    /// <summary>Salva o que falta e solta a trava ao trocar de exame/paciente.</summary>
+    private async Task SairDoLaudo()
+    {
+        if (laudo is null) return;
+        salvando?.Cancel();
+        if (travadoPor is null && !laudo.Fechado && estadoSalvo == "Salvando…") await SalvarAgora();
+        try { await LaudoRepositorio.LiberarAsync(Banco, laudo.Id); } catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { }
+        laudo = null;
+    }
+
+    /// <summary>Saiu da tela: salva o que faltava e solta a trava.</summary>
+    public override void Dispose()
+    {
+        salvando?.Cancel();
+        if (laudo is not null && Sessao.Banco is { } b)
+        {
+            var id = laudo.Id;
+            var pendente = travadoPor is null && !laudo.Fechado && estadoSalvo == "Salvando…" ? laudo : null;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    if (pendente is not null) await LaudoRepositorio.SalvarAsync(b, pendente);
+                    await LaudoRepositorio.LiberarAsync(b, id);
+                }
+                catch { /* a trava vence sozinha depois do tempo configurado */ }
+            });
+        }
+        base.Dispose();
+    }
+
+    // ---------- salvar sozinho ----------
+    private void Mudou()
+    {
+        if (SoLeitura) return;
+        estadoSalvo = "Salvando…";
+        salvando?.Cancel();
+        var cts = salvando = new CancellationTokenSource();
+        _ = InvokeAsync(async () =>
+        {
+            try { await Task.Delay(1200, cts.Token); } catch (TaskCanceledException) { return; }
+            await SalvarAgora();
+            StateHasChanged();
+        });
+    }
+
+    private async Task SalvarAgora()
+    {
+        if (laudo is null || SoLeitura) return;
+        var ok = await Executar(() => LaudoRepositorio.SalvarAsync(Banco, laudo));
+        estadoSalvo = ok ? "Salvo automaticamente" : "Não salvou — veja o aviso";
+    }
+
+    private async Task TrocarModelo(long modeloId)
+    {
+        var nome = modelos.FirstOrDefault(m => m.Id == modeloId)?.Nome;
+        salvando?.Cancel();
+        await SalvarAgora();
+        await Executar(async () =>
+        {
+            laudo = await LaudoRepositorio.TrocarModeloAsync(Banco, laudo!, modeloId);
+            estadoSalvo = "Salvo automaticamente";
+        }, $"Modelo trocado para \"{nome}\". O que estava antes ficou guardado como removido.");
+    }
+
+    // ---------- pronto, reabrir, médica ----------
+    private async Task MarcarPronto()
+    {
+        salvando?.Cancel();
+        var l = laudo!;
+        var proximo = ProximoExame;
+        var ok = await Executar(async () =>
+        {
+            await LaudoRepositorio.MarcarProntoAsync(Banco, l);
+            await CarregarAsync();
+        }, $"Laudo de {l.Exame} pronto. O texto foi guardado para comparações futuras.");
+        if (!ok) return;
+        var aviso = Aviso;
+        await AbrirExame(exames.First(e => e.AtendimentoExameId == (proximo?.AtendimentoExameId ?? l.AtendimentoExameId)));
+        Aviso ??= aviso;
+    }
+
+    private async Task Reabrir()
+    {
+        var l = laudo!;
+        var ok = await Executar(async () =>
+        {
+            await LaudoRepositorio.ReabrirAsync(Banco, l, Usuario.Pode(Permissoes.LdRetificar));
+            await CarregarAsync();
+        }, $"Laudo de {l.Exame} reaberto para corrigir.");
+        if (ok) await AbrirExame(exames.First(e => e.AtendimentoExameId == l.AtendimentoExameId));
+    }
+
+    private Task EnviarParaMedica() => Executar(async () =>
+    {
+        await LaudoRepositorio.EnviarParaMedicaAsync(Banco, cab!.AtendimentoId);
         await CarregarAsync();
-    });
+        if (laudo is not null) laudo = await LaudoRepositorio.LerAsync(Banco, laudo.Id);
+    }, "Laudos enviados para a médica assinar. O atendimento está em Laudo.");
+
+    private Task Assinar() => Executar(async () =>
+    {
+        await LaudoRepositorio.AssinarAsync(Banco, cab!.AtendimentoId);
+        await CarregarAsync();
+        if (laudo is not null) laudo = await LaudoRepositorio.LerAsync(Banco, laudo.Id);
+    }, "Laudos assinados. O atendimento foi para Finalizou.");
 
     private Task Mover(int i, int passo) => Executar(async () =>
     {
         var ids = fila.Select(f => f.AtendimentoId).ToList();
         (ids[i], ids[i + passo]) = (ids[i + passo], ids[i]);
         await FilaLaudosRepositorio.ReordenarAsync(Banco, ids);
-        await CarregarAsync();
+        fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
     });
+
+    // ---------- comparar, prévia e PDF ----------
+    private async Task AbrirComparar()
+    {
+        await Executar(async () => anteriores = await LaudoRepositorio.AnterioresAsync(Banco, cab!.PacienteId, laudo?.Id));
+        (comparando, escolhido) = (true, 0);
+    }
+
+    private async Task<DocumentoLaudo> Documento(LaudoEdicao l)
+    {
+        var (dados, logo) = await ClinicaRepositorio.ObterAsync(Banco);
+        return new DocumentoLaudo(dados, logo?.Bytes, cab!, l);
+    }
+
+    private Task AbrirPrevia() => Executar(async () =>
+    {
+        if (!SoLeitura) { salvando?.Cancel(); await LaudoRepositorio.SalvarAsync(Banco, laudo!); estadoSalvo = "Salvo automaticamente"; }
+        var d = await Documento(laudo!);
+        previa = await Task.Run(() => PdfLaudo.Imagens(d));
+    });
+
+    private Task AbrirPdf() => Executar(async () =>
+    {
+        var docs = new List<DocumentoLaudo>();
+        if (todosNoPdf)
+            foreach (var e in exames.Where(e => e.LaudoId is not null))
+                docs.Add(await Documento((await LaudoRepositorio.LerAsync(Banco, e.LaudoId!.Value))!));
+        else docs.Add(await Documento(laudo!));
+        var pdf = await Task.Run(() => PdfLaudo.Gerar(docs));
+        var pasta = Path.Combine(Path.GetTempPath(), "LaudosClinica");
+        Directory.CreateDirectory(pasta);
+        var nome = string.Concat($"{(todosNoPdf ? cab!.AtendimentoCodigo : laudo!.Codigo)} {cab!.PacienteNome}".Where(c => !Path.GetInvalidFileNameChars().Contains(c)));
+        var arquivo = Path.Combine(pasta, nome + ".pdf");
+        await File.WriteAllBytesAsync(arquivo, pdf);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(arquivo) { UseShellExecute = true });
+    }, "PDF aberto. Imprima pelo leitor de PDF (Ctrl+P).");
 }

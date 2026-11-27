@@ -62,16 +62,20 @@ Proposta original guardada em `docs/historico/2026-11-26-laudo-estruturado/`.
 - [x] App mira Windows 10 1809+ (`net10.0-windows10.0.17763.0`), exigência do WebView2
 - [x] Testes de regra e de integração da Fase 2 e da V007 no PostgreSQL
 
-## Fase 3 — Laudo estruturado (≈1–2 semanas) → **MVP em uso na clínica** · *aguarda aprovação da cliente para começar*
-Sem imagens (são impressas pelo aparelho). Núcleo (`Core/Laudo`) e leitura dos modelos (`LaudoModelosRepositorio`) já prontos.
-- [ ] Fila "Laudar hoje" reordenável (‹ ›), uma aba por exame, pronto/reabrir, trava "em edição" entre computadores
-- [ ] Seletor "Modelo do laudo" (padrão primeiro); linhas opcionais desmarcadas; "+ Palavra-chave" (próprias + vinculadas); campos `{cN}` como caixas de valor; linhas desligadas só na impressão; removidas somem; considerações em qualquer posição (máx. 600, contador)
-- [ ] Conclusão com busca (gerais + do exame) e conclusão sugerida pela palavra-chave
-- [ ] "Espaço na folha" (% e páginas, aviso acima de 1 página); recarregar quando outro computador salvar (NOTIFY)
-- [ ] Texto final em `laudos.texto_final` + `laudo_versoes` (pronto/assinado/retificado); "Comparar com laudos anteriores"
-- [ ] PDF A4 com QuestPDF no visual aprovado (`LaudoPagina1.dc.html`): faixa fina na cor da clínica, logo (ou inicial), título do exame grande sem caixa alta + etiqueta "ULTRASSONOGRAFIA" + técnica, quadro de dados do paciente, estruturas com título pequeno na cor da clínica (2 colunas se > 3), conclusão em destaque com barra lateral, rodapé com código e página
-- [ ] Regras do PDF: margens fixas; nenhuma frase cortada entre páginas; título de estrutura nunca sozinho no pé; "CONCLUSÃO" nunca separada do texto; da página 2 em diante cabeçalho curto (paciente, exame, "Continuação") e "Página X de Y"; quebra por caractere quando a palavra não cabe na coluna
-- [ ] Impressão com prévia
+## Fase 3 — Laudo estruturado → **MVP em uso na clínica** · *em andamento (aprovada em 27/11/2026)*
+Sem imagens (são impressas pelo aparelho).
+- [x] Fila "A laudar hoje" pelos status Aguardando/Atendendo/Laudo/Finalizou, reordenável (‹ ›); abrir o paciente → Atendendo
+- [x] Uma aba por exame; laudo criado do modelo padrão (opcionais desmarcadas); seletor "Modelo do laudo" (trocar guarda o anterior como removido); "Com estrutura" / "Texto livre"
+- [x] Linhas com campos `{cN}` como caixas de valor (número, texto, escolha com padrão); "Imprimir" por linha e por estrutura; "+ Palavra-chave" (próprias + vinculadas); "+ Linha nova"; "+ consideração aqui"; considerações no início e antes da conclusão (máx. 600, contador); estrutura só deste laudo; remover o que foi incluído por engano
+- [x] Conclusão com sugestões das palavras-chave usadas e busca na biblioteca (gerais + do exame)
+- [x] Salvo automaticamente; trava "em edição" entre computadores (só leitura para os outros; vence em `laudo.trava_minutos`)
+- [x] "Espaço na folha" (% e páginas, aviso acima de 1 página) e prévia do texto ao vivo
+- [x] Pronto → texto em `laudos.texto_final` + `laudo_versoes` e atendimento em Laudo; reabrir; enviar para a médica; assinar (manual) → Finalizou
+- [x] "Comparar com laudos anteriores" (mesmo exame ou todos, lado a lado)
+- [x] PDF A4 com QuestPDF no visual aprovado (`LaudoPagina1.dc.html`): faixa na cor da clínica, logo ou inicial, título grande sem caixa alta + "ULTRASSONOGRAFIA" + técnica, quadro do paciente, estruturas em 2 colunas equilibradas se > 3, conclusão com barra lateral, rodapé com código e "Página X de Y"; da página 2 em diante cabeçalho curto com "Continuação"; frase nunca cortada; título de estrutura nunca sozinho; CONCLUSÃO inteira
+- [x] Prévia de impressão (páginas em imagem) e "Abrir PDF para imprimir" (um laudo ou todos do atendimento)
+- [ ] Teste na clínica com a médica (ajustes de texto e de espaçamento da folha)
+- [ ] Guardar o PDF em `\SERVIDOR\Econcenter` (`laudos.pdf_caminho`) para o link do paciente (Fase 6)
 
 ## Fase 4 — Financeiro (≈1 semana) · sem nota fiscal (emitida manualmente)
 - [x] Dados: receita e quantidade de atendimentos/exames por período (de/até, padrão mês atual), por exame, por dia e relatório do dia; despesas PAGO/EM ABERTO
