@@ -28,7 +28,20 @@ Cada fase termina com: compila sem erro, testes passando, teste manual na tela c
 - [x] Exames: cadastro, preparo com prévia do WhatsApp, estruturas com texto Normal (ordenar, desativar), conclusão normal, avulso do balcão vira cadastro ao salvar
 - [x] Componentes base: lista com "mostrar desativados", Desativar/Ativar com confirmação na linha, Desfazer, aviso de conflito de edição (trava otimista), abas e itens sem permissão somem
 - [x] Testes: regras puras (grade semanal, cores, dinheiro, usuários, política de acesso) + integração no PostgreSQL (`econcenter_teste`, como `econcenter_app`)
-- Fica para depois: abas Assinatura digital (Fase 6) e Nota fiscal (Fase 4); "registrar quem *viu* cada paciente/laudo" (LGPD) junto com Pacientes/Laudos
+- Fica para depois: aba Assinatura digital (Fase 6); "registrar quem *viu* cada paciente/laudo" (LGPD) junto com Pacientes/Laudos
+
+## ✅ Mudanças aprovadas pela cliente em 26/11/2026 (laudo estruturado)
+Proposta original guardada em `docs/historico/2026-11-26-laudo-estruturado/`.
+- [x] Banco: V004 (laudo estruturado, financeiro por período, despesas PAGO/EM ABERTO, sem NF, sem imagens) e V005 (modelos da médica: 531 palavras-chave, 211 conclusões, 43 modelos, 575 linhas; 10 exames novos com preço "a definir"); `laudo_versoes` imutável também por permissão
+- [x] Importador dos arquivos da médica em `tools/importar_laudos/`
+- [x] Nota fiscal fora do sistema (emitida manualmente): `fin_nf` inativa, 24 permissões em uso, sem menções na tela
+- [x] Imagens fora do sistema (impressas pelo aparelho): aba Configurações → Imagens removida; "pasta dos laudos (PDF)"
+- [x] Exames com 3 abas: "Exames e modelos" (pop-up com modelos, estruturas, linhas, campos `{cN}` no cursor, palavras-chave, linhas opcionais), "Estruturas e palavras-chave" (catálogo, vínculos entre estruturas, remover/restaurar) e "Conclusões" (biblioteca, por exame, ordem, remover/restaurar)
+- [x] Exames → Laudo em tempo real: `LaudoModelosRepositorio` (seletor de modelos, modelo completo, palavras-chave, conclusões) + `pg_notify` ao salvar
+- [x] Núcleo do laudo no Core (`Core/Laudo`): campos, preencher, contar vazios, inserir campo no cursor, normalizar, montar o laudo, estimar o espaço na folha — com testes
+- [x] Financeiro (dados): resumo, por exame, por dia e relatório do dia, filtro de/até; despesas com situação, editar, excluir/restaurar — com testes de integração
+- [x] Skill `econcenter-regras` atualizada
+- [ ] Médicos: WhatsApp embaixo do telefone e ações empilhadas — feito junto com a tela de Médicos (Fase 2)
 
 ## Fase 2 — Agenda e pacientes (≈1 semana)
 - [ ] Agenda (dia/semana), encaixes, urgência, avulso, lápis/lixeira/Desfazer, fins de semana, log de alterações
@@ -36,15 +49,20 @@ Cada fase termina com: compila sem erro, testes passando, teste manual na tela c
 - [ ] Atualização em tempo real entre computadores (EscutaMudancas)
 - [ ] Início: resumo do dia
 
-## Fase 3 — Laudo (≈1–2 semanas) → **MVP em uso na clínica**
-- [ ] Fila "Laudar hoje" reordenável, abas por exame, Normal/Alterado, pronto/reabrir, trava em edição
-- [ ] Importar imagens (pasta do aparelho / DICOM via fo-dicom), miniaturas, escolher quais vão ao laudo
-- [ ] PDF A4 com QuestPDF: página 1 texto com cabeçalho da clínica, página 2 com 1–8 imagens
-- [ ] Impressão com prévia; comparar com exames anteriores
+## Fase 3 — Laudo estruturado (≈1–2 semanas) → **MVP em uso na clínica** · *aguarda aprovação da cliente para começar*
+Sem imagens (são impressas pelo aparelho). Núcleo (`Core/Laudo`) e leitura dos modelos (`LaudoModelosRepositorio`) já prontos.
+- [ ] Fila "Laudar hoje" reordenável (‹ ›), uma aba por exame, pronto/reabrir, trava "em edição" entre computadores
+- [ ] Seletor "Modelo do laudo" (padrão primeiro); linhas opcionais desmarcadas; "+ Palavra-chave" (próprias + vinculadas); campos `{cN}` como caixas de valor; linhas desligadas só na impressão; removidas somem; considerações em qualquer posição (máx. 600, contador)
+- [ ] Conclusão com busca (gerais + do exame) e conclusão sugerida pela palavra-chave
+- [ ] "Espaço na folha" (% e páginas, aviso acima de 1 página); recarregar quando outro computador salvar (NOTIFY)
+- [ ] Texto final em `laudos.texto_final` + `laudo_versoes` (pronto/assinado/retificado); "Comparar com laudos anteriores"
+- [ ] PDF A4 com QuestPDF no visual aprovado (`LaudoPagina1.dc.html`): faixa fina na cor da clínica, logo (ou inicial), título do exame grande sem caixa alta + etiqueta "ULTRASSONOGRAFIA" + técnica, quadro de dados do paciente, estruturas com título pequeno na cor da clínica (2 colunas se > 3), conclusão em destaque com barra lateral, rodapé com código e página
+- [ ] Regras do PDF: margens fixas; nenhuma frase cortada entre páginas; título de estrutura nunca sozinho no pé; "CONCLUSÃO" nunca separada do texto; da página 2 em diante cabeçalho curto (paciente, exame, "Continuação") e "Página X de Y"; quebra por caractere quando a palavra não cabe na coluna
+- [ ] Impressão com prévia
 
-## Fase 4 — Financeiro e nota fiscal (≈1 semana)
-- [ ] Recebimentos no atendimento, caixa do dia, despesas, lucro por exame
-- [ ] NFS-e nacional via provedor (Focus NFe / NFE.io / PlugNotas) — ambiente de homologação primeiro
+## Fase 4 — Financeiro (≈1 semana) · sem nota fiscal (emitida manualmente)
+- [x] Dados: receita e quantidade de atendimentos/exames por período (de/até, padrão mês atual), por exame, por dia e relatório do dia; despesas PAGO/EM ABERTO
+- [ ] Tela Financeiro (protótipo `Financeiro.dc.html`): recebimentos no atendimento, caixa do dia, relatório por período, despesas (editar, excluir/restaurar) — sem custo, lucro ou margem
 
 ## Fase 5 — Convênios (≈1–2 semanas)
 - [ ] Cadastro + tabela de preços, guias SP/SADT, lotes XML TISS, glosas

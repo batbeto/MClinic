@@ -1,6 +1,6 @@
 @page "/configuracoes"
 @* Configurações — referência: docs/prototipo/Configuracoes.dc.html.
-   Abas sem permissão somem. Assinatura digital e Nota fiscal entram nas fases 6 e 4. *@
+   Abas sem permissão somem. Assinatura digital entra na Fase 6; nota fiscal e imagens ficam fora do sistema. *@
 @inject Sessao Sessao
 @using Econcenter.Desktop.Componentes.Configuracoes
 
@@ -33,7 +33,6 @@
                     <div class="help">Se o banco estiver fora do ar e não der para entrar no sistema, o administrador também consegue mudar isto na tela de login, em "Mais informações", com a senha técnica.</div>
                 </section>
                 break;
-            case "imagens": <ConfigImagens />; break;
         }
     }
 </div>
@@ -48,7 +47,6 @@
         if (u.Pode(Permissoes.CfgClinica)) abas.AddRange([("clinica", "Clínica e profissional"), ("aparencia", "Aparência")]);
         if (u.Pode(Permissoes.CfgHorario)) abas.AddRange([("horario", "Horário de trabalho"), ("excecoes", "Exceções e urgências")]);
         if (u.EhAdministrador) abas.Add(("conexao", "Conexão com o banco · admin"));
-        if (u.Pode(Permissoes.CfgClinica)) abas.Add(("imagens", "Imagens"));
         atual = abas.Count > 0 ? abas[0].Id : "";
     }
 }

@@ -1,0 +1,148 @@
+@* Exames → "Conclusões": biblioteca da médica (conclusoes_modelo). Remover = ativo false, com Desfazer e Restaurar.
+   Editar não muda laudos prontos: eles guardam o texto em laudo_versoes. *@
+@using Econcenter.Core.Laudo
+@inherits PaginaBase
+
+<Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+<section class="cartao pilha" style="gap: 12px">
+    <div class="topo">
+        <div>
+            <div style="font-weight: 700; font-size: 18px">Biblioteca de conclusões</div>
+            <div class="help" style="margin: 0">@ativas conclusões · aparecem na busca da conclusão, na tela de laudo</div>
+        </div>
+        <button type="button" class="btn" @onclick="Nova">+ Nova conclusão</button>
+    </div>
+
+    @if (edicao is not null)
+    {
+        <div class="caixa-edicao">
+            <div style="font-weight: 700">@(edicao.Id is null ? "Nova conclusão" : "Editar conclusão")</div>
+            <div>
+                <label for="c-txt">Texto da conclusão · campos aparecem como {c1}, {c2}…</label>
+                <textarea id="c-txt" rows="3" maxlength="@(TextoLaudo.LimiteCaracteres)" @bind="edicao.Texto" @bind:event="oninput"
+                          placeholder="Ex.: Gestação de aproximadamente {c1} semanas (+/- 5 dias)."></textarea>
+                <div class="contador">@TextoLaudo.Contador(edicao.Texto)</div>
+            </div>
+            <EditorCampos Id="c-txt" Texto="@edicao.Texto" Campos="edicao.Campos" Exemplo="Ex.: Semanas" AoMudar="r => { edicao.Texto = r.Texto; edicao.Campos = r.Campos; }" />
+            <div style="max-width: 360px">
+                <label for="c-ex">Serve para</label>
+                <select id="c-ex" @bind="edicao.ExameId">
+                    <option value="0">Todos os exames</option>
+                    @foreach (var x in exames) { <option value="@x.Id">@x.Nome</option> }
+                </select>
+            </div>
+            <div class="linha">
+                <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar conclusão</button>
+                <button type="button" class="btn2" @onclick="() => edicao = null">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    <div class="linha" style="gap: 8px">
+        <input aria-label="Buscar conclusão" value="@busca" @oninput="Buscar" placeholder="Buscar: cálculo, esteatose, cisto, gestação…" style="flex: 2 1 260px" />
+        <select aria-label="Filtrar por exame" value="@filtro" @onchange="Filtrar" style="flex: 1 1 200px">
+            <option value="*">Todas</option>
+            <option value="">Só as que servem para todos</option>
+            @foreach (var x in exames) { <option value="@x.Id">@x.Nome</option> }
+        </select>
+        <MostrarDesativados Valor="mostrarRemovidas" ValorChanged="MudarRemovidas" Texto="Mostrar removidas" />
+    </div>
+
+    <div class="pilha" style="gap: 4px">
+        @foreach (var (c, n) in lista.Take(60).Select((c, i) => (c, i + 1)))
+        {
+            <div class="conclusao @(edicao?.Id == c.Id ? "editando" : "") @(c.Ativo ? "" : "desativado")">
+                <span class="n">@n.ToString("00")</span>
+                <div class="quebra" style="flex: 1; min-width: 0; font-size: 14px; line-height: 1.65">
+                    <TextoComCampos Texto="@c.Texto" Campos="c.Campos" />
+                    <div class="linha" style="gap: 6px; margin-top: 2px">
+                        <span class="tag @(c.ExameId is null ? "tag-geral" : "tag-verde")">@(c.ExameId is null ? "TODOS OS EXAMES" : $"SÓ {c.ExameNome?.ToUpperInvariant()}")</span>
+                        @if (!c.Ativo) { <span class="tag tag-cinza">REMOVIDA</span> }
+                    </div>
+                </div>
+                <div class="linha" style="flex: none; gap: 0; align-items: flex-start">
+                    <button type="button" class="lnk lnk-cinza pq" aria-label="Subir" @onclick="() => Mover(c, -1)">↑</button>
+                    <button type="button" class="lnk lnk-cinza pq" aria-label="Descer" @onclick="() => Mover(c, 1)">↓</button>
+                    @if (c.Ativo)
+                    {
+                        <button type="button" class="lnk lnk-ok pq" @onclick="() => Editar(c)">Editar</button>
+                        <button type="button" class="lnk pq" @onclick="() => Alternar(c, false)">Remover</button>
+                    }
+                    else { <button type="button" class="lnk lnk-ok pq" @onclick="() => Alternar(c, true)">Restaurar</button> }
+                </div>
+            </div>
+        }
+        @if (lista.Count == 0) { <div class="help" style="padding: 8px">Nenhuma conclusão encontrada.</div> }
+        @if (lista.Count > 60) { <div class="help" style="padding: 8px">Mostrando as primeiras 60. Use a busca ou o filtro para achar as outras.</div> }
+    </div>
+</section>
+
+@code {
+    private sealed class Edicao
+    {
+        public long? Id { get; init; }
+        public int Versao { get; init; }
+        public string Texto { get; set; } = "";
+        public List<CampoLaudo> Campos { get; set; } = [];
+        public long ExameId { get; set; }
+    }
+
+    private List<ConclusaoModelo> lista = [];
+    private List<ExameLista> exames = [];
+    private int ativas;
+    private string busca = "", filtro = "*";
+    private bool mostrarRemovidas;
+    private Edicao? edicao;
+
+    protected override async Task CarregarAsync()
+    {
+        exames = (await ExamesRepositorio.ListarAsync(Banco, false)).OrderBy(x => x.Nome).ToList();
+        ativas = await ConclusoesRepositorio.ContarAtivasAsync(Banco);
+        var soGerais = filtro == "";
+        long? exame = long.TryParse(filtro, out var e) ? e : null;
+        lista = await ConclusoesRepositorio.ListarAsync(Banco, busca, soGerais, exame, mostrarRemovidas);
+    }
+
+    private async Task Buscar(ChangeEventArgs e) { busca = e.Value?.ToString() ?? ""; await Executar(CarregarAsync); }
+    private async Task Filtrar(ChangeEventArgs e) { filtro = e.Value?.ToString() ?? "*"; await Executar(CarregarAsync); }
+    private async Task MudarRemovidas(bool v) { mostrarRemovidas = v; await Executar(CarregarAsync); }
+
+    private void Nova() => edicao = new Edicao();
+
+    private void Editar(ConclusaoModelo c) =>
+        edicao = new Edicao { Id = c.Id, Versao = c.VersaoLinha, Texto = c.Texto, Campos = [.. c.Campos], ExameId = c.ExameId ?? 0 };
+
+    private Task Salvar()
+    {
+        var ed = edicao!;
+        return Executar(async () =>
+        {
+            await ConclusoesRepositorio.SalvarAsync(Banco, ed.Id, ed.Versao, ed.Texto, ed.Campos, ed.ExameId == 0 ? null : ed.ExameId);
+            edicao = null;
+            if (ed.Id is null) (busca, filtro) = ("", "*");
+            await CarregarAsync();
+        }, ed.Id is null ? "Conclusão criada. Ela já aparece na busca da tela de laudo." : "Conclusão atualizada. Laudos já prontos não mudam.");
+    }
+
+    private Task Alternar(ConclusaoModelo c, bool ativo)
+    {
+        int nova = 0;
+        return Executar(async () =>
+        {
+            nova = await ConclusoesRepositorio.AlternarAsync(Banco, c.Id, c.VersaoLinha, ativo);
+            await CarregarAsync();
+        }, ativo ? "Conclusão restaurada." : "Conclusão removida. Ela fica guardada (laudos antigos não mudam).",
+        ativo ? null : async () =>
+        {
+            await ConclusoesRepositorio.AlternarAsync(Banco, c.Id, nova, true);
+            await CarregarAsync();
+        });
+    }
+
+    private Task Mover(ConclusaoModelo c, int passo) => Executar(async () =>
+    {
+        await ConclusoesRepositorio.MoverAsync(Banco, c.Id, passo);
+        await CarregarAsync();
+    });
+}

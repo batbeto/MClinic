@@ -64,7 +64,7 @@ def campos(texto):
 TEM_BARRA = re.compile(r'[A-Za-zÀ-ú]{3,}\s?/\s?[A-Za-zÀ-ú]{3,}')
 
 out = ["-- =====================================================================",
- "-- Econcenter — V005 — Modelos de laudo da médica (gerado por tools/importar_laudos_medica.py)",
+ "-- Econcenter — V005 — Modelos de laudo da médica (gerado por tools/importar_laudos/gerar_v005.py)",
  "-- Fonte: pastas Palavras-chave, CONCLUSÃO e LAUDOS NORMAIS enviadas pela clínica.",
  "-- Não edite à mão: mude os arquivos de origem e gere de novo ANTES de aplicar,",
  "-- ou crie uma migração nova depois de aplicada.",

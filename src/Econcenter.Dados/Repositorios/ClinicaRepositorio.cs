@@ -78,8 +78,6 @@ public static class ClinicaRepositorio
 /// <summary>Ajustes chave/valor (econ.configuracoes).</summary>
 public static class ConfiguracoesRepositorio
 {
-    public const string ChaveVideos = "imagens.videos_habilitados";
-    public const string ChaveQtdImagens = "imagens.qtd_padrao_laudo";
 
     public static async Task<Dictionary<string, string?>> ObterAsync(BancoEconcenter banco, CancellationToken ct = default)
     {

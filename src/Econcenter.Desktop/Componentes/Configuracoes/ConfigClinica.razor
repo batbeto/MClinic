@@ -9,7 +9,7 @@
     <div class="colunas">
         <div class="col-larga pilha" style="gap: 20px">
             <section class="cartao pilha">
-                <div><h2>Dados da clínica</h2><div class="help">Aparecem no cabeçalho do laudo, nas mensagens e na nota fiscal.</div></div>
+                <div><h2>Dados da clínica</h2><div class="help">Aparecem no cabeçalho do laudo e nas mensagens.</div></div>
                 <div class="grid2">
                     <div><label for="c-nome">Nome da clínica</label><input id="c-nome" @bind="d.Nome" @bind:event="oninput" /></div>
                     <div><label for="c-slogan">Frase abaixo do nome</label><input id="c-slogan" @bind="d.Slogan" @bind:event="oninput" /></div>
@@ -34,7 +34,7 @@
             </section>
 
             <section class="cartao pilha">
-                <div><h2>Logomarca</h2><div class="help">PNG ou JPG de até 1 MB, de preferência com fundo transparente. Vai no laudo impresso, no PDF e no link do paciente.</div></div>
+                <div><h2>Logomarca</h2><div class="help">PNG ou JPG de até 1 MB, de preferência com fundo transparente. Vai no laudo impresso e no PDF.</div></div>
                 <div class="linha" style="gap: 18px">
                     <div class="logo-caixa">
                         @if (logo is not null) { <img src="@logo.DataUrl" alt="Logo da clínica" /> } else { <span>LOGO</span> }

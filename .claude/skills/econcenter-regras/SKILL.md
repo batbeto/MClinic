@@ -34,11 +34,12 @@ Sistema de gestão da Econcenter, uma clínica de ultrassom em Caicó/RN. A equi
 - O administrador corrige a conexão pela senha técnica (hash em `[Tecnico]`) ou em Configurações → Conexão com o banco.
 - **Sem logout por inatividade.** O usuário sai fechando no X do Windows, e a sessão é encerrada no banco.
 - O usuário do app no banco é `econcenter_app`, sem permissão de DELETE nem de DDL. Só o Implantador usa o superusuário.
-- Arquivos (imagens, PDFs) ficam em `\\SERVIDOR\Econcenter` e são espelhados no Google Drive pelo Drive for desktop. No banco vai só o caminho relativo.
+- Os PDFs dos laudos ficam em `\\SERVIDOR\Econcenter` e são espelhados no Google Drive pelo Drive for desktop. No banco vai só o caminho relativo.
+- **Sem imagens no sistema** (decisão de 26/11/2026): as imagens são impressas direto pelo aparelho. A tabela `imagens` continua no banco, sem uso, e `configuracoes.imagens.habilitadas = false`. Não criar telas nem opções de imagem/vídeo.
 
 ## Usuários e permissões
 - Perfis: Administrador (id 0, fixo, tudo), Médica, Recepção, Auxiliar de laudo, e outros que o administrador criar.
-- As 25 chaves de permissão estão em `Core/Dominio/Permissoes.cs` e na tabela `permissoes`. Itens de menu e botões sem permissão **somem**; não ficam desabilitados.
+- As 24 chaves de permissão em uso estão em `Core/Dominio/Permissoes.cs` e na tabela `permissoes` (só as com `ativo = true`; `fin_nf` ficou inativa na V004). Itens de menu e botões sem permissão **somem**; não ficam desabilitados.
 - Só o Administrador gerencia usuários (`cfg_users`). As senhas usam PBKDF2 (`HashSenha`). Após 5 erros a conta fica bloqueada por 15 minutos.
 
 ## Regras das telas (do protótipo aprovado)
@@ -49,19 +50,31 @@ Sistema de gestão da Econcenter, uma clínica de ultrassom em Caicó/RN. A equi
   - "+ Outro exame (digitar)" cria um exame avulso sem cadastro prévio.
   - A lista de pacientes está sempre visível; ao salvar, o formulário volta limpo. Paciente novo ganha cadastro automático com PAC.
   - Pagamento particular ou convênio (carteirinha, senha) e médico que encaminhou.
+- **Exames** (3 abas, protótipo `Exames.dc.html`): "Exames e modelos" (lista com as etiquetas dos modelos, ★ = padrão; Editar abre em pop-up, nunca sozinho), "Estruturas e palavras-chave" (catálogo compartilhado) e "Conclusões" (biblioteca da médica). Tudo o que é salvo em Exames vale na hora no Laudo: `LaudoModelosRepositorio` lê sempre o estado atual e, ao salvar, o app faz `pg_notify` em `econ_mudancas`.
+- **Laudo estruturado** (V004/V005):
+  - Cada exame tem **modelos** (`exame_modelos`, exatamente um padrão entre os ativos) com título impresso, técnica, conclusão normal e rodapé. O seletor "Modelo do laudo" lista os ativos, padrão primeiro, depois `ordem`. Rascunho cujo modelo foi desativado continua com o que tinha.
+  - **Estruturas** vêm do catálogo `estruturas` (renomear muda em todos os exames). Cada estrutura do modelo tem **linhas** (`modelo_linhas`): `impressa_padrao = false` = linha opcional (vem desmarcada no laudo); `revisar` = importada com "a/b/c".
+  - **Palavras-chave** = `estrutura_frases`. A mesma frase aparece em outras estruturas por **vínculo** (`estrutura_frase_vinculos`, sem copiar: editar muda em todas); o app lê `vw_frases_da_estrutura`. Remover/desvincular = `ativo = false`.
+  - **Conclusões** = `conclusoes_modelo`: gerais (`exame_id` vazio) ou de um exame; máx. 600 caracteres; sem texto repetido; normalizadas ao salvar.
+  - **Campos** no texto: `{c1}`, `{c2}`… descritos no jsonb `campos` (número com unidade, texto curto, escolha com opções e padrão). Núcleo em `Core/Laudo`: `CampoLaudo`, `TextoLaudo` (Preencher, ContarVazios, InserirCampo, Normalizar), `MontadorLaudo`, `EstimadorPagina`.
+  - No laudo emitido (`laudo_linhas`): linha desligada só na impressão (`impressa = false`); incluída por engano (`removida = true`) some da tela e da impressão; considerações em qualquer posição (início, dentro da estrutura, antes da conclusão, fim).
+  - Texto digitado é **normalizado** (espaços, primeira maiúscula, ponto final; palavra com mais de 40 caracteres é quebrada; na tela `overflow-wrap: anywhere`). Considerações e linhas digitadas: máx. 600 caracteres com contador "N de 600". "Espaço na folha" mostra % e páginas (2 colunas quando há mais de 3 estruturas) e avisa ao passar de 1 página.
+  - Cada vez que o laudo fica pronto, é assinado ou retificado, o texto vai para `laudo_versoes` (imutável: o app só insere) — é o que "Comparar com laudos anteriores" mostra (`vw_laudos_anteriores`, sem imagens).
 - **Laudo:** a fila "Laudar hoje" é clicável e reordenável (‹ ›). Um paciente pode ter 3 ou 4 exames, um em cada aba, em qualquer ordem.
-  - Cada estrutura é Normal (texto padrão salvo no cadastro do exame) ou Alterado (campo livre).
+  - Cada estrutura vem do modelo escolhido; linhas e palavras-chave podem ser ligadas/desligadas e as considerações digitadas onde for preciso.
   - O laudo pode ser marcado "pronto" e depois "reaberto". Quando todos estiverem prontos, vão para a médica assinar.
   - "Comparar com exames anteriores" abre um pop-up.
   - Trava "em edição" entre computadores.
-- **Impressão do laudo:** em A4. A página 1 tem o texto, com cabeçalho da clínica (logo, nome, endereço, profissional, registro, cor). A página 2 tem de 1 a 8 imagens redimensionadas e centralizadas.
-- **Configurações:** abas Clínica e profissional (com upload de logo e prévia do laudo), Aparência (cor do menu, que também vai para o laudo), Horário (grade semanal tipo Outlook), Exceções, Assinatura (admin), Nota fiscal (admin), Conexão com o banco (admin) e Imagens.
+- **Impressão do laudo** (`LaudoPagina1.dc.html`): A4, **sem página de imagens**. Faixa fina na cor da clínica, logo (ou inicial), título do exame grande sem caixa alta + etiqueta "ULTRASSONOGRAFIA" + técnica, quadro de dados do paciente, estruturas com título pequeno na cor da clínica (2 colunas se forem mais de 3), conclusão em destaque com barra lateral, rodapé com código e página. Margens fixas; nenhuma frase cortada entre páginas; título de estrutura nunca sozinho no pé da página; "CONCLUSÃO" nunca separada do texto; da página 2 em diante cabeçalho curto (paciente, exame, "Continuação") e "Página X de Y"; quebra por caractere quando a palavra não cabe na coluna.
+- **Configurações:** abas Clínica e profissional (com upload de logo e prévia do laudo), Aparência (cor do menu, que também vai para o laudo), Horário (grade semanal tipo Outlook), Exceções, Assinatura (admin) e Conexão com o banco (admin). Sem abas de Nota fiscal e de Imagens.
 - **Marca genérica:** até a clínica configurar, aparece "Nome da Clínica" e um quadrado tracejado "LOGO". Nunca deixe "Econcenter" fixo na interface.
-- **Sem vídeos.** A opção existe, mas vem desligada.
+- **Financeiro:** só receita e quantidade de atendimentos/exames, com filtro de/até (padrão = mês atual); sem custo, lucro ou margem. Use `receita_resumo(de, ate)`, `receita_por_exame(de, ate)`, `vw_receita_por_dia` e `vw_receita_itens` (relatório detalhado do dia). Cancelado e faltou não contam; o dia é o de America/Fortaleza.
+- **Despesas:** situação PAGO / EM ABERTO (o trigger preenche ou limpa `pago_em`), editar, "excluir" = desativar, com restaurar.
+- **Médicos:** botão WhatsApp embaixo do telefone (nunca escondido atrás do painel lateral); ações da linha empilhadas.
 - **Acessibilidade e usabilidade:** a recepcionista não é técnica. Use textos curtos em português, alvos de 44px, fonte Inter/Segoe, mensagens de erro que digam o que fazer e confirmação antes de ações sensíveis, sempre com Desfazer quando der.
 
 ## Fiscal e convênios
-- NFS-e: Caicó (IBGE 2402006) usa o padrão nacional. Serviço 40205 (LC 116 item 4.02). Emissão por API de terceiros: Focus NFe, NFE.io ou PlugNotas.
+- **NFS-e fora do sistema:** a clínica emite a nota manualmente (decisão de 26/11/2026). A tabela `notas_fiscais` continua no banco, sem uso, e `configuracoes.nfse.habilitada = false`. Não criar telas, abas nem menções de nota fiscal.
 - TUSS: 40901122 abdome total, 40901114 mamas e 40901300 transvaginal. Os demais ficam vazios até confirmar com o convênio.
 - Guias TISS do tipo SP/SADT, agrupadas em lotes por convênio e competência, com controle de glosas.
 

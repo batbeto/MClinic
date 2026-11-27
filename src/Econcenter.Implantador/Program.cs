@@ -129,7 +129,7 @@ Console.WriteLine("""
     Pronto! Próximos passos no SERVIDOR (o assistente visual fará isso sozinho):
       • pg_hba.conf e SSL: ver docs/SERVIDOR.md (liberar só a rede da clínica, com hostssl e scram-sha-256)
       • Firewall do Windows: liberar a porta do PostgreSQL só para a rede privada
-      • Compartilhar a pasta C:\Econcenter como \\SERVIDOR\Econcenter (imagens e PDFs)
+      • Compartilhar a pasta C:\Econcenter como \\SERVIDOR\Econcenter (PDFs dos laudos)
       • Copiar o config.ini para o Instalador do Cliente de cada computador
     """);
 return 0;

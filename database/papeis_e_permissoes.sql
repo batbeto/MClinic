@@ -40,6 +40,8 @@ REVOKE DELETE, TRUNCATE ON ALL TABLES IN SCHEMA econ FROM econcenter_app;
 -- histórico não se altera
 REVOKE UPDATE ON econ.auditoria, econ.tentativas_login, econ.versao_banco FROM econcenter_app;
 REVOKE INSERT ON econ.versao_banco FROM econcenter_app;
+-- versões do laudo são imutáveis (V004): o app só insere
+REVOKE UPDATE ON econ.laudo_versoes FROM econcenter_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA econ TO econcenter_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA econ TO econcenter_app;
 

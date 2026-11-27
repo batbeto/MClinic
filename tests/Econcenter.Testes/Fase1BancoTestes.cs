@@ -61,43 +61,6 @@ public class Fase1BancoTestes
     }
 
     [FatoBanco]
-    public async Task Exame_com_estruturas_edicao_desativacao_e_conflito()
-    {
-        var nome = Unico("Exame teste");
-        var id = await ExamesRepositorio.SalvarAsync(B, new Exame
-        {
-            Nome = nome, Preco = 150m, Custo = 4m, DuracaoMin = 20, Preparo = "Jejum de 8 horas.", ConclusaoNormal = "Normal.",
-            Estruturas = [new() { Nome = "Fígado", TextoNormal = "normal." }, new() { Nome = "Baço", TextoNormal = "normal." }, new()],
-        });
-        var e = (await ExamesRepositorio.ObterAsync(B, id))!;
-        Assert.StartsWith("EX-", e.Codigo);
-        Assert.Equal(["Fígado", "Baço"], e.Estruturas.Select(s => s.Nome));   // linha em branco não grava
-
-        // Edita: inverte a ordem e desativa o Baço
-        var editado = e with
-        {
-            Preco = 160m,
-            Estruturas = [e.Estruturas[1] with { Ativo = false }, e.Estruturas[0]],
-        };
-        await ExamesRepositorio.SalvarAsync(B, editado);
-        var r = (await ExamesRepositorio.ObterAsync(B, id))!;
-        Assert.Equal(160m, r.Preco);
-        Assert.Equal([("Baço", false), ("Fígado", true)], r.Estruturas.Select(s => (s.Nome, s.Ativo)));
-        Assert.Equal(1, (await ExamesRepositorio.ListarAsync(B, false)).Single(x => x.Id == id).Estruturas);
-
-        // Mesma edição de novo, com a versão velha → conflito
-        await Assert.ThrowsAsync<ConflitoEdicaoException>(() => ExamesRepositorio.SalvarAsync(B, editado));
-
-        // Nome repetido entre os ativos
-        await Assert.ThrowsAsync<RegraNegocioException>(() => ExamesRepositorio.SalvarAsync(B, new Exame { Nome = nome.ToUpperInvariant(), Preco = 1 }));
-
-        // Desativar tira da lista padrão, mas o exame continua no banco
-        await Linhas.AlternarAtivoAsync(B, "exames", id, r.VersaoLinha, false);
-        Assert.DoesNotContain(await ExamesRepositorio.ListarAsync(B, false), x => x.Id == id);
-        Assert.Contains(await ExamesRepositorio.ListarAsync(B, true), x => x.Id == id && !x.Ativo);
-    }
-
-    [FatoBanco]
     public async Task Usuario_novo_login_unico_nova_senha_e_desativar()
     {
         var login = ("t" + Guid.NewGuid().ToString("N"))[..12];

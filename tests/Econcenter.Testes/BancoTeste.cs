@@ -25,6 +25,7 @@ public static class BancoTeste
     {
         var caminho = Environment.GetEnvironmentVariable("ECON_TESTE_CONFIG") ?? ConfigIni.CaminhoPadrao;
         var nomeBanco = Environment.GetEnvironmentVariable("ECON_TESTE_BANCO") ?? "econcenter_teste";
+        if (!OperatingSystem.IsWindows()) return (null, "Testes de banco só rodam no Windows (senha cifrada com DPAPI).");
         if (!File.Exists(caminho)) return (null, $"Sem config.ini em {caminho}.");
         try
         {
@@ -49,6 +50,7 @@ public static class BancoTeste
     }
 
     /// <summary>Mesma cifra do app (DPAPI LocalMachine, mesma entropia de CifradorDpapi).</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private sealed class CifradorDpapiTeste : ICifradorLocal
     {
         private static readonly byte[] Entropia = "Econcenter.config.ini.v1"u8.ToArray();

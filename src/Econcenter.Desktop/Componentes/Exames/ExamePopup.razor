@@ -1,0 +1,396 @@
+@* Pop-up "Editar exame" por cima da lista (protótipo Exames.dc.html): dados do exame + modelos de laudo,
+   estruturas e linhas. Nada é gravado até "Salvar exame e modelos". *@
+@using Econcenter.Core.Laudo
+@inject Sessao Sessao
+@inject MarcaClinica Marca
+
+<div class="modal-fundo">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="@(Exame.Id is null ? "Novo exame" : "Editar exame")">
+        <div class="modal-topo">
+            <div><small>@(Exame.Id is null ? "NOVO EXAME" : $"EDITAR EXAME · {Exame.Codigo}")</small><strong>@(string.IsNullOrWhiteSpace(Exame.Nome) ? "Sem nome" : Exame.Nome)</strong></div>
+            <div class="linha" style="gap: 8px">
+                <button type="button" class="btn" disabled="@ocupado" @onclick="Salvar">@(ocupado ? "Salvando…" : "Salvar exame e modelos")</button>
+                <button type="button" class="btn2" @onclick="AoFechar">Cancelar</button>
+                <button type="button" class="fechar-x" aria-label="Fechar" @onclick="AoFechar">×</button>
+            </div>
+        </div>
+        @if (aviso is not null)
+        {
+            <div class="modal-msg"><Aviso Valor="aviso" AoDesfazer="Desfazer" AoFechar="() => aviso = null" /></div>
+        }
+
+        <div class="modal-corpo">
+            <section class="cartao pilha" style="flex: 1 1 260px; max-width: 320px; padding: 16px; gap: 10px">
+                <div style="font-weight: 700">Dados do exame</div>
+                <div><label for="ex-nome">Nome</label><input id="ex-nome" @bind="Exame.Nome" @bind:event="oninput" /></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+                    <div><label for="ex-dur">Duração (min)</label><input id="ex-dur" @bind="Exame.Duracao" inputmode="numeric" /></div>
+                    <div><label for="ex-preco">Preço (R$)</label><input id="ex-preco" @bind="Exame.Preco" inputmode="decimal" placeholder="a definir" /></div>
+                </div>
+                <div><label for="ex-tuss">Código TUSS (convênios)</label><input id="ex-tuss" @bind="Exame.CodigoTuss" placeholder="opcional" /></div>
+                <div><label for="ex-prep">Preparo (vai no WhatsApp)</label><textarea id="ex-prep" rows="3" @bind="Exame.Preparo" @bind:event="oninput"></textarea></div>
+                <div class="balao-zap" style="font-size: 13px">@MensagensPaciente.Confirmacao("Maria", Exame.Nome, DateTime.Today.AddDays(1).AddHours(14), Marca.Nome, Exame.Preparo)</div>
+            </section>
+
+            <section class="pilha" style="flex: 3 1 600px; min-width: 0; gap: 12px">
+                <div class="cartao pilha" style="padding: 12px 14px; gap: 10px">
+                    <div class="linha" style="justify-content: space-between">
+                        <div style="font-weight: 700">Modelos de laudo deste exame <span class="help" style="font-weight: 500">· @Resumo · clique para abrir e editar</span></div>
+                        <div class="linha" style="gap: 6px">
+                            <button type="button" class="btn2" @onclick="ModeloEmBranco">+ Modelo em branco</button>
+                            <button type="button" class="btn2" @onclick="CopiarModelo">+ Cópia do modelo aberto</button>
+                        </div>
+                    </div>
+                    <div class="abas-modelo" role="tablist" aria-label="Modelos">
+                        @for (var n = 0; n < Exame.Modelos.Count; n++)
+                        {
+                            var i = n;
+                            var m = Exame.Modelos[i];
+                            if (!m.Ativo && i != mi) continue;
+                            <button type="button" role="tab" aria-selected="@(i == mi ? "true" : "false")" class="aba-modelo @(i == mi ? "on" : m.Padrao ? "padrao" : "")"
+                                    style="@(m.Ativo ? "" : "opacity: .6")" @onclick="() => Abrir(i)">
+                                <strong>@(m.Padrao ? "★ " : "")@m.Nome</strong>
+                                <small>@m.EstruturasAtivas estr. · @m.LinhasAtivas linhas@(m.Ativo ? "" : " · desativado")</small>
+                            </button>
+                        }
+                    </div>
+                    <div class="linha" style="align-items: flex-end; border-top: 1px solid #EEF2F2; padding-top: 10px; gap: 8px">
+                        <div style="flex: 1 1 200px"><label for="mod-nome">Nome do modelo aberto</label><input id="mod-nome" @bind="M.Nome" @bind:event="oninput" /></div>
+                        <button type="button" class="lnk lnk-cinza" aria-label="Mover modelo para a esquerda" @onclick="() => MoverModelo(-1)">← mover</button>
+                        <button type="button" class="lnk lnk-cinza" aria-label="Mover modelo para a direita" @onclick="() => MoverModelo(1)">mover →</button>
+                        @if (!M.Padrao && M.Ativo) { <button type="button" class="btn2" @onclick="UsarComoPadrao">★ Usar como padrão</button> }
+                        @if (!M.Padrao) { <button type="button" class="lnk @(M.Ativo ? "" : "lnk-ok")" @onclick="AlternarModelo">@(M.Ativo ? "Desativar modelo" : "Ativar modelo")</button> }
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px">
+                        <div><label for="m-tit">Título impresso</label><input id="m-tit" @bind="M.Titulo" /></div>
+                        <div><label for="m-tec">Técnica</label><input id="m-tec" @bind="M.Tecnica" /></div>
+                        <div><label for="m-concl">Conclusão quando está tudo normal</label><input id="m-concl" @bind="M.Conclusao" /></div>
+                        <div><label for="m-rod">Rodapé / observações</label><input id="m-rod" @bind="M.Rodape" /></div>
+                    </div>
+                </div>
+
+                @for (var kk = 0; kk < M.Estruturas.Count; kk++)
+                {
+                    var k = kk;
+                    var es = M.Estruturas[k];
+                    <div class="estrutura-modelo @(es.Ativo ? "" : "desativado")">
+                        <div class="cab">
+                            <div class="linha" style="gap: 8px">
+                                <span class="num">@(k + 1)</span><strong style="font-size: 16px">@es.Nome</strong>
+                                @if (!es.Ativo) { <span class="tag tag-cinza">DESATIVADA</span> }
+                                @if (es.EstruturaId is { } eid) { <button type="button" class="lnk lnk-cinza pq" title="Abrir esta estrutura no catálogo" @onclick="() => AoIrCatalogo.InvokeAsync(eid)">editar no catálogo</button> }
+                            </div>
+                            <div class="linha" style="gap: 2px">
+                                <button type="button" class="lnk lnk-ok pq" aria-label="Subir @es.Nome" @onclick="() => Trocar(M.Estruturas, k, -1)">↑</button>
+                                <button type="button" class="lnk lnk-ok pq" aria-label="Descer @es.Nome" @onclick="() => Trocar(M.Estruturas, k, 1)">↓</button>
+                                <button type="button" class="btn2" style="min-height: 36px; padding: 0 10px" @onclick="() => AbrirBiblioteca(k)">+ Palavra-chave</button>
+                                <button type="button" class="lnk lnk-ok pq" @onclick="() => NovaLinha(es)">+ Linha nova</button>
+                                @if (es.AdicionadaAgora)
+                                {
+                                    <button type="button" class="lnk pq" @onclick="() => RemoverEstrutura(k)">Remover (adicionada agora)</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="lnk pq @(es.Ativo ? "" : "lnk-ok")" @onclick="() => es.Ativo = !es.Ativo">@(es.Ativo ? "Desativar" : "Ativar")</button>
+                                }
+                            </div>
+                        </div>
+
+                        @if (biblioteca == k)
+                        {
+                            <div class="biblioteca">
+                                <div class="linha" style="flex-wrap: nowrap">
+                                    <input aria-label="Buscar palavra-chave" value="@buscaBiblioteca" @oninput="e => BuscarBiblioteca(e.Value?.ToString())" placeholder="Buscar nas palavras-chave de @es.Nome…" />
+                                    <button type="button" class="lnk lnk-ok" @onclick="() => biblioteca = null">Fechar</button>
+                                </div>
+                                <div class="itens">
+                                    @foreach (var f in frases)
+                                    {
+                                        <button type="button" class="item-frase" @onclick="() => IncluirFrase(es, f)">
+                                            @if (!string.IsNullOrWhiteSpace(f.Rotulo)) { <strong>@f.Rotulo – </strong> }
+                                            @TextoSemCampos(f.Texto)
+                                        </button>
+                                    }
+                                    @if (frases.Count == 0) { <div class="help" style="padding: 6px">Sem palavras-chave. Cadastre na aba "Estruturas e palavras-chave".</div> }
+                                </div>
+                            </div>
+                        }
+
+                        @for (var jj = 0; jj < es.Linhas.Count; jj++)
+                        {
+                            var j = jj;
+                            var ln = es.Linhas[j];
+                            var idTexto = $"lin-{mi}-{k}-{j}";
+                            <div class="linha-modelo @(ln.Editando ? "editando" : "") @(ln.Ativo ? "" : "desativado")">
+                                @if (!ln.Editando)
+                                {
+                                    <div class="linha" style="align-items: flex-start; flex-wrap: nowrap">
+                                        <div class="texto">
+                                            <TextoComCampos Texto="@ln.Texto" Campos="ln.Campos" />
+                                            @if (!ln.ImpressaPadrao) { <text> </text><span class="tag tag-cinza">OPCIONAL · vem desmarcada</span> }
+                                            @if (ln.Revisar) { <span class="aviso-linha">TEM OPÇÕES COM "/" · clique em Editar para virar um campo de escolha</span> }
+                                            @if (!ln.Ativo) { <text> </text><span class="tag tag-cinza">DESATIVADA</span> }
+                                        </div>
+                                        <div class="linha" style="flex: none; gap: 0; flex-wrap: nowrap">
+                                            <button type="button" class="lnk lnk-ok pq" aria-label="Subir linha" @onclick="() => Trocar(es.Linhas, j, -1)">↑</button>
+                                            <button type="button" class="lnk lnk-ok pq" aria-label="Descer linha" @onclick="() => Trocar(es.Linhas, j, 1)">↓</button>
+                                            <button type="button" class="lnk lnk-ok pq" @onclick="() => EditarLinha(ln)">Editar</button>
+                                            <button type="button" class="lnk lnk-cinza pq" @onclick="() => ln.ImpressaPadrao = !ln.ImpressaPadrao">@(ln.ImpressaPadrao ? "Tornar opcional" : "Tornar fixa")</button>
+                                            <button type="button" class="lnk pq @(ln.Ativo ? "" : "lnk-ok")" @onclick="() => ln.Ativo = !ln.Ativo">@(ln.Ativo ? "Desativar" : "Ativar")</button>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="pilha" style="gap: 8px">
+                                        <label for="@idTexto" style="margin: 0">@(ln.Nova ? "Linha nova" : "Editando a linha") · os campos aparecem como {c1}, {c2}… e podem ficar em qualquer lugar da frase</label>
+                                        <textarea id="@idTexto" rows="3" maxlength="@(TextoLaudo.LimiteCaracteres)" @bind="ln.Texto" @bind:event="oninput"></textarea>
+                                        <div class="contador">@TextoLaudo.Contador(ln.Texto)</div>
+                                        <EditorCampos Id="@idTexto" Texto="@ln.Texto" Campos="ln.Campos" AoMudar="r => { ln.Texto = r.Texto; ln.Campos = r.Campos; }" />
+                                        @if (es.EstruturaId is not null && ln.FraseId is null)
+                                        {
+                                            <label class="caixa" style="min-height: 32px; font-size: 14px">
+                                                <input type="checkbox" checked="@ln.GuardarNasPalavras" @onchange="e => ln.GuardarNasPalavras = e.Value is true" />
+                                                Guardar também nas palavras-chave de @es.Nome
+                                            </label>
+                                        }
+                                        <div class="linha">
+                                            <button type="button" class="btn" @onclick="() => ConcluirLinha(es, ln)">Concluir linha</button>
+                                            <button type="button" class="btn2" @onclick="() => CancelarLinha(es, ln)">@(ln.Nova ? "Cancelar (descartar linha)" : "Cancelar alterações")</button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="cartao linha" style="padding: 12px 14px; gap: 8px">
+                    <span style="font-weight: 600">Adicionar estrutura ao modelo:</span>
+                    @if (Disponiveis.Count > 0)
+                    {
+                        <select aria-label="Estrutura do catálogo" @bind="estruturaEscolhida" style="width: auto; min-width: 200px">
+                            @foreach (var c in Disponiveis) { <option value="@c.Id">@c.Nome</option> }
+                        </select>
+                        <button type="button" class="btn2" @onclick="AdicionarEstrutura">Adicionar</button>
+                    }
+                    <span class="help" style="margin: 0">Estrutura nova? Crie na aba "Estruturas e palavras-chave".</span>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ExameEdicao Exame { get; set; } = default!;
+    [Parameter] public int ModeloInicial { get; set; }
+    [Parameter] public IReadOnlyList<EstruturaCatalogo> Catalogo { get; set; } = [];
+    /// <summary>Recebe a mensagem de sucesso depois de gravar.</summary>
+    [Parameter] public EventCallback<string> AoSalvar { get; set; }
+    [Parameter] public EventCallback AoFechar { get; set; }
+    /// <summary>"editar no catálogo": sai do exame sem salvar e abre a estrutura no catálogo.</summary>
+    [Parameter] public EventCallback<long> AoIrCatalogo { get; set; }
+
+    private int mi;
+    private int? biblioteca;
+    private string buscaBiblioteca = "";
+    private List<FraseParaLaudo> frases = [];
+    private long estruturaEscolhida;
+    private AvisoTela? aviso;
+    private Action? desfazer;
+    private bool ocupado;
+
+    private ModeloEdicao M => Exame.Modelos[Math.Clamp(mi, 0, Exame.Modelos.Count - 1)];
+
+    private string Resumo
+    {
+        get
+        {
+            var n = Exame.Modelos.Count(m => m.Ativo);
+            return n == 1 ? "1 modelo" : $"{n} modelos";
+        }
+    }
+
+    private List<EstruturaCatalogo> Disponiveis =>
+        Catalogo.Where(c => c.Ativo && M.Estruturas.All(e => e.EstruturaId != c.Id)).ToList();
+
+    protected override void OnInitialized() => mi = Math.Clamp(ModeloInicial, 0, Exame.Modelos.Count - 1);
+
+    protected override void OnParametersSet()
+    {
+        if (!Disponiveis.Any(d => d.Id == estruturaEscolhida)) estruturaEscolhida = Disponiveis.FirstOrDefault()?.Id ?? 0;
+    }
+
+    private void Msg(string texto, Action? undo = null)
+    {
+        desfazer = undo;
+        aviso = new(texto, TipoAviso.Ok, undo is null ? null : () => Task.CompletedTask);
+    }
+
+    private void Desfazer()
+    {
+        desfazer?.Invoke();
+        desfazer = null;
+        aviso = new("Desfeito.");
+    }
+
+    // ---------- modelos ----------
+    private void Abrir(int i) => (mi, biblioteca, aviso) = (i, null, null);
+
+    private void ModeloEmBranco()
+    {
+        Exame.Modelos.Add(new ModeloEdicao
+        {
+            Nome = $"Modelo {Exame.Modelos.Count + 1}", Titulo = M.Titulo, Tecnica = M.Tecnica, Conclusao = M.Conclusao, Rodape = M.Rodape,
+        });
+        mi = Exame.Modelos.Count - 1;
+        biblioteca = null;
+        Msg("Modelo em branco criado. Dê um nome e adicione as estruturas.");
+    }
+
+    private void CopiarModelo()
+    {
+        var nome = M.Nome;
+        Exame.Modelos.Insert(mi + 1, M.Copiar(nome + " (cópia)"));
+        mi++;
+        biblioteca = null;
+        Msg($"Cópia de \"{nome}\" criada logo ao lado. Mude o nome e ajuste.");
+    }
+
+    private void MoverModelo(int passo)
+    {
+        if (Trocar(Exame.Modelos, mi, passo)) mi += passo;
+    }
+
+    private void UsarComoPadrao()
+    {
+        foreach (var m in Exame.Modelos) m.Padrao = false;
+        M.Padrao = true;
+        Msg($"\"{M.Nome}\" agora abre por padrão no laudo.");
+    }
+
+    private void AlternarModelo()
+    {
+        var m = M;
+        m.Ativo = !m.Ativo;
+        Msg(m.Ativo ? "Modelo ativado." : $"Modelo \"{m.Nome}\" desativado (fica guardado).", () => m.Ativo = !m.Ativo);
+    }
+
+    // ---------- estruturas ----------
+    private static bool Trocar<T>(List<T> l, int i, int passo)
+    {
+        var j = i + passo;
+        if (j < 0 || j >= l.Count) return false;
+        (l[i], l[j]) = (l[j], l[i]);
+        return true;
+    }
+
+    private async Task AdicionarEstrutura()
+    {
+        var c = Catalogo.FirstOrDefault(x => x.Id == estruturaEscolhida);
+        if (c is null) return;
+        var nova = new EstruturaModeloEdicao { EstruturaId = c.Id, Nome = c.Nome };
+        var modelo = M;
+        modelo.Estruturas.Add(nova);
+        Msg($"{c.Nome} adicionada ao modelo. Foi sem querer? Use Desfazer ou \"Remover\".", () => modelo.Estruturas.Remove(nova));
+        estruturaEscolhida = Disponiveis.FirstOrDefault()?.Id ?? 0;
+        await AbrirBiblioteca(modelo.Estruturas.Count - 1);
+    }
+
+    private void RemoverEstrutura(int k)
+    {
+        var modelo = M;
+        var es = modelo.Estruturas[k];
+        modelo.Estruturas.RemoveAt(k);
+        biblioteca = null;
+        Msg($"Estrutura {es.Nome} removida do modelo.", () => modelo.Estruturas.Insert(Math.Min(k, modelo.Estruturas.Count), es));
+    }
+
+    private async Task AbrirBiblioteca(int k)
+    {
+        if (biblioteca == k) { biblioteca = null; return; }
+        (biblioteca, buscaBiblioteca) = (k, "");
+        await CarregarFrases();
+    }
+
+    private async Task BuscarBiblioteca(string? q)
+    {
+        buscaBiblioteca = q ?? "";
+        await CarregarFrases();
+    }
+
+    private async Task CarregarFrases()
+    {
+        frases = [];
+        if (biblioteca is not { } k || k >= M.Estruturas.Count || M.Estruturas[k].EstruturaId is not { } eid || Sessao.Banco is null) return;
+        try { frases = await LaudoModelosRepositorio.FrasesAsync(Sessao.Banco, eid, buscaBiblioteca); }
+        catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { aviso = new(ResultadoTeste.MensagemSimples, TipoAviso.Erro); }
+    }
+
+    private static string TextoSemCampos(string t) => System.Text.RegularExpressions.Regex.Replace(t, @"\{c\d+\}", "___");
+
+    private void IncluirFrase(EstruturaModeloEdicao es, FraseParaLaudo f)
+    {
+        es.Linhas.Add(new LinhaModeloEdicao { FraseId = f.Id, Texto = f.Texto, Campos = [.. f.Campos], ImpressaPadrao = false });
+        Msg("Palavra-chave incluída como linha opcional (vem desmarcada no laudo).");
+    }
+
+    // ---------- linhas ----------
+    private static void NovaLinha(EstruturaModeloEdicao es) => es.Linhas.Add(new LinhaModeloEdicao { Editando = true, Nova = true });
+
+    private static void EditarLinha(LinhaModeloEdicao ln)
+    {
+        ln.Original = (ln.Texto, [.. ln.Campos]);
+        ln.Editando = true;
+    }
+
+    private void ConcluirLinha(EstruturaModeloEdicao es, LinhaModeloEdicao ln)
+    {
+        if (string.IsNullOrWhiteSpace(ln.Texto))
+        {
+            es.Linhas.Remove(ln);
+            Msg("Linha vazia descartada.");
+            return;
+        }
+        ln.Texto = TextoLaudo.QuebrarPalavrasLongas(System.Text.RegularExpressions.Regex.Replace(ln.Texto, @"\s+", " ").Trim());
+        ln.Campos = [.. TextoLaudo.CamposUsados(ln.Texto, ln.Campos)];
+        (ln.Editando, ln.Revisar, ln.Original, ln.Nova) = (false, false, null, false);
+        Msg(ln.GuardarNasPalavras ? $"Linha concluída. Ao salvar, ela também entra nas palavras-chave de {es.Nome}." : "Linha concluída.");
+    }
+
+    private void CancelarLinha(EstruturaModeloEdicao es, LinhaModeloEdicao ln)
+    {
+        if (ln.Nova)
+        {
+            es.Linhas.Remove(ln);
+            Msg("Linha nova cancelada.");
+            return;
+        }
+        if (ln.Original is { } o) (ln.Texto, ln.Campos) = (o.Texto, [.. o.Campos]);
+        (ln.Editando, ln.Original, ln.GuardarNasPalavras) = (false, null, false);
+        Msg("Alterações da linha canceladas.");
+    }
+
+    // ---------- salvar ----------
+    private async Task Salvar()
+    {
+        if (Exame.Validar(out _, out _) is { } erro)
+        {
+            aviso = new(erro, TipoAviso.Alerta);
+            return;
+        }
+        ocupado = true;
+        try
+        {
+            var nome = Exame.Nome.Trim();
+            var n = Exame.Modelos.Count(m => m.Ativo);
+            var novo = Exame.Id is null;
+            await ExamesRepositorio.SalvarAsync(Sessao.Banco!, Exame);
+            await AoSalvar.InvokeAsync(novo ? $"Exame \"{nome}\" cadastrado." : $"Exame \"{nome}\" e seus {n} modelos foram salvos.");
+        }
+        catch (RegraNegocioException ex) { aviso = new(ex.Message, TipoAviso.Alerta); }
+        catch (ConflitoEdicaoException) { aviso = new(PaginaBase.MensagemConflito + " Feche e abra o exame de novo.", TipoAviso.Alerta); }
+        catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { aviso = new(ResultadoTeste.MensagemSimples, TipoAviso.Erro); }
+        finally { ocupado = false; }
+    }
+}

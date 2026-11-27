@@ -170,7 +170,7 @@ public static class PerfisRepositorio
     public static async Task<List<PermissaoInfo>> CatalogoAsync(BancoEconcenter banco, CancellationToken ct = default)
     {
         await using var con = await banco.AbrirAsync(ct);
-        await using var c = Sql.Cmd(con, "SELECT chave, grupo, descricao, ordem FROM econ.permissoes ORDER BY ordem");
+        await using var c = Sql.Cmd(con, "SELECT chave, grupo, descricao, ordem FROM econ.permissoes WHERE ativo ORDER BY ordem");
         await using var r = await c.ExecuteReaderAsync(ct);
         var l = new List<PermissaoInfo>();
         while (await r.ReadAsync(ct)) l.Add(new(r.GetString(0), r.GetString(1), r.GetString(2), r.GetInt32(3)));

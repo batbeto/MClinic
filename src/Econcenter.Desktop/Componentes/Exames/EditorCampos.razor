@@ -1,0 +1,70 @@
+@* Mini-formulário "+ Inserir campo onde está o cursor" + lista de campos com "tirar".
+   Usado no editor de linha do modelo, de palavra-chave e de conclusão. *@
+@using Econcenter.Core.Laudo
+@inject IJSRuntime JS
+
+<div class="editor-campos">
+    <div><label for="@($"{Id}-rot")">Nome do campo</label><input id="@($"{Id}-rot")" @bind="rotulo" placeholder="@Exemplo" /></div>
+    <div style="flex: 0 1 130px">
+        <label for="@($"{Id}-tipo")">Tipo</label>
+        <select id="@($"{Id}-tipo")" @bind="tipo">
+            <option value="@TipoCampo.Numero">Número</option>
+            <option value="@TipoCampo.Texto">Texto curto</option>
+            <option value="@TipoCampo.Escolha">Escolha</option>
+        </select>
+    </div>
+    @if (tipo == TipoCampo.Numero)
+    {
+        <div style="flex: 0 1 110px">
+            <label for="@($"{Id}-un")">Unidade</label>
+            <select id="@($"{Id}-un")" @bind="unidade">
+                @foreach (var u in Unidades) { <option value="@u">@(u == "" ? "nenhuma" : u)</option> }
+            </select>
+        </div>
+    }
+    @if (tipo == TipoCampo.Escolha)
+    {
+        <div style="flex: 2 1 180px"><label for="@($"{Id}-op")">Opções (separe com ;)</label><input id="@($"{Id}-op")" @bind="opcoes" placeholder="direito; esquerdo" /></div>
+    }
+    <button type="button" class="btn2" @onclick="Inserir">+ Inserir campo onde está o cursor</button>
+</div>
+@if (erro is not null) { <div role="alert" class="erro" style="margin: 0; font-size: 14px">@erro</div> }
+@if (Campos.Count > 0)
+{
+    <div class="lista-campos">
+        @foreach (var c in Campos.ToList())
+        {
+            <span>{@c.Chave} @c.Descricao <button type="button" class="lnk pq" @onclick="() => Tirar(c)">tirar</button></span>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>id do textarea onde o campo entra (o cursor é lido dele).</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Texto { get; set; } = "";
+    [Parameter, EditorRequired] public List<CampoLaudo> Campos { get; set; } = [];
+    /// <summary>Texto e campos novos depois de inserir ou tirar.</summary>
+    [Parameter] public EventCallback<(string Texto, List<CampoLaudo> Campos)> AoMudar { get; set; }
+    [Parameter] public string Exemplo { get; set; } = "Ex.: Veia porta";
+
+    private static readonly string[] Unidades = ["cm", "mm", "cm³", "ml", "%", ""];
+    private string rotulo = "", unidade = "cm", opcoes = "";
+    private TipoCampo tipo = TipoCampo.Numero;
+    private string? erro;
+
+    private async Task Inserir()
+    {
+        var novo = CampoLaudo.Novo(rotulo, tipo, unidade, opcoes, out erro);
+        if (novo is null) return;
+        var cursor = await JS.InvokeAsync<int>("econ.cursor", Id);
+        if (cursor < 0) cursor = Texto.Length;
+        var (t, campo, pos) = TextoLaudo.InserirCampo(Texto, cursor, novo, Campos);
+        (rotulo, opcoes) = ("", "");
+        await AoMudar.InvokeAsync((t, [.. Campos, campo]));
+        await JS.InvokeVoidAsync("econ.focar", Id, pos);
+    }
+
+    private Task Tirar(CampoLaudo c) =>
+        AoMudar.InvokeAsync((TextoLaudo.TirarCampo(Texto, c), Campos.Where(x => x.Chave != c.Chave).ToList()));
+}

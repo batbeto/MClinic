@@ -28,7 +28,6 @@ public static class Permissoes
     public const string FinCaixa = "fin_caixa";
     public const string FinVer = "fin_ver";
     public const string FinDespesas = "fin_desp";
-    public const string FinNotaFiscal = "fin_nf";
     // Convênios
     public const string CvGuias = "cv_guias";
     public const string CvFaturamento = "cv_fat";
@@ -42,14 +41,17 @@ public static class Permissoes
 
     public const long PerfilAdministradorId = 0;
 
-    /// <summary>As 25 chaves, na ordem da tabela econ.permissoes.</summary>
+    /// <summary>
+    /// As 24 chaves em uso, na ordem da tabela econ.permissoes. "fin_nf" ficou inativa na V004:
+    /// a nota fiscal é emitida manualmente, fora do sistema.
+    /// </summary>
     public static readonly IReadOnlyList<string> Todas =
     [
         AgVer, AgMarcar, AgRemover, AgUrgencia,
         PacVer, PacCadastrar, PacDesativar,
         LdPreencher, LdAssinar, LdEnviar, LdRetificar,
         ExCadastro, MedCadastro,
-        FinCaixa, FinVer, FinDespesas, FinNotaFiscal,
+        FinCaixa, FinVer, FinDespesas,
         CvGuias, CvFaturamento, CvCadastro,
         CfgClinica, CfgHorario, CfgSensiveis, CfgAssinatura, CfgUsuarios,
     ];

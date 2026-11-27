@@ -6,9 +6,14 @@ $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent $PSScriptRoot
 $proj = Join-Path $raiz 'src\Econcenter.Implantador'
 
+$config = 'C:\ProgramData\Econcenter\config.ini'
+# Se o config.ini já existe, só atualiza a estrutura: mantém a senha do app (não pergunta nada além do postgres).
+$manter = @()
+if (Test-Path $config) { $manter = @('--nova-senha-app', 'nao') }
+
 Write-Host "`n=== Banco do app: econcenter ===" -ForegroundColor Cyan
 dotnet run --project $proj -- --host localhost --porta 5433 --banco econcenter --servidor localhost `
-    --admin-nome Administrador --admin-login admin --saida 'C:\ProgramData\Econcenter\config.ini'
+    --admin-nome Administrador --admin-login admin --saida $config @manter
 if ($LASTEXITCODE -ne 0) { throw 'Implantador falhou no banco econcenter.' }
 
 Write-Host "`n=== Banco dos testes: econcenter_teste ===" -ForegroundColor Cyan

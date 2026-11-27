@@ -1,0 +1,30 @@
+@* Mostra uma frase do laudo com os campos {cN} como etiquetas (número, texto ou escolha). *@
+@using System.Text.RegularExpressions
+<span class="quebra">
+    @foreach (var (parte, campo) in Partes())
+    {
+        if (campo is null) { @parte }
+        else
+        {
+            <span class="campo @(campo.Tipo == Econcenter.Core.Laudo.TipoCampo.Escolha ? "sel" : campo.Tipo == Econcenter.Core.Laudo.TipoCampo.Texto ? "txt" : "")"
+                  title="@campo.Descricao">@campo.Marcador</span>
+        }
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Texto { get; set; } = "";
+    [Parameter] public IReadOnlyList<Econcenter.Core.Laudo.CampoLaudo> Campos { get; set; } = [];
+
+    private IEnumerable<(string, Econcenter.Core.Laudo.CampoLaudo?)> Partes()
+    {
+        foreach (var p in Regex.Split(Texto ?? "", @"(\{c\d+\})"))
+        {
+            if (p.Length == 0) continue;
+            var m = Regex.Match(p, @"^\{(c\d+)\}$");
+            if (!m.Success) { yield return (p, null); continue; }
+            yield return ("", Campos.FirstOrDefault(c => c.Chave == m.Groups[1].Value)
+                              ?? new Econcenter.Core.Laudo.CampoLaudo { Chave = m.Groups[1].Value, Tipo = Econcenter.Core.Laudo.TipoCampo.Texto });
+        }
+    }
+}

@@ -11,7 +11,15 @@ internal static class Sql
     public static NpgsqlCommand Cmd(NpgsqlConnection con, NpgsqlTransaction? tx, string sql, params (string Nome, object? Valor)[] p)
     {
         var c = new NpgsqlCommand(sql, con, tx);
-        foreach (var (nome, valor) in p) c.Parameters.AddWithValue(nome, valor ?? DBNull.Value);
+        foreach (var (nome, valor) in p)
+        {
+            if (valor is NpgsqlParameter par)   // parâmetro já tipado (ex.: jsonb)
+            {
+                par.ParameterName = nome;
+                c.Parameters.Add(par);
+            }
+            else c.Parameters.AddWithValue(nome, valor ?? DBNull.Value);
+        }
         return c;
     }
 
@@ -51,6 +59,7 @@ public static class Linhas
     [
         "usuarios", "perfis", "exames", "exame_estruturas", "excecoes_agenda", "horarios_trabalho",
         "pacientes", "medicos", "convenios", "estacoes",
+        "estruturas", "estrutura_frases", "estrutura_frase_vinculos", "conclusoes_modelo", "exame_modelos", "modelo_linhas", "despesas",
     ];
 
     /// <summary>Retorna a nova versao_linha. Lança <see cref="ConflitoEdicaoException"/> se outro computador mexeu antes.</summary>
