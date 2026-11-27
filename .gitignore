@@ -9,3 +9,8 @@ installer/saida/
 config.ini
 *.pfx
 .env
+
+# Instaladores: arquivos publicados, redistribuíveis de terceiros e o config.ini real (tem a senha do banco)
+installer/publish/
+installer/redist/
+installer/config.ini

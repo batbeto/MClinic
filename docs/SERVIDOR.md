@@ -1,43 +1,38 @@
 # Preparar o computador SERVIDOR da clínica
 
-Roteiro da Fase 1 para deixar o PostgreSQL pronto e seguro na rede da clínica.
-O assistente visual do Implantador (Fase 7) fará estes passos sozinho; até lá, siga esta lista.
+## Com o assistente (recomendado)
+1. Rode `Econcenter-ImplantadorBanco-<versão>.exe` no SERVIDOR (pede permissão de administrador).
+2. O assistente de 6 passos faz:
+   - **PostgreSQL**: usa o que já estiver instalado; se não houver, instala o PostgreSQL que vem junto
+     (dados em `C:\Econcenter\BancoDeDados`, fora da pasta do Google Drive).
+   - **Banco e rede**: cria o banco `econcenter` e, se marcado:
+     - aceita conexões só da rede da clínica: `pg_hba.conf` com `host econcenter econcenter_app samenet scram-sha-256`
+       e `listen_addresses = '*'` (cópia dos arquivos antes da mudança: `*.antes-econcenter`);
+     - libera a porta no firewall do Windows **só nas redes privada e de domínio**;
+     - compartilha `C:\Econcenter\Arquivos` como `\\SERVIDOR\Econcenter` (laudos em PDF e cópias);
+     - deixa as cópias de segurança programadas neste computador (crie a senha das cópias em Integrações).
+   - **Administrador**: o primeiro usuário e a senha técnica.
+   - **Instalação**: estrutura, usuário do aplicativo (sem poder de apagar) e `config.ini`.
+3. O `config.ini` para os outros computadores fica em `C:\Econcenter\Instaladores\config.ini`
+   (só administradores leem). Leve por pendrive ou coloque em `installer\config.ini` antes de gerar o Instalador do Cliente.
 
-## 1. Instalar o PostgreSQL 16 (ou mais novo)
-- Instalador oficial para Windows (EDB). Porta padrão **5432** — se já houver outro PostgreSQL na máquina, use outra (ex.: 5433) e informe `--porta` ao Implantador.
-- Anote a senha do usuário `postgres`: só o Implantador usa. O sistema da clínica usa o usuário `econcenter_app`, sem permissão de apagar nem de mudar a estrutura.
+**Atualizar** (versão nova do sistema): rode o mesmo assistente e escolha "Atualizar estrutura". Ele faz uma cópia
+(`C:\ProgramData\Econcenter\AntesDaAtualizacao`) antes de aplicar as migrações; os dados e a senha do app são mantidos.
 
-## 2. Rodar o Implantador do Banco
+## Linha de comando (desenvolvimento e automação)
 ```powershell
-Econcenter.Implantador.exe --host localhost --porta 5432
+Econcenter.Implantador.exe --host localhost --porta 5432 --banco econcenter
 ```
-Ele cria o banco `econcenter`, aplica as migrações (V001, V002, V003…), cria os papéis, o administrador e o `config.ini`.
-Rodar de novo só **atualiza** a estrutura: os dados e a senha do app são mantidos.
+Faz o banco, a estrutura, os papéis, o administrador e o `config.ini` (pergunta o que faltar). Rede, firewall e pasta
+compartilhada só pelo assistente.
 
-## 3. Liberar o banco só para a rede da clínica (`pg_hba.conf`)
-Arquivo em `C:\Program Files\PostgreSQL\16\data\pg_hba.conf`. Deixe apenas:
-```
-# local (o próprio servidor)
-host    all          all             127.0.0.1/32      scram-sha-256
-host    all          all             ::1/128           scram-sha-256
-# computadores da clínica (troque pela faixa da rede local)
-hostssl econcenter   econcenter_app  192.168.0.0/24    scram-sha-256
-```
-E em `postgresql.conf`:
-```
-listen_addresses = '*'
-password_encryption = scram-sha-256
-```
-
-## 4. Ligar o SSL
-1. Gere um certificado para o nome do computador (ex.: `SERVIDOR`) e copie `server.crt` e `server.key` para a pasta `data`.
-2. Em `postgresql.conf`: `ssl = on`.
+## SSL (opcional, recomendado)
+1. Gere um certificado para o nome do computador (ex.: `SERVIDOR`) e copie `server.crt` e `server.key` para a pasta de dados.
+2. Em `postgresql.conf`: `ssl = on`. Troque `host` por `hostssl` na linha marcada `# econcenter` do `pg_hba.conf`.
 3. Reinicie o serviço `postgresql-x64-16`.
-4. No `config.ini` dos computadores, `SSL=Exigir` (Configurações → Conexão com o banco → "Sim, exigir").
+4. Nos computadores: Configurações → Conexão com o banco → SSL "Sim, exigir".
 
-## 5. Firewall e pasta de arquivos
-O Instalador (`installer/ImplantadorBanco.iss`) já cria a regra do firewall só para a rede **privada** e compartilha `C:\Econcenter` como `\\SERVIDOR\Econcenter`.
-
-## 6. Conferir
-Em qualquer computador da clínica, na tela de login: "▸ Mais informações" mostra os 5 passos do teste de conexão.
-O administrador também vê em Configurações → Conexão com o banco.
+## Lembretes
+- Deixe o SERVIDOR ligado durante o expediente: todos os outros dependem dele.
+- O programa precisa estar aberto no computador das cópias para elas acontecerem no horário.
+- Nunca coloque a pasta `BancoDeDados` dentro do Google Drive: só as cópias (cifradas) vão para lá.

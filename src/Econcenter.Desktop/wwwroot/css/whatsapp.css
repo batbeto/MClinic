@@ -34,3 +34,26 @@
 .login.com-fundo .credito-login { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 .credito-menu { font-size: 11px; color: rgba(255, 255, 255, .55); margin-top: 8px; line-height: 1.4; }
 .fundo-previa { width: 320px; height: 180px; border-radius: 10px; border: 1px dashed #9CC5C3; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: var(--suave); background-color: #F4F7F7; }
+
+/* Instalador do Cliente (protótipo InstaladorCliente) */
+.instalador { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; background: #fff; }
+.instalador aside { background: #F0F5FB; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; }
+.instalador aside .titulo { font-size: 18px; font-weight: 700; color: #1E3A5F; padding: 0 6px; }
+.instalador aside .sub { font-size: 13px; color: var(--suave); padding: 0 6px 14px; }
+.instalador .passo { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 6px; font-size: 14px; }
+.instalador .passo span { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: none; background: #DDE5E4; color: #1E3A5F; }
+.instalador .passo.on { background: #E6EEF8; color: #1E3A5F; font-weight: 700; }
+.instalador .passo.on span { background: #1E3A5F; color: #fff; }
+.instalador .passo.feito span { background: #7FB4F0; }
+.instalador main { padding: 32px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+.instalador h1 { font-size: 24px; margin: 0; }
+.instalador .servidor { text-align: left; font-family: inherit; color: var(--texto); cursor: pointer; padding: 14px 16px; border-radius: 8px; background: #fff; border: 1px solid #DDE5E4; display: flex; flex-direction: column; gap: 4px; }
+.instalador .servidor.on { background: #F0F5FB; border: 2px solid #1E3A5F; }
+.instalador .servidor span { font-size: 13px; color: var(--suave); }
+.instalador .checagens { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.instalador .checagens li { display: flex; gap: 10px; align-items: flex-start; }
+.instalador .checagens li span { width: 20px; flex: none; font-weight: 700; }
+.instalador .checagens li.ok span { color: #0B5554; }
+.instalador .checagens li.erro { color: #A1350B; }
+.instalador .checagens li.aviso { color: #7A3A06; }
+.instalador .rodape-inst { display: flex; justify-content: flex-end; gap: 10px; margin-top: auto; padding-top: 20px; }

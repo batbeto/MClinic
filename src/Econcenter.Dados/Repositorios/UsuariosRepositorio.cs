@@ -307,6 +307,24 @@ public static class EstacoesRepositorio
             ("id", sessaoId));
     }
 
+    /// <summary>
+    /// Instalador do Cliente: registra este computador (atualiza se o nome já existe; insere só se não existe).
+    /// Retorna o código EST-.
+    /// </summary>
+    public static async Task<string> RegistrarAsync(BancoEconcenter banco, string nomePc, string? local, string? versaoApp, CancellationToken ct = default)
+    {
+        var nome = nomePc.Trim().ToUpperInvariant();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(nome, "^[A-Z0-9][A-Z0-9_-]{0,30}$"))
+            throw new RegraNegocioException("Nome do computador: letras, números e hífen (ex.: RECEPCAO-01).");
+        await using var con = await banco.AbrirAsync(ct);
+        var codigo = await Sql.ScalarAsync<string>(con, null, """
+            UPDATE econ.estacoes SET local = @l, versao_app = @v, ativo = true WHERE upper(nome_pc) = @n RETURNING codigo
+            """, ct, ("l", Sql.Nulo(local)), ("v", versaoApp), ("n", nome));
+        return codigo ?? (await Sql.ScalarAsync<string>(con, null,
+            "INSERT INTO econ.estacoes (nome_pc, local, versao_app) VALUES (@n, @l, @v) RETURNING codigo", ct,
+            ("n", nome), ("l", Sql.Nulo(local)), ("v", versaoApp)))!;
+    }
+
     /// <summary>Outros computadores onde o mesmo usuário está conectado agora (aviso de sessão dupla).</summary>
     public static async Task<List<string>> OutrasEstacoesDoUsuarioAsync(NpgsqlConnection con, long usuarioId, long sessaoAtual,
                                                                         CancellationToken ct = default)

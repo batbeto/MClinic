@@ -6,7 +6,12 @@
 @inject Guardiao Guardiao
 @implements IDisposable
 
-@if (Sessao.Usuario is null)
+@if (assistente)
+{
+    @* Primeira vez neste computador: Instalador do Cliente (5 passos) *@
+    <Econcenter.Desktop.Componentes.Paginas.AssistenteCliente AoConcluir="ConcluirAssistente" />
+}
+else if (Sessao.Usuario is null)
 {
     <Econcenter.Desktop.Componentes.Paginas.Login />
 }
@@ -23,8 +28,11 @@ else
 }
 
 @code {
+    private bool assistente;
+
     protected override async Task OnInitializedAsync()
     {
+        assistente = !File.Exists(Sessao.CaminhoConfig);
         Sessao.AoMudar += Atualizar;
         await Marca.CarregarAsync();
     }
@@ -44,5 +52,7 @@ else
         }
         InvokeAsync(StateHasChanged);
     }
+    private void ConcluirAssistente() => assistente = false;
+
     public void Dispose() => Sessao.AoMudar -= Atualizar;
 }

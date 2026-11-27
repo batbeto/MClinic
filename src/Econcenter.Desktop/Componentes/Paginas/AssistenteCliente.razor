@@ -1,0 +1,219 @@
+@* Instalador do Cliente — 5 passos (protótipo InstaladorCliente.dc.html): Este computador · Servidor · Teste de conexão ·
+   Instalação · Pronto. Aparece quando este computador ainda não tem C:\ProgramData\Econcenter\config.ini.
+   O Inno Setup copia o programa e o atalho; aqui o computador ganha o próprio nome, liga ao SERVIDOR e é registrado no banco.
+   O config.ini vem junto do instalador (config-instalacao.ini), da pasta C:\Econcenter\Instaladores (no próprio servidor)
+   ou de um pendrive. *@
+@using Econcenter.Core.Configuracao
+@using Econcenter.Core.Conexao
+@inject Sessao Sessao
+@inject MarcaClinica Marca
+
+<div class="instalador">
+    <aside>
+        <div class="titulo">Aplicativo da clínica</div>
+        <div class="sub">Rode em cada computador que vai usar o sistema: recepção, médica, laudo.</div>
+        @for (var i = 0; i < Nomes.Length; i++)
+        {
+            <div class="passo @(i == passo ? "on" : "") @(i < passo ? "feito" : "")"><span>@(i + 1)</span>@Nomes[i]</div>
+        }
+    </aside>
+    <main>
+        @switch (passo)
+        {
+            case 0:
+                <h1>Instalar o sistema neste computador</h1>
+                <p>O aplicativo vai usar o banco de dados que já está no computador principal (SERVIDOR). Nada de banco é instalado aqui.</p>
+                <div><label for="ic-pc">Nome deste computador no sistema</label>
+                    <input id="ic-pc" value="@nome" @oninput="e => nome = (e.Value?.ToString() ?? string.Empty).ToUpperInvariant()" maxlength="31" />
+                    <div class="help">Já vem com o nome do Windows. Aparece no login e no registro de quem fez cada coisa.</div></div>
+                <div><label for="ic-uso">Este computador fica em</label>
+                    <select id="ic-uso" @bind="local">
+                        @foreach (var l in Locais) { <option value="@l">@l</option> }
+                    </select></div>
+                break;
+
+            case 1:
+                <h1>Encontrar o servidor</h1>
+                @foreach (var (origem, cfg) in achados)
+                {
+                    <button type="button" class="servidor @(escolhido == cfg ? "on" : "")" @onclick="() => escolhido = cfg">
+                        <strong>@cfg.ServidorNome</strong>
+                        <span>Banco @cfg.Banco · porta @cfg.Porta · @origem</span>
+                    </button>
+                }
+                @if (achados.Count == 0) { <div class="alerta-fixo">Não achei o arquivo de conexão junto do instalador. Use o config.ini que o Implantador gerou no SERVIDOR.</div> }
+                <div class="linha">
+                    <label for="ic-ini" style="margin: 0">Não apareceu? Usar um config.ini do pendrive</label>
+                    <InputFile id="ic-ini" accept=".ini" OnChange="ImportarIni" />
+                </div>
+                break;
+
+            case 2:
+                <h1>Testar a conexão com o banco</h1>
+                @if (teste is null) { <p>Testando…</p> }
+                else
+                {
+                    <ul class="checagens">
+                        @foreach (var e in teste.Etapas)
+                        {
+                            <li class="@(e.Ok ? "ok" : "erro")"><span>@(e.Ok ? "✓" : "✖")</span>@e.Titulo@(e.Ok || e.ComoResolver is null ? "" : $" — {e.ComoResolver}")</li>
+                        }
+                        @if (teste.Ok)
+                        {
+                            <li class="@(pastaOk ? "ok" : "aviso")"><span>@(pastaOk ? "✓" : "!")</span>Pasta dos laudos @escolhido!.PastaArquivos @(pastaOk ? "acessível" : "não acessível agora (o sistema funciona; os PDFs vão quando a pasta voltar)")</li>
+                        }
+                    </ul>
+                    @if (!teste.Ok) { <button type="button" class="btn2" @onclick="Testar">Testar de novo</button> }
+                }
+                <p class="help">Se algo falhar aqui, a mesma mensagem de erro aparece na tela de login, com o que fazer.</p>
+                break;
+
+            case 3:
+                <h1>@(feito ? "Instalado" : "Instalando…")</h1>
+                <ul class="checagens">
+                    @for (var i = 0; i < Tarefas.Length; i++)
+                    {
+                        <li class="@(i < tarefasFeitas ? "ok" : i == tarefasFeitas && erro is not null ? "erro" : "")"><span>@(i < tarefasFeitas ? "✓" : i == tarefasFeitas ? (erro is null ? "…" : "✖") : "")</span>@Tarefas[i]</li>
+                    }
+                </ul>
+                @if (erro is not null) { <div class="alerta-fixo">@erro</div><button type="button" class="btn2" @onclick="Instalar">Tentar de novo</button> }
+                break;
+
+            case 4:
+                <h1>Pronto para usar</h1>
+                <p>O sistema está instalado no <strong>@nome</strong> e ligado ao banco do <strong>@escolhido?.ServidorNome</strong>. O atalho está na área de trabalho.</p>
+                <p class="help">Código deste computador: @codigoEstacao</p>
+                break;
+        }
+
+        <div class="rodape-inst">
+            <button type="button" class="btn2" disabled="@(passo == 0 || passo >= 3 || ocupado)" @onclick="() => passo--">Voltar</button>
+            <button type="button" class="btn" disabled="@(!PodeAvancar)" @onclick="Avancar">@(passo switch { 2 => "Instalar", 4 => "Abrir o sistema", _ => "Avançar" })</button>
+        </div>
+    </main>
+</div>
+
+@code {
+    [Parameter] public EventCallback AoConcluir { get; set; }
+
+    private static readonly string[] Nomes = ["Este computador", "Servidor", "Teste de conexão", "Instalação", "Pronto"];
+    private static readonly string[] Locais = ["Recepção", "Sala de exame", "Laudo", "Administração"];
+    private static readonly string[] Tarefas =
+    [
+        "Copiar o aplicativo (já inclui o .NET, nada mais a instalar)",
+        @"Gravar o config.ini em C:\ProgramData\Econcenter",
+        "Proteger a senha do banco dentro do config.ini",
+        "Registrar este computador no banco",
+        "Criar atalho na área de trabalho",
+    ];
+
+    private int passo;
+    private string nome = Environment.MachineName.ToUpperInvariant();
+    private string local = "Recepção";
+    private List<(string Origem, ConfigIni Config)> achados = [];
+    private ConfigIni? escolhido;
+    private ResultadoTeste? teste;
+    private bool pastaOk, ocupado, feito;
+    private int tarefasFeitas;
+    private string? erro, codigoEstacao;
+
+    private bool PodeAvancar => !ocupado && passo switch
+    {
+        0 => System.Text.RegularExpressions.Regex.IsMatch(nome, "^[A-Z0-9][A-Z0-9_-]{0,30}$"),
+        1 => escolhido is not null,
+        2 => teste?.Ok == true,
+        3 => feito,
+        _ => true,
+    };
+
+    protected override void OnInitialized()
+    {
+        foreach (var (origem, caminho) in new[]
+                 {
+                     ("veio junto com o instalador", Path.Combine(AppContext.BaseDirectory, "config-instalacao.ini")),
+                     ("pasta Instaladores deste computador", @"C:\Econcenter\Instaladores\config.ini"),
+                 })
+        {
+            try { if (File.Exists(caminho)) achados.Add((origem, ConfigIni.Ler(caminho))); }
+            catch (Exception ex) when (ex is ConfigIniException or IOException) { }
+        }
+        escolhido = achados.FirstOrDefault().Config;
+    }
+
+    private async Task ImportarIni(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using var r = new StreamReader(e.File.OpenReadStream(64 * 1024));
+            var cfg = ConfigIni.Interpretar(await r.ReadToEndAsync());
+            achados.Insert(0, ("config.ini do pendrive", cfg));
+            escolhido = cfg;
+        }
+        catch (Exception ex) when (ex is ConfigIniException or IOException)
+        {
+            achados.RemoveAll(a => a.Origem == "config.ini do pendrive");
+            escolhido = null;
+            await Task.Yield();
+        }
+    }
+
+    private ConfigIni Final => escolhido! with { EstacaoNome = nome };
+
+    private async Task Avancar()
+    {
+        switch (passo)
+        {
+            case 1:
+                passo = 2;
+                await Testar();
+                return;
+            case 2:
+                passo = 3;
+                await Instalar();
+                return;
+            case 4:
+                await AoConcluir.InvokeAsync();
+                return;
+            default:
+                passo++;
+                return;
+        }
+    }
+
+    private async Task Testar()
+    {
+        (teste, ocupado) = (null, true);
+        StateHasChanged();
+        try
+        {
+            teste = await Sessao.TestarConfigAsync(Final, null);
+            pastaOk = teste.Ok && await Task.Run(() => { try { return Directory.Exists(Final.PastaArquivos); } catch (IOException) { return false; } });
+        }
+        finally { ocupado = false; }
+    }
+
+    private async Task Instalar()
+    {
+        (erro, ocupado, tarefasFeitas) = (null, true, 1);   // a cópia do aplicativo já foi feita pelo instalador
+        StateHasChanged();
+        try
+        {
+            await Sessao.SalvarConfigAsync(Final, null);   // grava e cifra a senha (DPAPI) deste computador
+            tarefasFeitas = 3;
+            StateHasChanged();
+            codigoEstacao = await EstacoesRepositorio.RegistrarAsync(Sessao.Banco!, nome, local, typeof(Sessao).Assembly.GetName().Version?.ToString(3));
+            tarefasFeitas = 4;
+            tarefasFeitas = 5;   // atalho criado pelo instalador
+            feito = true;
+            await Marca.CarregarAsync();
+            passo = 4;
+        }
+        catch (Exception ex) when (ex is RegraNegocioException or IOException or UnauthorizedAccessException || Sessao.EhFalhaConexao(ex))
+        {
+            erro = ex is UnauthorizedAccessException
+                ? @"Sem permissão para gravar em C:\ProgramData\Econcenter. Abra o sistema como administrador só desta vez."
+                : ex.Message;
+        }
+        finally { ocupado = false; }
+    }
+}

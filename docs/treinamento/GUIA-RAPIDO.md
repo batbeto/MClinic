@@ -1,0 +1,36 @@
+# Guia rápido da equipe
+
+Uma página por função, para o treinamento e para consulta na primeira semana.
+Entrar: usuário e senha. Sair: fechar no **X** do Windows (o sistema não desconecta sozinho).
+Quase tudo tem **Desfazer** no aviso verde logo depois da ação.
+
+## Recepção
+- **Marcar**: Agenda → clique no horário → paciente (ou "+ Paciente novo") → exames → pagamento (particular ou convênio com carteirinha e senha) → Salvar. Pode marcar mais de uma pessoa no mesmo horário.
+- **Urgência**: botão vermelho "+ Urgência".
+- **Chegou**: no cartão do paciente, status → **Aguardando**. A médica vê na fila de Laudos.
+- **Cancelar**: lixeira → confirmar. Dá para desfazer. Nada é apagado.
+- **Receber**: "Registrar pagamento" → forma → valor. O selo mostra **Pago total** ou **Pago parcial · falta R$ …** ("Receber o resto").
+- **WhatsApp**: menu WhatsApp → escolha a conversa → mensagem padronizada (preencha os campos {c1}, {c2}…) ou texto livre → Enviar. Conversa com "pediu para remarcar" = o paciente respondeu 2.
+- **Convênio**: as guias nascem sozinhas ao marcar. Em Convênios → Guias: "Registrar senha" quando a operadora autorizar.
+
+## Médica
+- **Laudos**: clique no paciente da fila → "Começar atendimento" quando ele entrar na sala (Desfazer se foi sem querer).
+- Um laudo por exame (abas). O sistema salva sozinho. Marque linhas, preencha os valores em laranja, escreva a conclusão.
+- **Pronto** → **Enviar para a médica** → **Assinar** (à mão, ou com o certificado digital se estiver configurado).
+- Depois de assinar: "Enviar link pelo WhatsApp" ou "Enviar PDF pelo WhatsApp".
+- Errou num laudo já assinado? "Finalizados hoje ▸" → abra → "Reabrir para retificar". O texto antigo fica guardado.
+
+## Auxiliar de laudo
+- Mesma tela de Laudos: preenche e marca **Pronto**; a médica revisa e assina.
+- "Comparar com laudos anteriores" mostra os exames antigos do paciente lado a lado.
+
+## Administradora
+- **Usuários**: criar, perfis e permissões. Senha esquecida: gere uma provisória (a pessoa troca no 1º acesso).
+- **Financeiro**: receita do período, por exame, relatório detalhado (PDF), despesas e "Fechar caixa do dia".
+- **Configurações**: clínica e logo, aparência (cor e fundo do login), horário, formas de pagamento, assinatura digital.
+- **Integrações**: WhatsApp, serviço na nuvem, Google Drive e cópias de segurança ("Fazer cópia agora").
+
+## Se algo der errado
+- "Não foi possível conectar ao servidor": confira se o SERVIDOR está ligado. "▸ Mais informações" mostra qual passo falhou e o que fazer.
+- "Este cadastro foi alterado em outro computador": a tela recarrega; faça a alteração de novo.
+- Suporte: Adalberto Maia da Silva · CNPJ 65.479.772/0001-01 · Caicó/RN.

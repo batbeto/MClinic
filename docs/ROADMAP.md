@@ -109,7 +109,11 @@ Sem imagens (são impressas pelo aparelho).
 - [ ] gov.br (assinatura avançada) não entrou: o CFM pede ICP-Brasil para documento médico
 - [x] V011: imagem de fundo da tela de login (Configurações › Aparência, PNG/JPG até 3 MB, com Desfazer; a auditoria registra só "(imagem)"); crédito de quem construiu o sistema no login e no rodapé do menu (nome e CNPJ do MEI, sem CPF)
 
-## Fase 7 — Instaladores e entrega
-- [ ] Implantador com assistente visual de 6 passos (protótipo ImplantadorBanco) incluindo PostgreSQL
-- [ ] Instalador do Cliente com 5 passos (protótipo InstaladorCliente); certificado de assinatura de código
+## Fase 7 — Instaladores e entrega · *em andamento (código pronto em 27/11/2026; falta gerar e testar numa máquina limpa)*
+- [x] Implantador com assistente visual de 6 passos (WPF, protótipo ImplantadorBanco): nova instalação ou atualizar estrutura (com cópia antes); usa o PostgreSQL instalado ou instala o que vem junto (`installer/redist`); libera só a rede da clínica (pg_hba `samenet` + scram-sha-256, listen), firewall só rede privada/domínio, compartilha `C:\Econcenter\Arquivos` como `\\SERVIDOR\Econcenter`, cópias neste computador, administrador e senha técnica; config.ini em `C:\ProgramData` e `C:\Econcenter\Instaladores`; "Tentar de novo" reaproveita a senha do app gerada. Linha de comando continua igual (`tools/implantar-dev.ps1`)
+- [x] Instalador do Cliente com 5 passos (protótipo InstaladorCliente): o Inno Setup copia o app (self-contained), atalho e WebView2 (se faltar); no 1º uso o assistente do app pede o nome e o local do computador, acha o servidor (config que veio junto, pasta Instaladores ou pendrive), testa a conexão (5 passos + pasta dos laudos), grava o config.ini com o nome DESTE computador e a senha cifrada (DPAPI) e registra a estação (V012 `estacoes.local`) — corrige o config.ini do servidor indo igual para todos os computadores
+- [x] `tools/publicar-instaladores.ps1`: publica, assina (signtool, SHA-256 + carimbo de tempo, se houver certificado) e compila os dois instaladores; `installer/LEIA-ME.md`
+- [x] Guia rápido da equipe (`docs/treinamento/GUIA-RAPIDO.md`) e `docs/SERVIDOR.md` atualizado
+- [ ] Comprar o certificado de assinatura de código e gerar os instaladores assinados
+- [ ] Testar os dois instaladores numa máquina Windows limpa (servidor + 1 cliente) antes da clínica
 - [ ] Treinamento da equipe e acompanhamento da 1ª semana
