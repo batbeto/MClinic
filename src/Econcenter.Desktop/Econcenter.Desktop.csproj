@@ -2,7 +2,10 @@
   <!-- App da clínica: janela WPF hospedando telas Blazor (Blazor Hybrid). Só Windows. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Windows 10 1809+ : o WebView2 (Blazor Hybrid) é compilado contra as APIs do Windows 10.0.17763
+         e precisa do Microsoft.Windows.SDK.NET, que só entra no build com a versão do Windows no TFM. -->
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>Econcenter.Desktop</RootNamespace>
