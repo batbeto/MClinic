@@ -176,7 +176,10 @@ public sealed record ItemFilaLaudo(long AtendimentoId, string AtendimentoCodigo,
                                    long PacienteId, string PacienteCodigo, string PacienteNome, DateTime? ChegouEm, IReadOnlyList<string> Exames,
                                    int ExamesProntos);
 
-/// <summary>Tela de Laudos: fila do dia pelos status Aguardando · Atendendo · Laudo · Finalizou (mesma linha do banco da Agenda).</summary>
+/// <summary>
+/// Tela de Laudos: atendimentos do dia em Aguardando · Atendendo · Laudo (a fila) e Finalizou ("Finalizados hoje", para rever).
+/// A tela separa pelo status; é a mesma linha do banco da Agenda.
+/// </summary>
 public static class FilaLaudosRepositorio
 {
     public static async Task<List<ItemFilaLaudo>> HojeAsync(BancoEconcenter banco, DateOnly hoje, CancellationToken ct = default)
@@ -194,7 +197,7 @@ public static class FilaLaudosRepositorio
               FROM econ.atendimentos a JOIN econ.pacientes p ON p.id = a.paciente_id
              WHERE a.ativo AND a.status = ANY(@st) AND a.data_hora >= @de AND a.data_hora < @ate
              ORDER BY a.status = 'finalizado', a.ordem_fila_laudo NULLS LAST, a.urgencia DESC, a.data_hora, a.id
-            """, ("st", StatusAtendimento.NaFilaDeLaudos), ("de", de), ("ate", de.AddDays(1)));
+            """, ("st", (string[])[.. StatusAtendimento.NaFilaDeLaudos, StatusAtendimento.Finalizado]), ("de", de), ("ate", de.AddDays(1)));
         await using var r = await c.ExecuteReaderAsync(ct);
         var l = new List<ItemFilaLaudo>();
         while (await r.ReadAsync(ct))

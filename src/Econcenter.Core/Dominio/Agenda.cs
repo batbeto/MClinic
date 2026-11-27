@@ -33,8 +33,11 @@ public static class StatusAtendimento
     public static readonly (string Valor, string Rotulo)[] Todos =
         [.. Confirmacao.Where(s => s.Valor != Cancelado), .. Atendimento];
 
-    /// <summary>Status que aparecem na fila "A laudar hoje" da tela de Laudos.</summary>
-    public static readonly string[] NaFilaDeLaudos = [Aguardando, Atendendo, Laudo, Finalizado];
+    /// <summary>
+    /// Status que aparecem na fila "A laudar hoje" da tela de Laudos. Finalizou sai da fila (fica na Agenda e no Início)
+    /// e aparece só em "Finalizados hoje", para rever ou retificar.
+    /// </summary>
+    public static readonly string[] NaFilaDeLaudos = [Aguardando, Atendendo, Laudo];
 
     public static string Rotulo(string valor) => valor switch
     {

@@ -81,6 +81,29 @@ public class Fase3LaudoBancoTestes
 
         var final = (await LaudoRepositorio.LerAsync(B, l.Id))!;
         await Assert.ThrowsAsync<RegraNegocioException>(() => LaudoRepositorio.ReabrirAsync(B, final, podeRetificar: false));
+
+        // Finalizou sai da fila (fica em "Finalizados hoje")
+        Assert.DoesNotContain(StatusAtendimento.Finalizado, StatusAtendimento.NaFilaDeLaudos);
+        Assert.Contains(await FilaLaudosRepositorio.HojeAsync(B, DateOnly.FromDateTime(DateTime.Today)),
+                        f => f.AtendimentoId == at && f.Status == StatusAtendimento.Finalizado);
+
+        // Retificar: quem pode reabre o assinado → atendimento volta para Laudo; assinar de novo → Finalizou
+        await LaudoRepositorio.ReabrirAsync(B, final, podeRetificar: true);
+        Assert.Equal(StatusAtendimento.Laudo, (await AgendaRepositorio.ObterAsync(B, at))!.Status);
+        Assert.Equal(at, await LaudoRepositorio.AtendimentoDoExameAsync(B, ae));
+        final.Conclusao = "esteatose hepática moderada";
+        await LaudoRepositorio.SalvarAsync(B, final);
+        await LaudoRepositorio.MarcarProntoAsync(B, final);
+        await LaudoRepositorio.AssinarAsync(B, at);
+        Assert.Equal(StatusAtendimento.Finalizado, (await AgendaRepositorio.ObterAsync(B, at))!.Status);
+        long versoes;
+        await using (var con = await B.AbrirAsync())
+        await using (var c = new Npgsql.NpgsqlCommand("SELECT count(*) FROM econ.laudo_versoes WHERE laudo_id = @l AND motivo = 'assinado'", con))
+        {
+            c.Parameters.AddWithValue("l", l.Id);
+            versoes = (long)(await c.ExecuteScalarAsync())!;
+        }
+        Assert.Equal(2, versoes);   // o texto assinado antes da retificação continua guardado
         await LaudoRepositorio.LiberarAsync(B, l.Id);
     }
 

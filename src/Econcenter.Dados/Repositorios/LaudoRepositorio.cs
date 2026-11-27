@@ -458,13 +458,31 @@ public static class LaudoRepositorio
     {
         if (l.Status is StatusLaudo.Assinado or StatusLaudo.Entregue && !podeRetificar)
             throw new RegraNegocioException("Laudo assinado só pode ser reaberto por quem pode retificar.");
+        var retificando = l.Status is StatusLaudo.Assinado or StatusLaudo.Entregue;
         await using var con = await banco.AbrirAsync(ct);
-        var nova = await Sql.ScalarAsync<int?>(con, null, """
+        await using var tx = await con.BeginTransactionAsync(ct);
+        var nova = await Sql.ScalarAsync<int?>(con, tx, """
             UPDATE econ.laudos SET status = 'rascunho', pronto_em = NULL, pronto_por = NULL
              WHERE id = @id AND versao_linha = @v RETURNING versao_linha
             """, ct, ("id", l.Id), ("v", l.VersaoLinha)) ?? throw new ConflitoEdicaoException("laudos", l.Id);
+        // Retificação: o texto assinado continua em laudo_versoes; o atendimento volta de Finalizou para Laudo
+        // (volta para a fila) e só finaliza de novo quando todos estiverem assinados outra vez.
+        if (retificando)
+            await Sql.ExecAsync(con, tx, """
+                UPDATE econ.atendimentos a SET status = 'laudo'
+                  FROM econ.atendimento_exames ae
+                 WHERE ae.id = @ae AND a.id = ae.atendimento_id AND a.status = 'finalizado'
+                """, ct, ("ae", l.AtendimentoExameId));
+        await tx.CommitAsync(ct);
         (l.Status, l.VersaoLinha) = (StatusLaudo.Rascunho, nova);
         return nova;
+    }
+
+    /// <summary>Atendimento de um exame (Paciente › laudo guardado › "Abrir em Laudos").</summary>
+    public static async Task<long?> AtendimentoDoExameAsync(BancoEconcenter banco, long atendimentoExameId, CancellationToken ct = default)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        return await Sql.ScalarAsync<long?>(con, null, "SELECT atendimento_id FROM econ.atendimento_exames WHERE id = @id", ct, ("id", atendimentoExameId));
     }
 
     /// <summary>"Enviar para a médica assinar": todos os laudos do atendimento precisam estar prontos.</summary>

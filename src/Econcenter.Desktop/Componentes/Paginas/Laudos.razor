@@ -1,6 +1,6 @@
 @page "/laudos"
 @* Laudos — referência: docs/prototipo/Laudo.dc.html (permissão ld_preencher).
-   Fila "A laudar hoje" pelos status Aguardando · Atendendo · Laudo · Finalizou (a mesma linha do banco da Agenda);
+   Fila "A laudar hoje" pelos status Aguardando · Atendendo · Laudo (Finalizou sai da fila e fica em "Finalizados hoje", para rever/retificar);
    abrir o paciente só mostra; o botão "Começar atendimento" chama econ.atendimento_avancar(id, 'atendendo'). Um laudo por exame, cada um numa aba.
    Salva sozinho; trava "em edição" entre computadores; pronto/reabrir; espaço na folha; comparar com anteriores;
    prévia A4 e PDF (QuestPDF); enviar para a médica e assinar. *@
@@ -20,11 +20,11 @@
         <section class="cartao pilha" style="gap: 8px; padding: 12px 16px">
             <div class="linha" style="justify-content: space-between">
                 <span style="font-weight: 700">Pacientes de hoje · clicar só mostra; o atendimento começa no botão "Começar atendimento"</span>
-                @if (IndiceNaFila is { } pos && fila[pos].Status != StatusAtendimento.Finalizado)
+                @if (IndiceNaFila is { } pos)
                 {
                     <span class="linha" style="gap: 4px">Mudar a ordem:
                         <button type="button" class="btn2" style="min-height: 36px" aria-label="Mover para antes na fila" disabled="@(pos == 0)" @onclick="() => Mover(pos, -1)">‹</button>
-                        <button type="button" class="btn2" style="min-height: 36px" aria-label="Mover para depois na fila" disabled="@(pos + 1 >= fila.Count || fila[pos + 1].Status == StatusAtendimento.Finalizado)" @onclick="() => Mover(pos, 1)">›</button>
+                        <button type="button" class="btn2" style="min-height: 36px" aria-label="Mover para depois na fila" disabled="@(pos + 1 >= fila.Count)" @onclick="() => Mover(pos, 1)">›</button>
                     </span>
                 }
             </div>
@@ -34,8 +34,8 @@
                     var f = fila[n];
                     var i = n;
                     <button type="button" role="tab" aria-selected="@(cab?.AtendimentoId == f.AtendimentoId ? "true" : "false")"
-                            class="fila-item vertical @(cab?.AtendimentoId == f.AtendimentoId ? "on" : "") @(f.Status == StatusAtendimento.Finalizado ? "finalizou" : "")" style="width: auto"
-                            @onclick="() => AbrirPaciente(f)">
+                            class="fila-item vertical @(cab?.AtendimentoId == f.AtendimentoId ? "on" : "")" style="width: auto"
+                            @onclick="() => AbrirAtendimento(f.AtendimentoId)">
                         <span class="topo-fila">@(i + 1)º
                             @if (f.Status == StatusAtendimento.Aguardando && f.ChegouEm is { } chegou)
                             {
@@ -49,6 +49,30 @@
                 }
                 @if (fila.Count == 0) { <div class="help">Ninguém na fila. Quando a recepção marcar "Aguardando" na Agenda, o paciente aparece aqui.</div> }
             </div>
+            @if (finalizados.Count > 0)
+            {
+                var abertos = verFinalizados || ItemAberto?.Status == StatusAtendimento.Finalizado;
+                <div style="border-top: 1px solid #EEF2F2; padding-top: 6px">
+                    <button type="button" class="lnk lnk-neutro" aria-expanded="@(abertos ? "true" : "false")" @onclick="() => verFinalizados = !abertos">
+                        Finalizados hoje (@finalizados.Count) @(abertos ? "▾" : "▸")
+                    </button>
+                    @if (abertos)
+                    {
+                        <div class="help" style="margin: 0 0 6px">Já saíram da fila (estão na Agenda e no Início). Abra para rever; achou um erro? Use "Reabrir para retificar".</div>
+                        <div class="linha" style="gap: 8px" aria-label="Finalizados hoje">
+                            @foreach (var f in finalizados)
+                            {
+                                <button type="button" class="fila-item vertical finalizou @(cab?.AtendimentoId == f.AtendimentoId ? "on" : "")" style="width: auto"
+                                        aria-pressed="@(cab?.AtendimentoId == f.AtendimentoId ? "true" : "false")" @onclick="() => AbrirAtendimento(f.AtendimentoId)">
+                                    <span class="topo-fila">@f.DataHora.ToString("HH:mm")</span>
+                                    <strong>@NomeCurto(f.PacienteNome)</strong>
+                                    <small>Finalizou · @(f.Exames.Count == 1 ? "1 exame assinado" : $"{f.Exames.Count} exames assinados")</small>
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            }
         </section>
 
         <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
@@ -128,7 +152,7 @@
                                     <span style="font-weight: 600; color: #0B5554">Este laudo está @StatusLaudo.Rotulo(laudo.Status). O texto foi guardado para comparações futuras.</span>
                                     @if (travadoPor is null && (laudo.Status is StatusLaudo.Pronto or StatusLaudo.ComMedica || Usuario.Pode(Permissoes.LdRetificar)))
                                     {
-                                        <button type="button" class="btn2" @onclick="Reabrir">Reabrir para corrigir</button>
+                                        <button type="button" class="btn2" @onclick="Reabrir">@(laudo.Status is StatusLaudo.Assinado or StatusLaudo.Entregue ? "Reabrir para retificar" : "Reabrir para corrigir")</button>
                                     }
                                 </div>
                             }
@@ -272,19 +296,35 @@
         return min < 1 ? "agora" : min < 60 ? $"esperando há {min} min" : $"esperando há {min / 60} h {min % 60:00} min";
     }
 
+    /// <summary>laudos?atendimento=ID abre direto um atendimento (Paciente › laudo guardado › "Abrir em Laudos").</summary>
+    [SupplyParameterFromQuery(Name = "atendimento")] public long? AtendimentoInicial { get; set; }
+
+    private List<ItemFilaLaudo> finalizados = [];
+    private bool verFinalizados;
+
     protected override async Task OnInitializedAsync()
     {
         OuvirTempoReal("atendimentos", "atendimento_exames", "laudos");
         await base.OnInitializedAsync();
+        if (AtendimentoInicial is { } id && Usuario.Pode(Permissoes.LdPreencher)) await AbrirAtendimento(id);
+    }
+
+    /// <summary>Fila (Aguardando · Atendendo · Laudo) e "Finalizados hoje" (só para rever ou retificar).</summary>
+    private async Task LerFila()
+    {
+        var todos = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+        fila = todos.Where(f => f.Status != StatusAtendimento.Finalizado).ToList();
+        finalizados = todos.Where(f => f.Status == StatusAtendimento.Finalizado).ToList();
     }
 
     /// <summary>Recarrega a fila e as abas; o laudo em edição aqui não é trocado (só o de leitura).</summary>
     protected override async Task CarregarAsync()
     {
         if (!Usuario.Pode(Permissoes.LdPreencher)) return;
-        fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+        await LerFila();
         if (catalogo.Count == 0) catalogo = await CatalogoRepositorio.ListarAsync(Banco, false);
         if (cab is null) return;
+        cab = await LaudoRepositorio.CabecalhoAsync(Banco, cab.AtendimentoId) ?? cab;   // status atualizado (também de outro dia)
         exames = await LaudoRepositorio.ExamesAsync(Banco, cab.AtendimentoId);
         if (laudo is not null && travadoPor is not null)
         {
@@ -294,16 +334,17 @@
     }
 
     // ---------- paciente e exame ----------
-    private async Task AbrirPaciente(ItemFilaLaudo f)
+    private async Task AbrirAtendimento(long atendimentoId)
     {
         await SairDoLaudo();
         var ok = await Executar(async () =>
         {
             Aviso = null;
-            cab = await LaudoRepositorio.CabecalhoAsync(Banco, f.AtendimentoId);
-            exames = await LaudoRepositorio.ExamesAsync(Banco, f.AtendimentoId);
+            cab = await LaudoRepositorio.CabecalhoAsync(Banco, atendimentoId)
+                  ?? throw new RegraNegocioException("Atendimento não encontrado.");
+            exames = await LaudoRepositorio.ExamesAsync(Banco, atendimentoId);
             anteriores = await LaudoRepositorio.AnterioresAsync(Banco, cab!.PacienteId, null);
-            fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+            await LerFila();
         });
         // Aguardando: só o resumo com "Começar atendimento"; os laudos abrem depois de começar.
         if (ok && StatusAtual != StatusAtendimento.Aguardando) await AbrirPrimeiroExame();
@@ -315,7 +356,8 @@
         if (primeiro is not null) await AbrirExame(primeiro);
     }
 
-    private ItemFilaLaudo? ItemAberto => cab is null ? null : fila.FirstOrDefault(f => f.AtendimentoId == cab.AtendimentoId);
+    private ItemFilaLaudo? ItemAberto => cab is null ? null
+        : fila.FirstOrDefault(f => f.AtendimentoId == cab.AtendimentoId) ?? finalizados.FirstOrDefault(f => f.AtendimentoId == cab.AtendimentoId);
 
     /// <summary>Status do atendimento aberto, pela fila (que o tempo real mantém atualizada).</summary>
     private string? StatusAtual => cab is null ? null : ItemAberto?.Status ?? cab.StatusAtendimento;
@@ -340,7 +382,7 @@
         {
             Aviso = null;
             mudou = await AgendaRepositorio.AvancarAsync(Banco, at.AtendimentoId, StatusAtendimento.Atendendo);
-            fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+            await LerFila();
         });
         if (!ok) return;
         await AbrirPrimeiroExame();
@@ -356,7 +398,7 @@
         if (!await AgendaRepositorio.DesfazerComecarAsync(Banco, at.AtendimentoId, chegou))
             throw new RegraNegocioException("Não deu para desfazer: o atendimento já andou (laudo pronto ou mudado em outro computador).");
         atual = null;
-        fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+        await LerFila();
         exames = await LaudoRepositorio.ExamesAsync(Banco, at.AtendimentoId);
     }
 
@@ -459,11 +501,14 @@
     private async Task Reabrir()
     {
         var l = laudo!;
+        var retificando = l.Status is StatusLaudo.Assinado or StatusLaudo.Entregue;
         var ok = await Executar(async () =>
         {
             await LaudoRepositorio.ReabrirAsync(Banco, l, Usuario.Pode(Permissoes.LdRetificar));
             await CarregarAsync();
-        }, $"Laudo de {l.Exame} reaberto para corrigir.");
+        }, retificando
+            ? $"Laudo de {l.Exame} reaberto para retificar. O texto assinado fica guardado; o atendimento voltou para Laudo e finaliza de novo ao assinar."
+            : $"Laudo de {l.Exame} reaberto para corrigir.");
         if (ok) await AbrirExame(exames.First(e => e.AtendimentoExameId == l.AtendimentoExameId));
     }
 
@@ -486,7 +531,7 @@
         var ids = fila.Select(f => f.AtendimentoId).ToList();
         (ids[i], ids[i + passo]) = (ids[i + passo], ids[i]);
         await FilaLaudosRepositorio.ReordenarAsync(Banco, ids);
-        fila = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+        await LerFila();
     });
 
     // ---------- comparar, prévia e PDF ----------

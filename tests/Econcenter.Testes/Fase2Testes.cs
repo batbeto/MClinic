@@ -35,8 +35,8 @@ public class StatusAtendimentoTestes
     }
 
     [Fact]
-    public void Fila_de_laudos_usa_os_quatro_status_do_atendimento() =>
-        Assert.Equal(StatusAtendimento.Atendimento.Select(s => s.Valor), StatusAtendimento.NaFilaDeLaudos);
+    public void Fila_de_laudos_usa_os_status_do_atendimento_menos_finalizou() =>
+        Assert.Equal(StatusAtendimento.Atendimento.Select(s => s.Valor).Where(s => s != StatusAtendimento.Finalizado), StatusAtendimento.NaFilaDeLaudos);
 }
 
 public class AgendaRegrasTestes

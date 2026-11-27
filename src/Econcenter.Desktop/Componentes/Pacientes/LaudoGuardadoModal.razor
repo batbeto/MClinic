@@ -1,5 +1,6 @@
 @* Pop-up com o texto do laudo guardado de um exame (sem imagens: elas saem impressas pelo aparelho). *@
 @inject Sessao Sessao
+@inject NavigationManager Nav
 
 <div class="modal-fundo" @onclick="AoFechar">
     <div class="laudo-modal" role="dialog" aria-modal="true" aria-label="Laudo guardado do exame" @onclick:stopPropagation="true">
@@ -16,6 +17,13 @@
         {
             <div class="laudo-texto quebra">@texto</div>
             <div class="help" style="margin: 0">Texto guardado do laudo (as imagens ficam impressas pelo aparelho).</div>
+            @if (Sessao.Usuario?.Pode(Permissoes.LdPreencher) == true)
+            {
+                <div class="linha">
+                    <button type="button" class="btn2" @onclick="AbrirEmLaudos">Abrir em Laudos</button>
+                    <span class="help" style="margin: 0">Para rever, imprimir de novo ou, se achar um erro, reabrir para retificar.</span>
+                </div>
+            }
         }
         else
         {
@@ -31,6 +39,16 @@
 
     private LaudoGuardado? laudo;
     private bool carregando = true;
+
+    private async Task AbrirEmLaudos()
+    {
+        try
+        {
+            if (await LaudoRepositorio.AtendimentoDoExameAsync(Sessao.Banco!, AtendimentoExameId) is { } at)
+                Nav.NavigateTo($"laudos?atendimento={at}");
+        }
+        catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
