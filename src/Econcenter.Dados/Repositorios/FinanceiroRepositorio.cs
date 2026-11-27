@@ -7,6 +7,11 @@ public sealed record ReceitaPorExame(string Exame, long Quantidade, decimal Rece
 public sealed record ReceitaPorDia(DateOnly Dia, long Atendimentos, long Exames, decimal Receita);
 public sealed record ItemReceita(DateOnly Dia, DateTime DataHora, string AtendimentoCodigo, string PacienteCodigo, string PacienteNome,
                                  string ExameCodigo, string Exame, string FormaPagamento, string? Convenio, decimal Valor);
+/// <summary>Uma linha do relatório detalhado: um atendimento realizado.</summary>
+public sealed record LinhaRelatorio(DateOnly Dia, DateTime DataHora, string AtendimentoCodigo, string PacienteNome, string Exames,
+                                    string Pagamento, decimal Valor, int QtdExames);
+public sealed record RecebidoForma(string Forma, long Atendimentos, decimal Total);
+public sealed record AReceberConvenio(string Convenio, long Exames, decimal Total);
 
 /// <summary>
 /// Financeiro (V004): só receita e quantidade de atendimentos/exames — sem custo, lucro ou margem.
@@ -55,6 +60,63 @@ public static class FinanceiroRepositorio
         await using var r = await c.ExecuteReaderAsync(ct);
         var l = new List<ReceitaPorDia>();
         while (await r.ReadAsync(ct)) l.Add(new(r.GetFieldValue<DateOnly>(0), r.GetInt64(1), r.GetInt64(2), r.GetDecimal(3)));
+        return l;
+    }
+
+    /// <summary>
+    /// Relatório detalhado: cada atendimento realizado (Finalizou) no período, com os exames feitos,
+    /// a forma de pagamento (convênio, as formas registradas no particular, ou "Particular"/"Cortesia") e o valor.
+    /// </summary>
+    public static async Task<List<LinhaRelatorio>> RelatorioAsync(BancoEconcenter banco, DateOnly de, DateOnly ate, CancellationToken ct = default)
+    {
+        Validar(de, ate);
+        await using var con = await banco.AbrirAsync(ct);
+        await using var c = Sql.Cmd(con, """
+            SELECT i.dia, min(i.data_hora), i.atendimento_codigo, i.paciente_nome,
+                   string_agg(i.exame, ' + ' ORDER BY i.exame_atendimento_codigo),
+                   coalesce(min(i.convenio),
+                            (SELECT string_agg(DISTINCT f.nome, ' + ')
+                               FROM econ.atendimento_pagamentos pg JOIN econ.formas_pagamento f ON f.id = pg.forma_pagamento_id
+                              WHERE pg.atendimento_id = i.atendimento_id AND pg.ativo),
+                            CASE min(i.forma_pagamento) WHEN 'cortesia' THEN 'Cortesia' ELSE 'Particular' END),
+                   sum(i.valor), count(*)
+              FROM econ.vw_receita_itens i
+             WHERE i.dia BETWEEN @de AND @ate
+             GROUP BY i.dia, i.atendimento_id, i.atendimento_codigo, i.paciente_nome
+             ORDER BY i.dia DESC, min(i.data_hora), i.atendimento_codigo
+            """, ("de", de), ("ate", ate));
+        await using var r = await c.ExecuteReaderAsync(ct);
+        var l = new List<LinhaRelatorio>();
+        while (await r.ReadAsync(ct))
+            l.Add(new(r.GetFieldValue<DateOnly>(0), r.GetDateTime(1).ToLocalTime(), r.GetString(2), r.GetString(3), r.GetString(4),
+                      r.GetString(5), r.GetDecimal(6), (int)r.GetInt64(7)));
+        return l;
+    }
+
+    /// <summary>Caixa de um dia: o que entrou por forma de pagamento (econ.recebido_por_forma, só Finalizou).</summary>
+    public static async Task<List<RecebidoForma>> CaixaAsync(BancoEconcenter banco, DateOnly dia, CancellationToken ct = default)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        await using var c = Sql.Cmd(con, "SELECT forma_pagamento, atendimentos, total FROM econ.recebido_por_forma(@d, @d)", ("d", dia));
+        await using var r = await c.ExecuteReaderAsync(ct);
+        var l = new List<RecebidoForma>();
+        while (await r.ReadAsync(ct)) l.Add(new(r.GetString(0), r.GetInt64(1), r.GetDecimal(2)));
+        return l;
+    }
+
+    /// <summary>Exames de convênio realizados no período (o que a clínica tem a receber; a cobrança por guia é da Fase 5).</summary>
+    public static async Task<List<AReceberConvenio>> ConveniosAsync(BancoEconcenter banco, DateOnly de, DateOnly ate, CancellationToken ct = default)
+    {
+        Validar(de, ate);
+        await using var con = await banco.AbrirAsync(ct);
+        await using var c = Sql.Cmd(con, """
+            SELECT convenio, count(*), sum(valor) FROM econ.vw_receita_itens
+             WHERE convenio IS NOT NULL AND dia BETWEEN @de AND @ate
+             GROUP BY convenio ORDER BY sum(valor) DESC
+            """, ("de", de), ("ate", ate));
+        await using var r = await c.ExecuteReaderAsync(ct);
+        var l = new List<AReceberConvenio>();
+        while (await r.ReadAsync(ct)) l.Add(new(r.GetString(0), r.GetInt64(1), r.GetDecimal(2)));
         return l;
     }
 
@@ -116,19 +178,20 @@ public static class DespesasRepositorio
     }
 
     /// <param name="situacao">null = todas; "pago" ou "em_aberto".</param>
+    /// <param name="porVencimento">true = filtra pelo vencimento (sem vencimento: pela competência), como na tela; false = pela competência.</param>
     public static async Task<List<Despesa>> ListarAsync(BancoEconcenter banco, DateOnly de, DateOnly ate, string? situacao, bool incluirExcluidas,
-                                                        CancellationToken ct = default)
+                                                        CancellationToken ct = default, bool porVencimento = false)
     {
         await using var con = await banco.AbrirAsync(ct);
         await using var c = Sql.Cmd(con, """
             SELECT d.id, d.codigo, d.descricao, d.categoria_id, cat.nome, d.valor, d.data_competencia, d.vencimento, d.pago_em,
                    d.situacao, d.forma_pagamento, d.observacoes, d.ativo, d.versao_linha
               FROM econ.despesas d LEFT JOIN econ.categorias_despesa cat ON cat.id = d.categoria_id
-             WHERE d.data_competencia BETWEEN @de AND @ate
+             WHERE (CASE WHEN @pv THEN coalesce(d.vencimento, d.data_competencia) ELSE d.data_competencia END) BETWEEN @de AND @ate
                AND (@sit::text IS NULL OR d.situacao = @sit::text)
                AND (@todas OR d.ativo)
-             ORDER BY d.ativo DESC, coalesce(d.vencimento, d.data_competencia), d.id
-            """, ("de", de), ("ate", ate), ("sit", situacao), ("todas", incluirExcluidas));
+             ORDER BY coalesce(d.vencimento, d.data_competencia), d.id
+            """, ("de", de), ("ate", ate), ("sit", situacao), ("todas", incluirExcluidas), ("pv", porVencimento));
         await using var r = await c.ExecuteReaderAsync(ct);
         var l = new List<Despesa>();
         while (await r.ReadAsync(ct))
@@ -162,6 +225,23 @@ public static class DespesasRepositorio
                 """, ct, [.. p, ("id", d.Id.Value), ("v", d.VersaoLinha)]) == 0)
             throw new ConflitoEdicaoException("despesas", d.Id.Value);
         return d.Id.Value;
+    }
+
+    /// <summary>Formulário preenchido com uma despesa da lista (Editar).</summary>
+    public static DespesaEdicao ParaEdicao(Despesa d) => new()
+    {
+        Id = d.Id, VersaoLinha = d.VersaoLinha, Descricao = d.Descricao, CategoriaId = d.CategoriaId, Valor = Dinheiro.Formatar(d.Valor),
+        Competencia = d.Competencia, Vencimento = d.Vencimento, Paga = d.Paga, PagoEm = d.PagoEm, FormaPagamento = d.FormaPagamento,
+        Observacoes = d.Observacoes,
+    };
+
+    /// <summary>Clique no selo: PAGO ⇄ EM ABERTO (com trava otimista).</summary>
+    public static Task<long> TrocarSituacaoAsync(BancoEconcenter banco, Despesa d, CancellationToken ct = default)
+    {
+        var e = ParaEdicao(d);
+        e.Paga = !d.Paga;
+        e.PagoEm = null;
+        return SalvarAsync(banco, e, ct);
     }
 
     /// <summary>"Excluir" (ativo = false) ou restaurar.</summary>

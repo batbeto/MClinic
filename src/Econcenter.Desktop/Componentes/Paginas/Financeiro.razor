@@ -1,10 +1,578 @@
 @page "/financeiro"
-@* Financeiro — Fase 4. Referência visual: protótipo aprovado (Financeiro.dc.html).
-   Só receita e quantidade de atendimentos/exames, com filtro de/até; despesas PAGO / EM ABERTO.
+@* Financeiro — Fase 4. Referência: docs/prototipo/Financeiro.dc.html.
+   Só receita e quantidade de atendimentos/exames (sem custo, lucro ou margem); conta o exame realizado (Finalizou).
+   Período de/até (abre no mês atual) com atalhos e comparação; abas Resumo (gráfico, caixa de hoje, convênios),
+   Por exame, Relatório detalhado (PDF) e Despesas (PAGO / EM ABERTO, editar, excluir = desativar, restaurar).
+   Permissões: fin_ver (receita e relatórios), fin_caixa (caixa do dia), fin_desp (despesas).
    Nota fiscal fica fora do sistema (a clínica emite manualmente). *@
+@inherits PaginaBase
+@using Econcenter.Dados.Impressao
 
-<h1>Financeiro</h1>
-<div class="cartao">
-    <p>Receita e atendimentos por período (de/até), relatório do dia e despesas pagas / em aberto.</p>
-    <p style="color: var(--suave)">Em construção — Fase 4. Ver docs/ROADMAP.md.</p>
+<div class="pagina" style="gap: 18px">
+    <div class="topo">
+        <h1>Financeiro</h1>
+        @if (VeDespesas) { <button type="button" class="btn" @onclick="LancarDespesa">+ Lançar despesa</button> }
+    </div>
+
+    @if (!VeReceita && !VeCaixa && !VeDespesas)
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <section class="cartao pilha" style="gap: 10px; padding: 14px 18px">
+            <div class="linha" style="align-items: flex-end; gap: 12px">
+                <div style="flex: 0 1 170px"><label for="f-de">De</label><input id="f-de" type="date" @bind="de" @bind:after="MudouPeriodo" /></div>
+                <div style="flex: 0 1 170px"><label for="f-ate">Até</label><input id="f-ate" type="date" @bind="ate" @bind:after="MudouPeriodo" /></div>
+                <div class="linha" style="gap: 6px">
+                    @foreach (var a in Atalhos())
+                    {
+                        <button type="button" class="chip-filtro @(atalho == a.Id ? "on" : "")" @onclick="() => UsarAtalho(a.Id, a.De, a.Ate)">@a.Rotulo</button>
+                    }
+                </div>
+            </div>
+            @if (VeReceita)
+            {
+                <div class="linha" style="align-items: flex-end; gap: 12px; border-top: 1px solid #EEF2F2; padding-top: 10px">
+                    <label class="caixa" style="margin: 0 0 10px"><input type="checkbox" checked="@cmp" @onchange="AlternarComparacao" /> Comparar com outro período</label>
+                    @if (cmp)
+                    {
+                        <div style="flex: 0 1 170px"><label for="f-de2">De</label><input id="f-de2" type="date" @bind="de2" @bind:after="Recarregar" /></div>
+                        <div style="flex: 0 1 170px"><label for="f-ate2">Até</label><input id="f-ate2" type="date" @bind="ate2" @bind:after="Recarregar" /></div>
+                        <button type="button" class="btn2" @onclick="() => Comparar(1)">Mesmo período do mês anterior</button>
+                        <button type="button" class="btn2" @onclick="() => Comparar(12)">Mesmo período do ano passado</button>
+                    }
+                </div>
+            }
+            <div class="help" style="margin: 0">Sempre abre no mês atual. Conta como receita o exame que foi realizado (paciente atendido, status Finalizou); cancelados e faltas não entram.</div>
+        </section>
+
+        <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+        @if (VeReceita)
+        {
+            <div class="kpis">
+                <div class="cartao kpi destaque">
+                    <div class="kpi-rotulo">Receita · @PeriodoTexto</div>
+                    <div class="kpi-valor">R$ @Dinheiro.Formatar(resumo.Receita)</div>
+                    @if (cmp) { <Variacao Atual="resumo.Receita" Antes="resumo2.Receita" Texto="@DeltaTexto(resumo.Receita, resumo2.Receita, true)" /> }
+                </div>
+                <div class="cartao kpi">
+                    <div class="kpi-rotulo">Atendimentos</div>
+                    <div class="kpi-valor">@resumo.Atendimentos.ToString("N0", PtBr)</div>
+                    @if (cmp) { <Variacao Atual="resumo.Atendimentos" Antes="resumo2.Atendimentos" Texto="@DeltaTexto(resumo.Atendimentos, resumo2.Atendimentos, false)" /> }
+                </div>
+                <div class="cartao kpi">
+                    <div class="kpi-rotulo">Exames realizados</div>
+                    <div class="kpi-valor">@resumo.Exames.ToString("N0", PtBr)</div>
+                    @if (cmp) { <Variacao Atual="resumo.Exames" Antes="resumo2.Exames" Texto="@DeltaTexto(resumo.Exames, resumo2.Exames, false)" /> }
+                </div>
+            </div>
+        }
+
+        <div class="abas" role="tablist" aria-label="Seções do financeiro">
+            @foreach (var (id, rotulo) in Abas())
+            {
+                <button type="button" role="tab" aria-selected="@(aba == id ? "true" : "false")" class="@(aba == id ? "on" : "")" @onclick="() => TrocarAba(id)">@rotulo</button>
+            }
+        </div>
+
+        @if (aba == "resumo")
+        {
+            <div class="colunas" style="gap: 24px">
+                @if (VeReceita)
+                {
+                    <section class="cartao col-larga">
+                        <h2 style="font-size: 18px">@(PorMes ? "Receita por mês" : "Receita por dia") · @Br(de) a @Br(ate)</h2>
+                        <div class="help" style="margin: 2px 0 14px">Número em cima da barra = atendimentos. @(PorMes ? "Clique num mês para abrir só ele." : "Clique num dia para ver o relatório detalhado dele.")</div>
+                        <div class="grafico" role="list">
+                            @foreach (var b in Barras())
+                            {
+                                <button type="button" role="listitem" class="barra-col" title="@b.Dica" aria-label="@b.Dica" @onclick="b.Clique">
+                                    <span class="barra-num">@(b.Atendimentos > 0 ? b.Atendimentos.ToString() : "")</span>
+                                    <span class="barra-valor @(b.Marcada ? "marcada" : "")" style="height: @(b.Altura)px"></span>
+                                </button>
+                            }
+                        </div>
+                        <div class="grafico-rotulos">
+                            @foreach (var b in Barras()) { <div>@b.Rotulo</div> }
+                        </div>
+                    </section>
+                }
+                <section class="cartao col-estreita">
+                    @if (VeCaixa)
+                    {
+                        <h2 style="font-size: 18px; margin-bottom: 6px">Caixa de hoje · @Hoje.ToString("dd/MM")</h2>
+                        @foreach (var f in caixa)
+                        {
+                            <div class="linha-valor"><span>@f.Forma <small class="help">· @f.Atendimentos @(f.Atendimentos == 1 ? "atendimento" : "atendimentos")</small></span><strong>R$ @Dinheiro.Formatar(f.Total)</strong></div>
+                        }
+                        @if (caixa.Count == 0) { <div class="help" style="padding: 8px 0">Nenhum pagamento de atendimento finalizado hoje.</div> }
+                        <div class="linha-valor" style="border: 0; font-size: 17px"><span>Total</span><strong>R$ @Dinheiro.Formatar(caixa.Sum(f => f.Total))</strong></div>
+                        <button type="button" class="btn" style="width: 100%; margin-top: 8px" disabled="@Ocupado" @onclick="FecharCaixa">Fechar caixa do dia</button>
+                        <div class="help">Gera o PDF do caixa de hoje com os atendimentos, para imprimir ou guardar.</div>
+                    }
+                    @if (VeReceita)
+                    {
+                        <h2 style="font-size: 18px; margin: @(VeCaixa ? "22px" : "0") 0 6px">A receber de convênios</h2>
+                        <div class="help" style="margin: 0 0 4px">Exames de convênio realizados de @Br(de) a @Br(ate). A cobrança por guia e lote entra com Convênios.</div>
+                        @foreach (var c in convenios)
+                        {
+                            <div class="linha-valor"><span>@c.Convenio · @c.Exames @(c.Exames == 1 ? "exame" : "exames")</span><strong>R$ @Dinheiro.Formatar(c.Total)</strong></div>
+                        }
+                        @if (convenios.Count == 0) { <div class="help" style="padding: 8px 0">Nenhum exame de convênio no período.</div> }
+                    }
+                </section>
+            </div>
+        }
+        else if (aba == "exame")
+        {
+            <section class="cartao">
+                <h2 style="font-size: 18px; margin-bottom: 4px">Receita e quantidade por exame · @PeriodoTexto</h2>
+                <div class="tabela-rolagem">
+                    <table class="tabela-numeros">
+                        <thead><tr><th>Exame</th><th>Quantidade</th><th>Receita</th><th>% da receita</th>
+                            @if (cmp) { <th>Qtd. comparação</th><th>Receita comparação</th><th>Variação</th> }</tr></thead>
+                        <tbody>
+                            @foreach (var r in LinhasPorExame())
+                            {
+                                <tr class="@(r.Total ? "linha-total" : "")">
+                                    <td>@r.Exame</td><td>@r.Qtd</td><td style="font-weight: 700">R$ @Dinheiro.Formatar(r.Receita)</td>
+                                    <td>@(resumo.Receita > 0 ? $"{Math.Round(r.Receita / resumo.Receita * 100)}%" : "—")</td>
+                                    @if (cmp)
+                                    {
+                                        <td>@r.Qtd2</td><td>R$ @Dinheiro.Formatar(r.Receita2)</td>
+                                        <td class="@(r.Receita2 == 0 ? "" : r.Receita >= r.Receita2 ? "sobe" : "desce")" style="font-weight: 600">@Variacao.Percentual(r.Receita, r.Receita2)</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (porExame.Count == 0 && porExame2.Count == 0) { <div class="help" style="padding: 12px">Nenhum exame realizado no período.</div> }
+            </section>
+        }
+        else if (aba == "det")
+        {
+            <section class="cartao pilha" style="gap: 12px">
+                <div class="linha" style="justify-content: space-between; align-items: flex-end">
+                    <div>
+                        <h2 style="font-size: 18px">Relatório detalhado</h2>
+                        <div class="help" style="margin: 0; font-size: 14px">Cada atendimento com os exames feitos, a forma de pagamento e o valor.</div>
+                    </div>
+                    <div class="linha" style="align-items: flex-end">
+                        <div style="width: 180px"><label for="f-dia">Só um dia</label><input id="f-dia" type="date" @bind="dia" @bind:after="Recarregar" /></div>
+                        <button type="button" class="btn2" @onclick="TodoPeriodo">Todo o período</button>
+                        <button type="button" class="btn2" disabled="@Ocupado" @onclick="ImprimirRelatorio">Imprimir / PDF</button>
+                    </div>
+                </div>
+                @foreach (var g in DiasRelatorio().Take(dia is null ? 7 : 1))
+                {
+                    var itens = g.OrderBy(i => i.DataHora).ToList();
+                    <div class="bloco-dia">
+                        <div class="bloco-dia-titulo"><span>@DiaSemana(g.Key), @Br(g.Key)</span>
+                            <span>@itens.Count @(itens.Count == 1 ? "atendimento" : "atendimentos") · @(itens.Sum(i => i.QtdExames) == 1 ? "1 exame" : $"{itens.Sum(i => i.QtdExames)} exames") · R$ @Dinheiro.Formatar(itens.Sum(i => i.Valor))</span></div>
+                        <div class="tabela-rolagem">
+                            <table>
+                                <thead><tr><th>Hora</th><th>Atendimento</th><th>Paciente</th><th>Exames</th><th>Pagamento</th><th style="text-align: right">Valor</th></tr></thead>
+                                <tbody>
+                                    @foreach (var i in itens)
+                                    {
+                                        <tr><td>@i.DataHora.ToString("HH:mm")</td><td class="codigo">@i.AtendimentoCodigo</td><td>@i.PacienteNome</td><td>@i.Exames</td><td>@i.Pagamento</td>
+                                            <td style="text-align: right; font-weight: 600; white-space: nowrap">R$ @Dinheiro.Formatar(i.Valor)</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+                @if (relatorio.Count == 0) { <div class="help">Nenhum atendimento realizado neste dia ou período.</div> }
+                @if (dia is null && DiasRelatorio().Count() > 7) { <div class="help">Mostrando os 7 dias mais recentes do período. Escolha um dia ou imprima para ver tudo.</div> }
+            </section>
+        }
+        else if (aba == "despesas")
+        {
+            <div class="colunas" style="gap: 24px">
+                <section class="cartao col-estreita pilha">
+                    <h2 style="font-size: 18px">@(desp.Id is null ? "Lançar despesa" : "Editar despesa")</h2>
+                    <div><label for="d-desc">Descrição</label><input id="d-desc" @bind="desp.Descricao" placeholder="Ex.: Conta de energia de novembro" /></div>
+                    <div>
+                        <label for="d-cat">Categoria</label>
+                        <select id="d-cat" @bind="CategoriaTexto">
+                            <option value="">Sem categoria</option>
+                            @foreach (var c in categorias) { <option value="@c.Id">@c.Nome</option> }
+                        </select>
+                    </div>
+                    <div class="grid2">
+                        <div><label for="d-val">Valor (R$)</label><input id="d-val" @bind="desp.Valor" inputmode="decimal" placeholder="0,00" /></div>
+                        <div><label for="d-venc">Vencimento</label><input id="d-venc" type="date" @bind="desp.Vencimento" /></div>
+                    </div>
+                    <div class="grid2">
+                        <div>
+                            <label for="d-forma">Forma de pagamento</label>
+                            <select id="d-forma" @bind="desp.FormaPagamento">
+                                <option value="">—</option>
+                                @foreach (var f in FormasDespesa) { <option value="@f">@f</option> }
+                            </select>
+                        </div>
+                        <div>
+                            <label for="d-sit">Situação</label>
+                            <select id="d-sit" @bind="SituacaoTexto">
+                                <option value="@DespesasRepositorio.EmAberto">EM ABERTO</option>
+                                <option value="@DespesasRepositorio.Pago">PAGO</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="linha">
+                        <button type="button" class="btn" disabled="@Ocupado" @onclick="SalvarDespesa">@(desp.Id is null ? "Salvar despesa" : "Salvar alterações")</button>
+                        @if (desp.Id is not null) { <button type="button" class="btn2" @onclick="LimparDespesa">Cancelar edição</button> }
+                    </div>
+                </section>
+
+                <section class="cartao col-larga pilha" style="gap: 4px">
+                    <div class="linha" style="justify-content: space-between; align-items: baseline; margin-bottom: 6px">
+                        <h2 style="font-size: 18px">Despesas · vencimento @Br(de) a @Br(FimDoMes)</h2>
+                        <div style="font-size: 15px">Em aberto: <strong style="color: #7A3A06">R$ @Dinheiro.Formatar(TotalDesp(DespesasRepositorio.EmAberto))</strong> · Pago: <strong style="color: #0B5554">R$ @Dinheiro.Formatar(TotalDesp(DespesasRepositorio.Pago))</strong></div>
+                    </div>
+                    <div class="linha" style="gap: 6px">
+                        @foreach (var (v, r) in new[] { ("", "Todas"), (DespesasRepositorio.EmAberto, "EM ABERTO"), (DespesasRepositorio.Pago, "PAGO") })
+                        {
+                            <button type="button" class="chip-filtro @(filtroDesp == v ? "on" : "")" @onclick="() => filtroDesp = v">@r</button>
+                        }
+                        <label class="caixa" style="margin: 0 0 0 auto; font-weight: 500; font-size: 14px"><input type="checkbox" checked="@mostrarExcluidas" @onchange="AlternarExcluidas" /> Mostrar excluídas</label>
+                    </div>
+                    @foreach (var d in DespesasVisiveis())
+                    {
+                        <div class="linha-despesa @(d.Ativo ? "" : "excluida") @(desp.Id == d.Id ? "editando" : "")">
+                            <div style="min-width: 0">
+                                <div style="font-weight: 600">@d.Descricao</div>
+                                <div class="help" style="margin: 0"><strong class="codigo">@d.Codigo</strong> · @(d.Categoria ?? "sem categoria") · vence @(d.Vencimento is { } v ? Br(v) : "sem data")@(d.FormaPagamento is { } fp ? $" · {fp}" : "")</div>
+                            </div>
+                            <div class="linha" style="gap: 4px; flex: none; justify-content: flex-end">
+                                <strong style="margin-right: 6px">R$ @Dinheiro.Formatar(d.Valor)</strong>
+                                <button type="button" class="selo-sit @(d.Paga ? "pago" : "aberto")" disabled="@(!d.Ativo || Ocupado)" title="Clique para trocar a situação" @onclick="() => TrocarSituacao(d)">@(d.Paga ? "PAGO" : "EM ABERTO")</button>
+                                @if (d.Ativo && perguntando != d.Id)
+                                {
+                                    <button type="button" class="lnk lnk-ok" @onclick="() => EditarDespesa(d)">Editar</button>
+                                    <button type="button" class="lnk" @onclick="() => perguntando = d.Id">Excluir</button>
+                                }
+                                @if (perguntando == d.Id)
+                                {
+                                    <span class="confirma"><span>Excluir esta despesa?</span>
+                                        <button type="button" class="lnk" @onclick="() => Excluir(d)">Sim, excluir</button>
+                                        <button type="button" class="lnk lnk-neutro" @onclick="() => perguntando = null">Não</button></span>
+                                }
+                                @if (!d.Ativo)
+                                {
+                                    <span style="font-size: 12px; font-weight: 700; color: #6B7B7A">EXCLUÍDA</span>
+                                    <button type="button" class="lnk lnk-ok" @onclick="() => Restaurar(d)">Restaurar</button>
+                                }
+                            </div>
+                        </div>
+                    }
+                    @if (!DespesasVisiveis().Any()) { <div class="help" style="padding: 10px 0">Nenhuma despesa neste período e filtro.</div> }
+                    <div class="help" style="margin-top: 8px">Excluir tira a despesa das contas e da lista, mas ela fica guardada (dá para restaurar em "Mostrar excluídas").</div>
+                </section>
+            </div>
+        }
+    }
 </div>
+
+@code {
+    private static readonly System.Globalization.CultureInfo PtBr = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    private static readonly string[] FormasDespesa = ["Pix", "Boleto", "Cartão", "Dinheiro", "Débito automático", "Transferência"];
+    private static readonly string[] Meses = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    private static readonly string[] Semana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+    private string aba = "resumo";
+    private DateOnly de, ate, de2, ate2;
+    private DateOnly? dia;
+    private string atalho = "mes";
+    private bool cmp;
+    private ResumoReceita resumo = new(0, 0, 0), resumo2 = new(0, 0, 0);
+    private List<ReceitaPorDia> porDia = [];
+    private List<ReceitaPorExame> porExame = [], porExame2 = [];
+    private List<RecebidoForma> caixa = [];
+    private List<AReceberConvenio> convenios = [];
+    private List<LinhaRelatorio> relatorio = [];
+    private List<Despesa> despesas = [];
+    private List<(long Id, string Nome)> categorias = [];
+    private DespesaEdicao desp = new();
+    private string filtroDesp = "";
+    private bool mostrarExcluidas;
+    private long? perguntando;
+
+    private bool VeReceita => Usuario.Pode(Permissoes.FinVer);
+    private bool VeCaixa => Usuario.Pode(Permissoes.FinCaixa);
+    private bool VeDespesas => Usuario.Pode(Permissoes.FinDespesas);
+    private static DateOnly Hoje => DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly FimDoMes => new(ate.Year, ate.Month, DateTime.DaysInMonth(ate.Year, ate.Month));
+    private bool PorMes => ate.DayNumber - de.DayNumber + 1 > 45;
+    private string PeriodoTexto => de == ate ? Br(de) : $"{Br(de)} a {Br(ate)}";
+    private static string Br(DateOnly d) => d.ToString("dd/MM/yyyy");
+    private static string DiaSemana(DateOnly d) => Semana[(int)d.DayOfWeek];
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Sempre abre no mês atual (do dia 1º até hoje)
+        (de, ate) = (new DateOnly(Hoje.Year, Hoje.Month, 1), Hoje);
+        (de2, ate2) = (de.AddMonths(-1), ate.AddMonths(-1));
+        if (!VeReceita) aba = VeCaixa ? "resumo" : "despesas";
+        OuvirTempoReal("atendimentos", "atendimento_exames", "atendimento_pagamentos", "despesas");
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task CarregarAsync()
+    {
+        if (ate < de) throw new RegraNegocioException("A data \"até\" precisa ser igual ou depois da data \"de\".");
+        if (VeReceita)
+        {
+            resumo = await FinanceiroRepositorio.ResumoAsync(Banco, de, ate);
+            porDia = await FinanceiroRepositorio.PorDiaAsync(Banco, de, ate);
+            porExame = await FinanceiroRepositorio.PorExameAsync(Banco, de, ate);
+            convenios = await FinanceiroRepositorio.ConveniosAsync(Banco, de, ate);
+            relatorio = await FinanceiroRepositorio.RelatorioAsync(Banco, dia ?? de, dia ?? ate);
+            if (cmp && ate2 >= de2)
+            {
+                resumo2 = await FinanceiroRepositorio.ResumoAsync(Banco, de2, ate2);
+                porExame2 = await FinanceiroRepositorio.PorExameAsync(Banco, de2, ate2);
+            }
+            else (resumo2, porExame2) = (new(0, 0, 0), []);
+        }
+        if (VeCaixa) caixa = await FinanceiroRepositorio.CaixaAsync(Banco, Hoje);
+        if (VeDespesas)
+        {
+            despesas = await DespesasRepositorio.ListarAsync(Banco, de, FimDoMes, null, mostrarExcluidas, porVencimento: true);
+            if (categorias.Count == 0) categorias = await DespesasRepositorio.CategoriasAsync(Banco);
+        }
+    }
+
+    private Task Recarregar() => Executar(CarregarAsync);
+
+    // ---------- período ----------
+    private sealed record Atalho(string Id, string Rotulo, DateOnly De, DateOnly Ate);
+
+    private static IEnumerable<Atalho> Atalhos()
+    {
+        var h = Hoje;
+        var mes = new DateOnly(h.Year, h.Month, 1);
+        yield return new("hoje", "Hoje", h, h);
+        yield return new("semana", "Esta semana", h.AddDays(-(((int)h.DayOfWeek + 6) % 7)), h);
+        yield return new("mes", "Este mês", mes, h);
+        yield return new("passado", "Mês passado", mes.AddMonths(-1), mes.AddDays(-1));
+        yield return new("tri", "Últimos 3 meses", mes.AddMonths(-2), h);
+    }
+
+    private Task UsarAtalho(string id, DateOnly a, DateOnly b)
+    {
+        (de, ate, atalho, dia) = (a, b, id, null);
+        if (cmp) (de2, ate2) = (de.AddMonths(-1), ate.AddMonths(-1));
+        return Recarregar();
+    }
+
+    private Task MudouPeriodo()
+    {
+        (atalho, dia) = ("", null);
+        return Recarregar();
+    }
+
+    private Task AlternarComparacao()
+    {
+        cmp = !cmp;
+        if (cmp) (de2, ate2) = (de.AddMonths(-1), ate.AddMonths(-1));
+        return Recarregar();
+    }
+
+    private Task Comparar(int meses)
+    {
+        (de2, ate2) = (de.AddMonths(-meses), ate.AddMonths(-meses));
+        return Recarregar();
+    }
+
+    private string DeltaTexto(decimal atual, decimal antes, bool dinheiro) =>
+        antes == 0 ? "sem dados no período de comparação"
+                   : $"{(atual >= antes ? "▲" : "▼")} {Math.Abs(Math.Round((atual - antes) / antes * 100))}% vs. {Br(de2)} a {Br(ate2)} " +
+                     $"({(dinheiro ? "R$ " + Dinheiro.Formatar(antes) : antes.ToString("N0", PtBr))})";
+
+    // ---------- abas ----------
+    private IEnumerable<(string, string)> Abas()
+    {
+        if (VeReceita || VeCaixa) yield return ("resumo", "Resumo");
+        if (VeReceita) { yield return ("exame", "Por exame"); yield return ("det", "Relatório detalhado"); }
+        if (VeDespesas) yield return ("despesas", "Despesas");
+    }
+
+    private void TrocarAba(string id) => (aba, perguntando) = (id, null);
+
+    // ---------- gráfico ----------
+    private sealed record Barra(string Rotulo, long Atendimentos, int Altura, string Dica, bool Marcada, Func<Task> Clique);
+
+    private IEnumerable<Barra> Barras()
+    {
+        const int alturaMax = 175;
+        if (!PorMes)
+        {
+            var mapa = porDia.ToDictionary(d => d.Dia);
+            var max = Math.Max(1m, porDia.Select(d => d.Receita).DefaultIfEmpty(0).Max());
+            for (var d = de; d <= ate; d = d.AddDays(1))
+            {
+                var r = mapa.GetValueOrDefault(d);
+                var x = d;
+                yield return new(d.Day.ToString("00"), r?.Atendimentos ?? 0, (int)Math.Round((r?.Receita ?? 0) / max * alturaMax),
+                    $"{Br(d)}: R$ {Dinheiro.Formatar(r?.Receita ?? 0)} · {r?.Atendimentos ?? 0} atendimentos", dia == d, () => VerDia(x));
+            }
+            yield break;
+        }
+        var meses = porDia.GroupBy(d => (d.Dia.Year, d.Dia.Month)).OrderBy(g => g.Key)
+            .Select(g => (g.Key, Receita: g.Sum(x => x.Receita), Atend: g.Sum(x => x.Atendimentos))).ToList();
+        var maxM = Math.Max(1m, meses.Select(m => m.Receita).DefaultIfEmpty(0).Max());
+        foreach (var m in meses)
+        {
+            var (ano, mes) = m.Key;
+            yield return new(Meses[mes], m.Atend, (int)Math.Round(m.Receita / maxM * alturaMax),
+                $"{Meses[mes]}/{ano}: R$ {Dinheiro.Formatar(m.Receita)} · {m.Atend} atendimentos", false,
+                () => AbrirMes(ano, mes));
+        }
+    }
+
+    private Task VerDia(DateOnly d)
+    {
+        (aba, dia) = ("det", d);
+        return Recarregar();
+    }
+
+    private Task AbrirMes(int ano, int mes)
+    {
+        (de, ate, atalho, dia) = (new DateOnly(ano, mes, 1), new DateOnly(ano, mes, DateTime.DaysInMonth(ano, mes)), "", null);
+        return Recarregar();
+    }
+
+    // ---------- por exame ----------
+    private sealed record LinhaExame(string Exame, long Qtd, decimal Receita, long Qtd2, decimal Receita2, bool Total);
+
+    private IEnumerable<LinhaExame> LinhasPorExame()
+    {
+        var a = porExame.ToDictionary(x => x.Exame);
+        var b = (cmp ? porExame2 : []).ToDictionary(x => x.Exame);
+        foreach (var nome in a.Keys.Union(b.Keys).OrderByDescending(n => a.GetValueOrDefault(n)?.Receita ?? 0).ThenBy(n => n))
+        {
+            var x = a.GetValueOrDefault(nome);
+            var y = b.GetValueOrDefault(nome);
+            yield return new(nome, x?.Quantidade ?? 0, x?.Receita ?? 0, y?.Quantidade ?? 0, y?.Receita ?? 0, false);
+        }
+        if (a.Count + b.Count > 0)
+            yield return new("Total", resumo.Exames, resumo.Receita, resumo2.Exames, resumo2.Receita, true);
+    }
+
+    // ---------- relatório detalhado ----------
+    private IEnumerable<IGrouping<DateOnly, LinhaRelatorio>> DiasRelatorio() => relatorio.GroupBy(l => l.Dia).OrderByDescending(g => g.Key);
+
+    private Task TodoPeriodo()
+    {
+        dia = null;
+        return Recarregar();
+    }
+
+    private Task ImprimirRelatorio() => Executar(async () =>
+    {
+        var (a, b) = (dia ?? de, dia ?? ate);
+        var linhas = await FinanceiroRepositorio.RelatorioAsync(Banco, a, b);
+        var (clinica, _) = await ClinicaRepositorio.ObterAsync(Banco);
+        await AbrirPdf(new DocumentoFinanceiro(clinica, "Relatório de atendimentos", a == b ? $"{DiaSemana(a)}, {Br(a)}" : $"{Br(a)} a {Br(b)}", linhas),
+                       a == b ? $"Relatorio {a:yyyy-MM-dd}" : $"Relatorio {a:yyyy-MM-dd} a {b:yyyy-MM-dd}");
+    }, "PDF aberto. Imprima pelo leitor de PDF (Ctrl+P).");
+
+    private Task FecharCaixa() => Executar(async () =>
+    {
+        var linhas = await FinanceiroRepositorio.RelatorioAsync(Banco, Hoje, Hoje);
+        caixa = await FinanceiroRepositorio.CaixaAsync(Banco, Hoje);
+        var (clinica, _) = await ClinicaRepositorio.ObterAsync(Banco);
+        await AbrirPdf(new DocumentoFinanceiro(clinica, "Fechamento de caixa", $"{DiaSemana(Hoje)}, {Br(Hoje)}", linhas, caixa), $"Caixa {Hoje:yyyy-MM-dd}");
+    }, "Caixa do dia em PDF aberto. Imprima ou salve pelo leitor de PDF.");
+
+    private static async Task AbrirPdf(DocumentoFinanceiro d, string nome)
+    {
+        var pdf = await Task.Run(() => PdfFinanceiro.Gerar(d));
+        var pasta = Path.Combine(Path.GetTempPath(), "RelatoriosClinica");
+        Directory.CreateDirectory(pasta);
+        var arquivo = Path.Combine(pasta, $"{nome} {DateTime.Now:HHmmss}.pdf");
+        await File.WriteAllBytesAsync(arquivo, pdf);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(arquivo) { UseShellExecute = true });
+    }
+
+    // ---------- despesas ----------
+    private string CategoriaTexto
+    {
+        get => desp.CategoriaId?.ToString() ?? "";
+        set => desp.CategoriaId = long.TryParse(value, out var v) ? v : null;
+    }
+
+    private string SituacaoTexto
+    {
+        get => desp.Paga ? DespesasRepositorio.Pago : DespesasRepositorio.EmAberto;
+        set => desp.Paga = value == DespesasRepositorio.Pago;
+    }
+
+    private IEnumerable<Despesa> DespesasVisiveis() => despesas.Where(d => filtroDesp == "" || d.Situacao == filtroDesp);
+    private decimal TotalDesp(string situacao) => despesas.Where(d => d.Ativo && d.Situacao == situacao).Sum(d => d.Valor);
+
+    private void LancarDespesa() => (aba, desp, perguntando, Aviso) = ("despesas", new DespesaEdicao(), null, null);
+    private void LimparDespesa() => desp = new DespesaEdicao();
+    private void EditarDespesa(Despesa d) => (desp, perguntando, Aviso) = (DespesasRepositorio.ParaEdicao(d), null, null);
+
+    private Task AlternarExcluidas()
+    {
+        mostrarExcluidas = !mostrarExcluidas;
+        return Recarregar();
+    }
+
+    private Task SalvarDespesa()
+    {
+        var d = desp;
+        var nova = d.Id is null;
+        if (nova) d.Competencia = d.Vencimento ?? Hoje;
+        return Executar(async () =>
+        {
+            await DespesasRepositorio.SalvarAsync(Banco, d);
+            desp = new DespesaEdicao();
+            await CarregarAsync();
+        }, nova ? $"Despesa \"{d.Descricao.Trim()}\" lançada." : $"Despesa \"{d.Descricao.Trim()}\" atualizada.");
+    }
+
+    private Task TrocarSituacao(Despesa d)
+    {
+        var nova = d.Paga ? "EM ABERTO" : "PAGO";
+        return Executar(async () =>
+        {
+            await DespesasRepositorio.TrocarSituacaoAsync(Banco, d);
+            await CarregarAsync();
+        }, $"\"{d.Descricao}\" agora está {nova}.", async () =>
+        {
+            await CarregarAsync();
+            if (despesas.FirstOrDefault(x => x.Id == d.Id) is { } atual) await DespesasRepositorio.TrocarSituacaoAsync(Banco, atual);
+            await CarregarAsync();
+        });
+    }
+
+    private Task Excluir(Despesa d)
+    {
+        var nova = 0;
+        perguntando = null;
+        return Executar(async () =>
+        {
+            nova = await DespesasRepositorio.AlternarAsync(Banco, d.Id, d.VersaoLinha, false);
+            if (desp.Id == d.Id) desp = new DespesaEdicao();
+            await CarregarAsync();
+        }, $"Despesa \"{d.Descricao}\" excluída. Ela sai das contas, mas fica guardada.", async () =>
+        {
+            await DespesasRepositorio.AlternarAsync(Banco, d.Id, nova, true);
+            await CarregarAsync();
+        });
+    }
+
+    private Task Restaurar(Despesa d) => Executar(async () =>
+    {
+        await DespesasRepositorio.AlternarAsync(Banco, d.Id, d.VersaoLinha, true);
+        await CarregarAsync();
+    }, "Despesa restaurada.");
+}

@@ -1,0 +1,16 @@
+@* Linha de variação embaixo dos cartões (▲ 12% vs. período de comparação), verde se subiu e vermelha se caiu. *@
+<div class="variacao @(Antes == 0 ? "" : Atual >= Antes ? "sobe" : "desce")">@Texto</div>
+
+@code {
+    [Parameter] public decimal Atual { get; set; }
+    [Parameter] public decimal Antes { get; set; }
+    [Parameter] public string Texto { get; set; } = "";
+
+    /// <summary>"+12%", "-5%" ou "—" quando não há base de comparação.</summary>
+    public static string Percentual(decimal atual, decimal antes)
+    {
+        if (antes == 0) return "—";
+        var p = Math.Round((atual - antes) / antes * 100);
+        return (p >= 0 ? "+" : "") + p + "%";
+    }
+}

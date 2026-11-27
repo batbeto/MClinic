@@ -1,0 +1,32 @@
+/* Fase 4: Financeiro (protótipo Financeiro.dc.html) */
+.chip-filtro { padding: 8px 12px; border-radius: 999px; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 38px; background: #fff; color: #12302F; border: 1px solid #B9CCCB; }
+.chip-filtro.on { background: #0F3B3A; color: #fff; border-color: #0F3B3A; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.kpi.destaque { background: #E3F1F0; border-color: #9CC5C3; }
+.kpi-rotulo { font-size: 14px; color: var(--suave); }
+.kpi.destaque .kpi-rotulo { color: #0B5554; }
+.kpi-valor { font-size: 30px; font-weight: 700; margin-top: 6px; }
+.variacao { font-size: 13px; color: var(--suave); margin-top: 4px; }
+.variacao.sobe, td.sobe { color: #0B5554; font-weight: 600; }
+.variacao.desce, td.desce { color: #A1350B; font-weight: 600; }
+.grafico { display: flex; align-items: flex-end; gap: 4px; height: 220px; border-bottom: 1px solid #B9CCCB; }
+.barra-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; background: none; border: 0; padding: 0; cursor: pointer; }
+.barra-num { font-size: 11px; color: var(--suave); }
+.barra-valor { display: block; width: 70%; min-width: 6px; border-radius: 4px 4px 0 0; background: var(--primaria); }
+.barra-valor.marcada { background: #D98B4A; }
+.barra-col:hover .barra-valor { filter: brightness(1.15); }
+.grafico-rotulos { display: flex; gap: 4px; margin-top: 6px; }
+.grafico-rotulos > div { flex: 1 1 0; min-width: 0; text-align: center; font-size: 11px; color: var(--suave); }
+.linha-valor { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; padding: 10px 0; border-bottom: 1px solid #EEF2F2; }
+.tabela-numeros th, .tabela-numeros td { text-align: right; white-space: nowrap; }
+.tabela-numeros th:first-child, .tabela-numeros td:first-child { text-align: left; }
+.tabela-numeros tr.linha-total td { font-weight: 700; background: #F7FAFA; }
+.bloco-dia { border: 1px solid #DDE5E4; border-radius: 10px; overflow: hidden; }
+.bloco-dia-titulo { display: flex; justify-content: space-between; gap: 10px; background: #F1F8F7; padding: 10px 14px; font-weight: 700; flex-wrap: wrap; }
+.linha-despesa { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EEF2F2; }
+.linha-despesa.excluida { opacity: .55; }
+.linha-despesa.editando { background: #F1F8F7; }
+.selo-sit { padding: 6px 12px; border-radius: 999px; font: 700 12px Inter, "Segoe UI", sans-serif; letter-spacing: .03em; cursor: pointer; min-height: 34px; border: 0; }
+.selo-sit.pago { background: #E3F1F0; color: #0B5554; }
+.selo-sit.aberto { background: #FDF1E3; color: #7A3A06; }
+.selo-sit:disabled { cursor: default; }

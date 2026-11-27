@@ -77,9 +77,13 @@ Sem imagens (são impressas pelo aparelho).
 - [ ] Teste na clínica com a médica (ajustes de texto e de espaçamento da folha)
 - [ ] Guardar o PDF na pasta do servidor (`\\SERVIDOR\Econcenter`) (`laudos.pdf_caminho`) para o link do paciente (Fase 6)
 
-## Fase 4 — Financeiro (≈1 semana) · sem nota fiscal (emitida manualmente)
+## Fase 4 — Financeiro · sem nota fiscal (emitida manualmente) · *em andamento (tela pronta em 27/11/2026)*
 - [x] Dados: receita e quantidade de atendimentos/exames por período (de/até, padrão mês atual), por exame, por dia e relatório do dia; despesas PAGO/EM ABERTO
-- [ ] Tela Financeiro (protótipo `Financeiro.dc.html`): recebimentos no atendimento, caixa do dia, relatório por período, despesas (editar, excluir/restaurar) — sem custo, lucro ou margem
+- [x] Tela Financeiro (protótipo `Financeiro.dc.html`): período de/até (abre no mês atual) com atalhos e "Comparar com outro período" (mês anterior / ano passado); cartões Receita · Atendimentos · Exames com variação; abas Resumo (gráfico por dia até 45 dias ou por mês, clicável; caixa de hoje por forma; a receber de convênios), Por exame (qtd, receita, % e comparação), Relatório detalhado (por atendimento, um dia ou o período) e Despesas (lançar, editar, PAGO ⇄ EM ABERTO com Desfazer, excluir = desativar com Desfazer, restaurar, filtro e totais pelo vencimento) — sem custo, lucro ou margem
+- [x] PDF A4 do relatório detalhado e "Fechar caixa do dia" (caixa por forma + atendimentos do dia), QuestPDF
+- [x] Permissões: `fin_ver` (receita e relatórios), `fin_caixa` (caixa do dia), `fin_desp` (despesas)
+- [x] Testes: relatório/caixa/convênios só com Finalizou, despesas pelo vencimento e troca de situação, PDF
+- [ ] Conferir a tela no app com dados reais da clínica
 
 ## Fase 5 — Convênios (≈1–2 semanas)
 - [ ] Cadastro + tabela de preços, guias SP/SADT, lotes XML TISS, glosas
