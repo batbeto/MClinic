@@ -39,10 +39,19 @@ Sistema de gestão da Econcenter, uma clínica de ultrassom em Caicó/RN. A equi
 
 ## Usuários e permissões
 - Perfis: Administrador (id 0, fixo, tudo), Médica, Recepção, Auxiliar de laudo, e outros que o administrador criar.
-- As 24 chaves de permissão em uso estão em `Core/Dominio/Permissoes.cs` e na tabela `permissoes` (só as com `ativo = true`; `fin_nf` ficou inativa na V004). Itens de menu e botões sem permissão **somem**; não ficam desabilitados.
+- As 25 chaves de permissão em uso estão em `Core/Dominio/Permissoes.cs` e na tabela `permissoes` (só as com `ativo = true`; `fin_nf` ficou inativa na V004; `cfg_pagto` entrou na V007). Itens de menu e botões sem permissão **somem**; não ficam desabilitados.
 - Só o Administrador gerencia usuários (`cfg_users`). As senhas usam PBKDF2 (`HashSenha`). Após 5 erros a conta fica bloqueada por 15 minutos.
 
 ## Regras das telas (do protótipo aprovado)
+- **Status do atendimento** (V007, aprovado em 27/11/2026; constantes em `StatusAtendimento`):
+  - Confirmação (recepção, à mão): `agendado` Agendado · `confirmado` Confirmado · `sem_resposta` Sem resposta · `cancelado` Cancelado.
+  - Atendimento: `aguardando` Aguardando · `atendendo` Atendendo · `laudo` Laudo · `finalizado` Finalizou. (`faltou` continua aceito.) Os nomes antigos (presente, em_exame, aguardando_laudo, concluido) não existem mais.
+  - Na Agenda o chip de status abre os dois grupos; cada mudança entra no histórico e pode ser desfeita.
+  - Anda sozinho, **só para a frente**, por `econ.atendimento_avancar(id, novo)`: abrir o paciente em Laudos → Atendendo; laudo pronto/com a médica → Laudo; todos os exames assinados → Finalizou (gatilho em `laudos`).
+  - A fila "A laudar hoje" mostra Aguardando, Atendendo, Laudo e Finalizou — é a mesma linha do banco da Agenda.
+- **Formas de pagamento** (`formas_pagamento`, FP-): Configurações › Formas de pagamento, permissão `cfg_pagto`. Remover = `ativo false`; Desativar = `disponivel false` (some da Agenda).
+- **Pagamento e Recebido:** na Agenda, atendimento particular tem "Registrar pagamento" (forma + valor, já com o total) e "Desfazer pagamento" (`atendimento_pagamentos`, PG-; desfazer = `ativo false`). Convênio não tem: é cobrado depois. **Recebido hoje = só atendimentos Finalizou e pagos** (`econ.recebido_por_forma(de, ate)`); pago e ainda não finalizado aparece como aviso (`vw_pago_nao_finalizado`). A receita do Financeiro também conta só Finalizou.
+- **Início e Laudos** atualizam sozinhos pelo aviso `econ_mudancas` (`TempoReal` + `PaginaBase.OuvirTempoReal`).
 - **Agenda:** slots de 20 minutos, mas a duração é só **estimativa** e nunca bloqueia; dá para marcar várias pessoas no mesmo horário ("+ Marcar mais alguém às HH:MM").
   - Botão "+ Urgência" em vermelho; o cartão de urgência usa fundo #FFF1F0, borda #E59A92 e selo URGÊNCIA.
   - Funciona aos fins de semana.

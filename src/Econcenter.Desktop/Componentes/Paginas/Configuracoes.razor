@@ -23,6 +23,7 @@
             case "aparencia": <ConfigAparencia />; break;
             case "horario": <ConfigHorario />; break;
             case "excecoes": <ConfigExcecoes />; break;
+            case "pagto": <ConfigFormasPagamento />; break;
             case "conexao":
                 <section class="cartao pilha" style="gap: 16px">
                     <div class="topo">
@@ -46,6 +47,7 @@
         var u = Sessao.Usuario!;
         if (u.Pode(Permissoes.CfgClinica)) abas.AddRange([("clinica", "Clínica e profissional"), ("aparencia", "Aparência")]);
         if (u.Pode(Permissoes.CfgHorario)) abas.AddRange([("horario", "Horário de trabalho"), ("excecoes", "Exceções e urgências")]);
+        if (u.Pode(Permissoes.CfgPagamentos)) abas.Add(("pagto", "Formas de pagamento"));
         if (u.EhAdministrador) abas.Add(("conexao", "Conexão com o banco · admin"));
         atual = abas.Count > 0 ? abas[0].Id : "";
     }

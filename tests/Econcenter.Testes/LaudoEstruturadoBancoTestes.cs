@@ -41,7 +41,7 @@ public class LaudoEstruturadoBancoTestes
     public async Task Nota_fiscal_e_imagens_fora_do_sistema()
     {
         var catalogo = await PerfisRepositorio.CatalogoAsync(B);
-        Assert.Equal(24, catalogo.Count);
+        Assert.Equal(25, catalogo.Count);   // 24 + cfg_pagto (V007)
         Assert.DoesNotContain(catalogo, p => p.Chave == "fin_nf");
         Assert.Equal("Ver relatório (receita e atendimentos)", catalogo.Single(p => p.Chave == "fin_ver").Descricao);
         Assert.Equal("Assinatura digital", catalogo.Single(p => p.Chave == "cfg_ass").Descricao);
@@ -241,7 +241,7 @@ public class LaudoEstruturadoBancoTestes
 
     // ---------------------------------------------------------------- laudo_versoes imutável
 
-    private static async Task<(long Paciente, long Atendimento, long AtendimentoExame)> CriarAtendimento(
+    internal static async Task<(long Paciente, long Atendimento, long AtendimentoExame)> CriarAtendimento(
         DateTime quando, string status, string exameNome, decimal valor)
     {
         await using var con = await B.AbrirAsync();
@@ -265,7 +265,7 @@ public class LaudoEstruturadoBancoTestes
     [FatoBanco]
     public async Task Versao_do_laudo_e_imutavel_e_aparece_nos_anteriores()
     {
-        var (pac, _, ae) = await CriarAtendimento(DateTime.Now, "concluido", "Abdome total", 180m);
+        var (pac, _, ae) = await CriarAtendimento(DateTime.Now, "finalizado", "Abdome total", 180m);
         var laudo = await Escalar<long>("INSERT INTO econ.laudos (atendimento_exame_id) VALUES (@ae) RETURNING id", ("ae", ae));
         var versao = await Escalar<int>(
             "INSERT INTO econ.laudo_versoes (laudo_id, versao, motivo, texto_final) VALUES (@l, 0, 'pronto', 'TEXTO') RETURNING versao", ("l", laudo));
@@ -287,8 +287,9 @@ public class LaudoEstruturadoBancoTestes
         // Um dia só deste teste, bem longe no futuro (o banco de teste guarda tudo)
         var dia = new DateOnly(2100, 1, 1).AddDays(Random.Shared.Next(0, 300_000));
         var dt = dia.ToDateTime(new TimeOnly(14, 0));
-        await CriarAtendimento(dt, "concluido", "Abdome total", 180m);
-        await CriarAtendimento(dt.AddMinutes(20), "aguardando_laudo", "Tireoide", 200m);
+        await CriarAtendimento(dt, "finalizado", "Abdome total", 180m);
+        await CriarAtendimento(dt.AddMinutes(20), "finalizado", "Tireoide", 200m);
+        await CriarAtendimento(dt.AddMinutes(30), "laudo", "Tireoide", 200m);   // V007: só Finalizou conta
         await CriarAtendimento(dt.AddMinutes(40), "cancelado", "Tireoide", 200m);
         await CriarAtendimento(dt.AddMinutes(60), "faltou", "Tireoide", 200m);
 

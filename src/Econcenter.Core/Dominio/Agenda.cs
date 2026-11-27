@@ -3,38 +3,78 @@ using System.Text;
 
 namespace Econcenter.Core.Dominio;
 
-/// <summary>Situação do atendimento (coluna atendimentos.status).</summary>
+/// <summary>
+/// Status do atendimento (coluna atendimentos.status, V007 — aprovado em 27/11/2026).
+/// Confirmação (recepção, à mão): Agendado · Confirmado · Sem resposta · Cancelado.
+/// Atendimento: Aguardando · Atendendo · Laudo · Finalizou — anda sozinho com o trabalho nos laudos (só para a frente).
+/// </summary>
 public static class StatusAtendimento
 {
     public const string Agendado = "agendado";
     public const string Confirmado = "confirmado";
-    public const string Presente = "presente";
-    public const string EmExame = "em_exame";
-    public const string AguardandoLaudo = "aguardando_laudo";
-    public const string Concluido = "concluido";
-    public const string Faltou = "faltou";
+    public const string SemResposta = "sem_resposta";
     public const string Cancelado = "cancelado";
+    public const string Aguardando = "aguardando";
+    public const string Atendendo = "atendendo";
+    public const string Laudo = "laudo";
+    public const string Finalizado = "finalizado";
+    /// <summary>Status antigo, ainda aceito pelo banco; não aparece no seletor.</summary>
+    public const string Faltou = "faltou";
 
-    /// <summary>Na ordem do dia a dia da recepção (para o seletor de situação).</summary>
+    /// <summary>Grupo "Confirmação" do seletor da Agenda.</summary>
+    public static readonly (string Valor, string Rotulo)[] Confirmacao =
+        [(Agendado, "Agendado"), (Confirmado, "Confirmado"), (SemResposta, "Sem resposta"), (Cancelado, "Cancelado")];
+
+    /// <summary>Grupo "Atendimento" do seletor da Agenda (mesma ordem do fluxo do dia).</summary>
+    public static readonly (string Valor, string Rotulo)[] Atendimento =
+        [(Aguardando, "Aguardando"), (Atendendo, "Atendendo"), (Laudo, "Laudo"), (Finalizado, "Finalizou")];
+
+    /// <summary>Todos os status que a recepção pode escolher à mão (Cancelado tem botão próprio, com Desfazer).</summary>
     public static readonly (string Valor, string Rotulo)[] Todos =
-    [
-        (Agendado, "Agendado"), (Confirmado, "Confirmado"), (Presente, "Aguardando"), (EmExame, "Em exame"),
-        (AguardandoLaudo, "Aguardando laudo"), (Concluido, "Atendido"), (Faltou, "Faltou"),
-    ];
+        [.. Confirmacao.Where(s => s.Valor != Cancelado), .. Atendimento];
 
-    public static string Rotulo(string valor) => valor == Cancelado ? "Cancelado" : Todos.FirstOrDefault(t => t.Valor == valor).Rotulo ?? valor;
+    /// <summary>Status que aparecem na fila "A laudar hoje" da tela de Laudos.</summary>
+    public static readonly string[] NaFilaDeLaudos = [Aguardando, Atendendo, Laudo, Finalizado];
 
-    /// <summary>Classe do selo de situação (mesmas cores do protótipo).</summary>
-    public static string Classe(string valor) => valor switch
+    public static string Rotulo(string valor) => valor switch
     {
-        Concluido or Faltou or Cancelado => "st-cinza",
-        EmExame or AguardandoLaudo => "st-verde",
-        Presente => "st-vermelho",
-        _ => "st-azul",
+        Faltou => "Faltou",
+        _ => Confirmacao.Concat(Atendimento).FirstOrDefault(t => t.Valor == valor).Rotulo ?? valor,
     };
 
-    /// <summary>Exame que já foi feito (conta para o financeiro e para "a laudar").</summary>
-    public static bool Realizado(string valor) => valor is Presente or EmExame or AguardandoLaudo or Concluido;
+    /// <summary>Classe do selo de status (mesmas cores do protótipo).</summary>
+    public static string Classe(string valor) => valor switch
+    {
+        Agendado => "st-agendado",
+        Confirmado => "st-confirmado",
+        SemResposta => "st-sem-resposta",
+        Aguardando => "st-aguardando",
+        Atendendo => "st-atendendo",
+        Laudo => "st-laudo",
+        Finalizado => "st-finalizou",
+        _ => "st-cinza",
+    };
+
+    /// <summary>Posição no fluxo do dia (igual a econ.ordem_status): o avanço automático nunca volta.</summary>
+    public static int Ordem(string valor) => valor switch
+    {
+        Aguardando => 1,
+        Atendendo => 2,
+        Laudo => 3,
+        Finalizado => 4,
+        _ => 0,
+    };
+
+    /// <summary>Só avança: Aguardando → Atendendo → Laudo → Finalizou (cancelado/faltou não andam).</summary>
+    public static bool PodeAvancar(string atual, string novo) =>
+        atual is not (Cancelado or Faltou) && Ordem(novo) > Ordem(atual);
+
+    /// <summary>A pessoa já chegou (está no fluxo do atendimento).</summary>
+    public static bool Realizado(string valor) => Ordem(valor) > 0;
+
+    /// <summary>Convênio não tem "Registrar pagamento": é cobrado depois.</summary>
+    public static bool PodeRegistrarPagamento(string formaPagamento, string status) =>
+        formaPagamento == "particular" && status is not (Cancelado or Faltou);
 }
 
 /// <summary>Um horário da agenda já marcado (para montar as linhas do dia).</summary>

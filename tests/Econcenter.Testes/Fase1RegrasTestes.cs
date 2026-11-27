@@ -211,14 +211,15 @@ public class UsuariosRegrasTestes
         Assert.False(RegrasUsuarios.PermissaoTravada(Permissoes.AgVer, perfilFixo: false));
         var s = RegrasUsuarios.Sanear([Permissoes.AgVer, Permissoes.CfgUsuarios, "inventada"], perfilFixo: false);
         Assert.Equal([Permissoes.AgVer], s);
-        Assert.Equal(24, RegrasUsuarios.Sanear([], perfilFixo: true).Count);
+        Assert.Equal(25, RegrasUsuarios.Sanear([], perfilFixo: true).Count);
     }
 
     [Fact]
-    public void Sao_24_permissoes_em_uso_sem_nota_fiscal()
+    public void Sao_25_permissoes_em_uso_sem_nota_fiscal_e_com_formas_de_pagamento()
     {
-        Assert.Equal(24, Permissoes.Todas.Distinct().Count());
+        Assert.Equal(25, Permissoes.Todas.Distinct().Count());
         Assert.DoesNotContain("fin_nf", Permissoes.Todas);
+        Assert.Contains("cfg_pagto", Permissoes.Todas);
     }
 
     [Fact]

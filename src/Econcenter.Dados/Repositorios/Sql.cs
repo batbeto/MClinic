@@ -60,6 +60,7 @@ public static class Linhas
         "usuarios", "perfis", "exames", "exame_estruturas", "excecoes_agenda", "horarios_trabalho",
         "pacientes", "medicos", "convenios", "estacoes",
         "estruturas", "estrutura_frases", "estrutura_frase_vinculos", "conclusoes_modelo", "exame_modelos", "modelo_linhas", "despesas",
+        "formas_pagamento", "atendimento_pagamentos",
     ];
 
     /// <summary>Retorna a nova versao_linha. Lança <see cref="ConflitoEdicaoException"/> se outro computador mexeu antes.</summary>

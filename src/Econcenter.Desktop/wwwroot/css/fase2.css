@@ -82,3 +82,32 @@
 .cartoes-resumo .cartao .rotulo { font-size: 14px; color: var(--suave); font-weight: 600; }
 .cartoes-resumo .cartao .valor { font-size: 34px; font-weight: 800; margin: 6px 0 2px; }
 .cartoes-resumo .cartao .det { font-size: 13px; color: var(--suave); }
+
+/* V007: status do atendimento (Confirmação / Atendimento), pagamento e fila de Laudos */
+.st-agendado { background: #F1F4F8; color: #3D4F6B; }
+.st-confirmado { background: #EAF0FB; color: #2B4C86; }
+.st-sem-resposta { background: #FDF1E3; color: #8A4208; }
+.st-aguardando { background: #FFF6D6; color: #7A5A00; }
+.st-atendendo { background: #E3F1F0; color: #0B5554; }
+.st-laudo { background: #EFEDFF; color: #4B3B9A; }
+.st-finalizou { background: #E6F4EA; color: #1E6B3A; }
+.st-botao { cursor: pointer; min-height: 34px; border: 1px solid rgba(0,0,0,.08); font-family: inherit; }
+.st-opcao { background: #fff; color: #12302F; border: 1px solid #B9CCCB; cursor: pointer; min-height: 34px; font-family: inherit; }
+.st-marcado { border: 2px solid #0F3B3A; cursor: pointer; min-height: 34px; font-family: inherit; }
+.menu-status { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #B9CCCB; box-shadow: 0 6px 16px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 8px; }
+.menu-status > div { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.grupo-st { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--suave); width: 110px; }
+.pago { font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.pago-ok { background: #E6F4EA; color: #1E6B3A; }
+.pago-pendente { background: #FFF6D6; color: #7A5A00; }
+.btn-receber { padding: 6px 12px; border-radius: 8px; border: 1px solid #0B6B6A; background: #F1F8F7; color: #0B4746; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 36px; }
+.caixa-receber { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #F7FAFA; border: 1px solid #DDE5E4; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.caixa-receber label { margin: 0 0 4px; font-size: 13px; }
+.caixa-receber select, .caixa-receber input { width: auto; min-width: 140px; }
+.fila { display: flex; flex-direction: column; gap: 6px; }
+.fila-item { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid #DDE5E4; background: #fff; cursor: pointer; font-family: inherit; color: #12302F; display: flex; gap: 10px; align-items: center; min-height: 44px; width: 100%; }
+.fila-item.on { border: 2px solid var(--primaria); background: #F1F8F7; }
+.fila-item.finalizou { opacity: .65; }
+.fila-item .pos { width: 24px; flex: none; font-weight: 800; color: var(--suave); }
+.fila-item small { display: block; color: var(--suave); font-size: 12.5px; }
+.pendente-cartao { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: #7A5A00; background: #FFF6D6; border-radius: 8px; padding: 6px 8px; }

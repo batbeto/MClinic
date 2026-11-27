@@ -247,14 +247,33 @@ public static class AgendaRepositorio
             """, ct, ("s", statusAnterior), ("id", id), ("v", versao)) ?? throw new ConflitoEdicaoException("atendimentos", id);
     }
 
-    /// <summary>Muda só a situação (Confirmado, Aguardando, Em exame…).</summary>
-    public static async Task<int> MudarSituacaoAsync(BancoEconcenter banco, long id, int versao, string status, CancellationToken ct = default)
+    /// <summary>
+    /// Seletor de status da Agenda (Confirmação / Atendimento): a recepção pode escolher qualquer um à mão.
+    /// Retorna a nova versão e o status de antes (para o Desfazer). Cancelado usa <see cref="CancelarAsync"/>.
+    /// </summary>
+    public static async Task<(int Versao, string Anterior)> MudarStatusAsync(BancoEconcenter banco, long id, int versao, string status,
+                                                                            CancellationToken ct = default)
     {
-        if (StatusAtendimento.Todos.All(t => t.Valor != status)) throw new RegraNegocioException("Situação inválida.");
+        if (StatusAtendimento.Todos.All(t => t.Valor != status)) throw new RegraNegocioException("Status inválido.");
         await using var con = await banco.AbrirAsync(ct);
-        return await Sql.ScalarAsync<int?>(con, null,
-            "UPDATE econ.atendimentos SET status = @s WHERE id = @id AND versao_linha = @v AND status <> 'cancelado' RETURNING versao_linha", ct,
-            ("s", status), ("id", id), ("v", versao)) ?? throw new ConflitoEdicaoException("atendimentos", id);
+        await using var tx = await con.BeginTransactionAsync(ct);
+        var antes = await Sql.ScalarAsync<string>(con, tx,
+            "SELECT status FROM econ.atendimentos WHERE id = @id AND versao_linha = @v FOR UPDATE", ct, ("id", id), ("v", versao))
+            ?? throw new ConflitoEdicaoException("atendimentos", id);
+        var nova = (await Sql.ScalarAsync<int?>(con, tx,
+            "UPDATE econ.atendimentos SET status = @s WHERE id = @id RETURNING versao_linha", ct, ("s", status), ("id", id)))!.Value;
+        await tx.CommitAsync(ct);
+        return (nova, antes);
+    }
+
+    /// <summary>
+    /// Avanço automático (econ.atendimento_avancar): só para a frente, nunca mexe em cancelado/faltou.
+    /// A tela de Laudos chama com "atendendo" ao abrir o paciente. Retorna true se mudou.
+    /// </summary>
+    public static async Task<bool> AvancarAsync(BancoEconcenter banco, long id, string novo, CancellationToken ct = default)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        return await Sql.ScalarAsync<bool>(con, null, "SELECT econ.atendimento_avancar(@id, @s)", ct, ("id", id), ("s", novo));
     }
 
     /// <summary>"Histórico de alterações" do atendimento, a partir da auditoria (quem fez, quando, o quê).</summary>
@@ -295,7 +314,7 @@ public static class AgendaRepositorio
         if (D(depois, "status") is { } st)
             partes.Add(st == StatusAtendimento.Cancelado ? "cancelou"
                        : D(antes, "status") == StatusAtendimento.Cancelado ? "desfez o cancelamento"
-                       : $"mudou a situação para {StatusAtendimento.Rotulo(st)}");
+                       : $"mudou o status para {StatusAtendimento.Rotulo(st)}" + (D(depois, "status_automatico") == "true" ? " (automático)" : ""));
         if (D(depois, "data_hora") is { } dh) partes.Add($"mudou de {Hora(D(antes, "data_hora"))} para {Hora(dh)}");
         if (D(depois, "urgencia") is { } u) partes.Add(u == "true" ? "marcou como urgência" : "tirou a urgência");
         if (depois.RootElement.EnumerateObject().Any(p => p.Name is "forma_pagamento" or "convenio_id" or "carteirinha" or "senha_autorizacao"))
@@ -316,7 +335,7 @@ public static class AgendaRepositorio
     [
         ("p", pacienteId), ("dh", m.DataHora.Kind == DateTimeKind.Utc ? m.DataHora : DateTime.SpecifyKind(m.DataHora, DateTimeKind.Local).ToUniversalTime()),
         ("u", m.Urgencia),
-        ("s", statusNovo ?? m.Status ?? (m.Urgencia && m.DataHora.Date == DateTime.Today ? StatusAtendimento.Presente : StatusAtendimento.Agendado)),
+        ("s", statusNovo ?? m.Status ?? (m.Urgencia && m.DataHora.Date == DateTime.Today ? StatusAtendimento.Aguardando : StatusAtendimento.Agendado)),
         ("m", m.MedicoId), ("f", m.FormaPagamento), ("c", m.FormaPagamento == "convenio" ? m.ConvenioId : null),
         ("cart", m.FormaPagamento == "convenio" ? Sql.Nulo(m.Carteirinha) : null),
         ("senha", m.FormaPagamento == "convenio" ? Sql.Nulo(m.SenhaAutorizacao) : null),

@@ -90,36 +90,3 @@ public static class MedicosRepositorio
     public static Task<int> AlternarAtivoAsync(BancoEconcenter banco, long id, int versao, bool ativo, CancellationToken ct = default) =>
         Linhas.AlternarAtivoAsync(banco, "medicos", id, versao, ativo, ct);
 }
-
-public sealed record ResumoDoDia(int ExamesHoje, int Feitos, int AFazer, int ALaudar, int ParaAssinar, decimal ReceitaHoje, int AtendimentosHoje);
-
-/// <summary>Início: resumo do dia (agenda, a laudar, caixa).</summary>
-public static class InicioRepositorio
-{
-    public static async Task<ResumoDoDia> ResumoAsync(BancoEconcenter banco, DateOnly hoje, CancellationToken ct = default)
-    {
-        var de = hoje.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
-        await using var con = await banco.AbrirAsync(ct);
-        await using var c = Sql.Cmd(con, """
-            SELECT
-              (SELECT count(*) FROM econ.atendimento_exames ae JOIN econ.atendimentos a ON a.id = ae.atendimento_id
-                WHERE ae.ativo AND a.ativo AND a.status NOT IN ('cancelado','faltou') AND a.data_hora >= @de AND a.data_hora < @ate)::int,
-              (SELECT count(*) FROM econ.atendimento_exames ae JOIN econ.atendimentos a ON a.id = ae.atendimento_id
-                WHERE ae.ativo AND a.ativo AND a.status IN ('presente','em_exame','aguardando_laudo','concluido')
-                  AND a.status IN ('aguardando_laudo','concluido') AND a.data_hora >= @de AND a.data_hora < @ate)::int,
-              (SELECT count(*) FROM econ.atendimento_exames ae JOIN econ.atendimentos a ON a.id = ae.atendimento_id
-                WHERE ae.ativo AND a.ativo AND a.status IN ('presente','em_exame','aguardando_laudo')
-                  AND NOT EXISTS (SELECT 1 FROM econ.laudos l WHERE l.atendimento_exame_id = ae.id AND l.ativo
-                                   AND l.status IN ('pronto','com_medica','assinado','entregue')))::int,
-              (SELECT count(*) FROM econ.laudos l WHERE l.ativo AND l.status = 'com_medica')::int,
-              (SELECT receita FROM econ.receita_resumo(@dia, @dia)),
-              (SELECT count(*) FROM econ.atendimentos a
-                WHERE a.ativo AND a.status NOT IN ('cancelado','faltou') AND a.data_hora >= @de AND a.data_hora < @ate)::int
-            """, ("de", de), ("ate", de.AddDays(1)), ("dia", hoje));
-        await using var r = await c.ExecuteReaderAsync(ct);
-        await r.ReadAsync(ct);
-        var total = r.GetInt32(0);
-        var feitos = r.GetInt32(1);
-        return new(total, feitos, Math.Max(0, total - feitos), r.GetInt32(2), r.GetInt32(3), r.GetDecimal(4), r.GetInt32(5));
-    }
-}

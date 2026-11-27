@@ -43,11 +43,22 @@ Proposta original guardada em `docs/historico/2026-11-26-laudo-estruturado/`.
 - [x] Skill `econcenter-regras` atualizada
 - [ ] Médicos: WhatsApp embaixo do telefone e ações empilhadas — feito junto com a tela de Médicos (Fase 2)
 
-## Fase 2 — Agenda e pacientes (≈1 semana)
-- [ ] Agenda (dia/semana), encaixes, urgência, avulso, lápis/lixeira/Desfazer, fins de semana, log de alterações
-- [ ] Paciente novo automático; Pacientes com busca, filtros, histórico agrupado; Médicos que encaminham
-- [ ] Atualização em tempo real entre computadores (EscutaMudancas)
-- [ ] Início: resumo do dia
+## Fase 2 — Agenda e pacientes (≈1 semana) · *em andamento*
+- [x] V006: médicos (situação, telefone, e-mail), busca de paciente parecido pelo telefone, tempo real nos médicos
+- [x] Agenda (dia/semana), horários de 20 min só como referência, vários no mesmo horário, encaixes fora do expediente, urgência, avulso digitado, lápis/lixeira com confirmação na linha → Cancelado com Desfazer, fins de semana/plantões, histórico de alterações (auditoria)
+- [x] Paciente novo cadastrado na mesma transação do atendimento + "É esta pessoa?" (mesmo telefone ou nome igual sem acento)
+- [x] Pacientes: busca por nome/código/telefone, filtros por exame e data, histórico agrupado, laudo guardado num clique, ficha, desativar/ativar
+- [x] Atualização em tempo real entre computadores (`TempoReal` + `EscutaMudancas`): Agenda, Pacientes, Laudos, Início e Formas de pagamento
+- [x] **Status do atendimento (V007, aprovado em 27/11/2026)** — proposta em `docs/historico/2026-11-27-status-atendimento/`:
+  - Confirmação (à mão): Agendado · Confirmado · Sem resposta · Cancelado; Atendimento: Aguardando · Atendendo · Laudo · Finalizou
+  - Na Agenda o chip abre os dois grupos; cada mudança entra no histórico e pode ser desfeita
+  - Anda sozinho, só para a frente (`econ.atendimento_avancar`): abrir o paciente em Laudos → Atendendo; laudo pronto/com a médica → Laudo; todos assinados → Finalizou
+  - Laudos: fila "A laudar hoje" pelos status Aguardando/Atendendo/Laudo/Finalizou, reordenável (‹ ›); o editor do laudo é da Fase 3
+- [x] Formas de pagamento (Configurações, permissão `cfg_pagto`): adicionar, editar, ativar/desativar, ordem, remover com Desfazer
+- [x] Agenda: "Registrar pagamento" (forma + valor, já com o total) e "Desfazer pagamento" no particular; convênio é cobrado depois
+- [x] Início do banco: exames hoje, sala de espera, laudos para assinar, **Recebido hoje** (`econ.recebido_por_forma`, só Finalizou e pago) com aviso de pago e ainda não finalizado (`vw_pago_nao_finalizado`), próximos pacientes
+- [x] Receita do Financeiro conta só atendimentos Finalizou
+- [ ] Tela de Médicos que encaminham (dados prontos em `MedicosRepositorio`): WhatsApp embaixo do telefone, ações empilhadas
 
 ## Fase 3 — Laudo estruturado (≈1–2 semanas) → **MVP em uso na clínica** · *aguarda aprovação da cliente para começar*
 Sem imagens (são impressas pelo aparelho). Núcleo (`Core/Laudo`) e leitura dos modelos (`LaudoModelosRepositorio`) já prontos.

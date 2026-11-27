@@ -1,8 +1,21 @@
 @page "/"
-@inject Sessao Sessao
+@* Início — referência: docs/prototipo/Main.dc.html. Cartões e próximos pacientes do banco;
+   Recebido hoje = econ.recebido_por_forma(hoje, hoje) (só atendimentos Finalizou e pagos);
+   aviso de vw_pago_nao_finalizado. Atualiza sozinho com o aviso econ_mudancas. *@
+@inherits PaginaBase
 
 <div class="pagina">
-    <h1>Olá, @Sessao.Usuario!.Nome</h1>
+    <div class="topo">
+        <div>
+            <div class="subtitulo" style="margin: 0">@DataExtenso</div>
+            <h1>@Saudacao, @PrimeiroNome</h1>
+        </div>
+        <div class="linha" style="gap: 8px">
+            @if (Usuario.Pode(Permissoes.PacVer)) { <a class="btn2" href="pacientes" style="display: inline-flex; align-items: center; text-decoration: none">Buscar paciente</a> }
+            @if (Usuario.Pode(Permissoes.AgMarcar)) { <a class="btn" href="agenda" style="display: inline-flex; align-items: center; text-decoration: none">+ Marcar horário</a> }
+        </div>
+    </div>
+
     @if (Sessao.OutrasEstacoes.Count > 0)
     {
         <div class="alerta-fixo" role="alert">
@@ -10,8 +23,99 @@
             Se não foi você, troque a sua senha e avise o administrador.
         </div>
     }
-    <div class="cartao">
-        <p>Resumo do dia (agenda, laudos pendentes, caixa) entra na Fase 2.</p>
-        <p style="color: var(--suave)">Conectado ao servidor <strong>@Sessao.Config?.ServidorNome</strong> a partir de <strong>@Sessao.Usuario.Estacao</strong>.</p>
-    </div>
+    <Aviso Valor="Aviso" AoFechar="() => Aviso = null" />
+
+    @if (r is not null)
+    {
+        <div class="cartoes-resumo">
+            <div class="cartao">
+                <div class="rotulo">Exames hoje</div>
+                <div class="valor">@r.ExamesHoje</div>
+                <div class="det">@(r.ExamesFeitos == 1 ? "1 feito" : $"{r.ExamesFeitos} feitos") · @(r.ExamesHoje - r.ExamesFeitos) a fazer</div>
+            </div>
+            <div class="cartao">
+                <div class="rotulo">Na sala de espera</div>
+                <div class="valor">@r.Aguardando.Count</div>
+                <div class="det">@(r.Aguardando.Count > 0 ? string.Join(", ", r.Aguardando) : "ninguém esperando")@(r.Atendendo.Count > 0 ? $" · na sala: {string.Join(", ", r.Atendendo)}" : "")</div>
+            </div>
+            <div class="cartao">
+                <div class="rotulo">Laudos para a médica assinar</div>
+                <div class="valor">@r.ExamesParaAssinar</div>
+                <div class="det">@(r.ParaAssinar.Count > 0 ? string.Join(", ", r.ParaAssinar) : "nada pendente")</div>
+            </div>
+            @if (Usuario.Pode(Permissoes.FinCaixa) || Usuario.Pode(Permissoes.FinVer))
+            {
+                <div class="cartao">
+                    <div class="rotulo">Recebido hoje</div>
+                    <div class="valor">R$ @Dinheiro.Formatar(r.Recebido)</div>
+                    <div class="det">@(r.RecebidoPorForma.Count > 0
+                        ? $"{r.AtendimentosRecebidos} {(r.AtendimentosRecebidos == 1 ? "atendimento finalizado e pago" : "atendimentos finalizados e pagos")} · {string.Join(" · ", r.RecebidoPorForma.Select(x => $"{x.Forma} R$ {Dinheiro.Formatar(x.Total)}"))}"
+                        : "só conta quem finalizou e pagou")</div>
+                    @if (r.PagoNaoFinalizado.Count > 0)
+                    {
+                        <div class="pendente-cartao">Pago e ainda não finalizado: R$ @Dinheiro.Formatar(r.PagoNaoFinalizado.Sum(x => x.Valor)) (@string.Join(", ", r.PagoNaoFinalizado.Select(x => x.Paciente.Split(' ', 2)[0])))</div>
+                    }
+                </div>
+            }
+        </div>
+
+        <section class="cartao lista">
+            <div class="linha" style="justify-content: space-between; padding: 8px 12px">
+                <h2 style="font-size: 18px">Próximos pacientes</h2>
+                @if (Usuario.Pode(Permissoes.AgVer)) { <a href="agenda" style="font-weight: 600; font-size: 14px">Ver agenda completa</a> }
+            </div>
+            <div class="tabela-rolagem">
+                <table>
+                    <thead><tr><th>Hora</th><th>Paciente</th><th>Exame</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var p in r.Proximos)
+                        {
+                            var (acao, href) = Acao(p.Status);
+                            <tr>
+                                <td style="font-weight: 700">@p.DataHora.ToString("HH:mm")</td>
+                                <td>@p.PacienteNome@if (p.Urgencia) { <text> </text><span class="urgb">URGÊNCIA</span> }</td>
+                                <td>@p.Exames</td>
+                                <td><span class="st @StatusAtendimento.Classe(p.Status)">@StatusAtendimento.Rotulo(p.Status)</span></td>
+                                <td><a href="@href" style="font-weight: 600">@acao</a></td>
+                            </tr>
+                        }
+                        @if (r.Proximos.Count == 0) { <tr><td colspan="5" class="help">Ninguém mais para hoje.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <div class="help">Atualiza sozinho quando a recepção ou a médica mudam algo em outro computador.</div>
+    }
 </div>
+
+@code {
+    private ResumoDoDia? r;
+
+    private static readonly System.Globalization.CultureInfo PtBr = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    private string PrimeiroNome => Usuario.Nome.Split(' ', 2)[0];
+    private static string Saudacao => DateTime.Now.Hour switch { < 12 => "Bom dia", < 18 => "Boa tarde", _ => "Boa noite" };
+    private static string DataExtenso
+    {
+        get
+        {
+            var t = DateTime.Today.ToString("dddd, d 'de' MMMM", PtBr);
+            return char.ToUpper(t[0]) + t[1..];
+        }
+    }
+
+    private (string, string) Acao(string status) => status switch
+    {
+        StatusAtendimento.Aguardando or StatusAtendimento.Atendendo or StatusAtendimento.Laudo when Usuario.Pode(Permissoes.LdPreencher) => ("Laudar", "laudos"),
+        StatusAtendimento.SemResposta => ("Ligar", "agenda"),
+        _ => ("Abrir", "agenda"),
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        OuvirTempoReal("atendimentos", "atendimento_exames", "atendimento_pagamentos", "laudos");
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task CarregarAsync() =>
+        r = await InicioRepositorio.ResumoAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
+}

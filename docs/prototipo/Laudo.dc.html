@@ -210,7 +210,8 @@ textarea{overflow-wrap:anywhere}
 </div>
 <a class="btn2" href="Impressao.dc.html" style="display: block">Ver página impressa (A4)</a>
 <sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{sendAll}}" disabled="{{notAllReady}}" style="{{sendStyle}}">{{sendLabel}}</button></sc-if>
-<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><div role="status" class="card" style="background: #E3F1F0; border-color: #9CC5C3; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700">{{sentTitle}}</div><div style="font-size: 14px">{{histText}}</div></div></sc-if>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><div role="status" class="card" style="background: #E3F1F0; border-color: #9CC5C3; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700">{{sentTitle}}</div><div style="font-size: 14px">{{histText}}</div><sc-if value="{{naoFinalizado}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{assinar}}" style="background: #1E6B3A">Assinar e finalizar (médica)</button><div style="font-size: 12px; color: #4F6463">Ao assinar, o atendimento vai para Finalizou sozinho e o pagamento entra no Recebido hoje.</div></sc-if></div></sc-if>
+<sc-if value="{{finalizado}}" hint-placeholder-val="{{ false }}"><div role="status" class="card" style="background: #E6F4EA; border-color: #B7D8C4; color: #1E6B3A; font-weight: 700">Atendimento finalizado: laudos assinados.</div></sc-if>
 </aside>
 </div>
 </main>
@@ -260,13 +261,36 @@ class Component extends DCLogic {
           { data: '14/05/2026', tipo: 'Mamas e regiões axilares', code: 'LD-000402', linhas: ['ULTRASSONOGRAFIA MAMÁRIA', 'Mamas com parênquima fibroglandular habitual.', 'CONCLUSÃO', 'Mamas ecograficamente normais. BI-RADS 1.'] }] },
       { nome: 'José Araújo Dantas', short: 'José Araújo', idade: 67, pac: 'PAC-000127', at: 'AT-000453', conv: 'Particular', sol: 'Dra. Lúcia Fernandes', hist: 4, exams: [['Próstata', 'LD-001206'], ['Aparelho urinário', 'LD-001207']],
         prev: [{ data: '01/12/2025', tipo: 'Aparelho urinário', code: 'LD-000640', linhas: ['ULTRASSONOGRAFIA DO APARELHO URINÁRIO', 'RINS', 'Presença de formação cística homogênea, no terço médio do rim direito, medindo 1,1 cm.', 'CONCLUSÃO', 'Cisto cortical simples no rim direito.'] }] },
-      { nome: 'Rita de Cássia Lopes', short: 'Rita de Cássia', idade: 58, pac: 'PAC-000402', at: 'AT-000450', conv: 'Particular', sol: 'Não informado', hist: 2, exams: [['Abdome total', 'LD-001202']], prev: [] }
+      { nome: 'Rita de Cássia Lopes', short: 'Rita de Cássia', idade: 58, pac: 'PAC-000402', at: 'AT-000450', conv: 'Particular', sol: 'Não informado', hist: 2, exams: [['Abdome total', 'LD-001202']], prev: [] },
+      { nome: 'Pedro Henrique Morais', short: 'Pedro Henrique', idade: 31, pac: 'PAC-000511', at: 'AT-000457', conv: 'Particular', sol: 'Não informado', hist: 0, exams: [['Partes moles do braço', 'LD-001208']], prev: [] }
     ];
+    // Mesmo atendimento da Agenda (no sistema de verdade: banco de dados + aviso econ_mudancas para todos os computadores).
+    this.SEED = [
+        { code: 'AT-000450', day: 3, time: '13:20', pcode: 'PAC-000402', name: 'Rita de Cássia Lopes', exams: ['Abdome total'], pay: 'Particular', status: 'Finalizou', urg: false, pago: { forma: 'Pix', valor: 180, em: '26/11 13:18' }, log: ['26/11 08:10 · Recepção marcou', '26/11 13:18 · Recepção registrou pagamento: Pix R$ 180,00', '26/11 14:02 · Médica assinou o laudo → Finalizou'] },
+        { code: 'AT-000451', day: 3, time: '13:40', pcode: 'PAC-000318', name: 'Maria das Graças Silva', exams: ['Abdome total', 'Tireoide', 'Mamas e regiões axilares'], pay: 'Unimed', status: 'Laudo', urg: false, log: ['20/11 10:02 · Recepção marcou para 14:00', '25/11 16:30 · Recepção mudou para 13:40 (pedido da paciente)'] },
+        { code: 'AT-000457', day: 3, time: '13:40', pcode: 'PAC-000511', name: 'Pedro Henrique Morais', exams: ['Partes moles do braço'], pay: 'Particular', status: 'Aguardando', urg: true, pago: { forma: 'Dinheiro', valor: 150, em: '26/11 13:36' }, log: ['26/11 13:35 · Recepção encaixou como urgência no balcão', '26/11 13:36 · Recepção registrou pagamento: Dinheiro R$ 150,00'] },
+        { code: 'AT-000452', day: 3, time: '14:40', pcode: 'PAC-000214', name: 'Joana Medeiros', exams: ['Obstétrica morfológica 2º trimestre'], pay: 'Particular', status: 'Confirmado', urg: false, log: ['19/11 09:15 · Recepção marcou'] },
+        { code: 'AT-000453', day: 3, time: '15:20', pcode: 'PAC-000127', name: 'José Araújo Dantas', exams: ['Próstata', 'Aparelho urinário'], pay: 'Particular', status: 'Aguardando', urg: false, log: ['21/11 14:40 · Recepção marcou', '26/11 15:05 · Recepção marcou chegada → Aguardando'] },
+        { code: 'AT-000454', day: 3, time: '16:00', pcode: 'PAC-000498', name: 'Ana Lúcia Fernandes', exams: ['Tireoide'], pay: 'Particular', status: 'Sem resposta', urg: false, log: ['24/11 11:00 · Recepção marcou'] },
+        { code: 'AT-000455', day: 5, time: '09:00', pcode: 'PAC-000233', name: 'Antônio Cirilo Neto', exams: ['Aparelho urinário'], pay: 'Particular', status: 'Agendado', urg: true, log: ['26/11 15:50 · Recepção marcou como urgência'] },
+        { code: 'AT-000449', day: 4, time: '13:00', pcode: 'PAC-000361', name: 'Francisca Batista', exams: ['Transvaginal'], pay: 'Unimed', status: 'Confirmado', urg: false, log: ['18/11 08:30 · Recepção marcou'] }
+      ];
     // O que for salvo na tela Exames (modelos, palavras-chave, conclusões) vale aqui também.
     this.lerSalvos();
-    try { window.addEventListener('storage', ev => { if (ev.key && ev.key.indexOf('econ.') === 0) { this.lerSalvos(); this.setState({ sync: Date.now() }); } }); } catch (e) {}
-    this.state = { order: [0, 1, 2], pi: 0, curBy: {}, ready: {}, sent: {}, cmp: false, sameType: true, pick: 0,
+    try { window.addEventListener('storage', ev => { if (ev.key && ev.key.indexOf('econ.') === 0) { if (ev.key !== 'econ.atend') this.lerSalvos(); this.setState({ sync: Date.now() }); } }); } catch (e) {}
+    this.state = { order: [0, 1, 2, 3], pi: 0, signed: {}, curBy: {}, ready: {}, sent: {}, cmp: false, sameType: true, pick: 0,
       laudos: {}, lib: null, libQ: '', concQ: '', addEst: '', msg: '', undo: null };
+  }
+  atend() { try { const v = JSON.parse(window.localStorage.getItem('econ.atend') || 'null'); if (Array.isArray(v) && v.length) return v; } catch (e) {} return this.SEED; }
+  statusDe(at) { const a = this.atend().find(x => x.code === at); return a ? a.status : 'Agendado'; }
+  // Muda o status sozinho conforme a ação da profissional. soAvanca: nunca volta o status para trás.
+  mudar(at, novo, quem, soAvanca) {
+    const ORD = { 'Agendado': 0, 'Confirmado': 0, 'Sem resposta': 0, 'Cancelado': 0, 'Aguardando': 1, 'Atendendo': 2, 'Laudo': 3, 'Finalizou': 4 };
+    const lista = this.atend(), a = lista.find(x => x.code === at); if (!a || a.status === novo) return;
+    if (soAvanca && ORD[novo] <= ORD[a.status]) return;
+    const nova = lista.map(x => x === a ? { ...x, status: novo, log: [...(x.log || []), '26/11 agora · ' + quem + ' → ' + novo + ' (automático)'] } : x);
+    try { window.localStorage.setItem('econ.atend', JSON.stringify(nova)); } catch (e) {}
+    this.setState({ sync: Date.now(), msg: a.name + ' passou para ' + novo + ' (a recepção já vê na Agenda e no Início).' });
   }
   lerSalvos() {
     const ler = k => { try { const v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
@@ -274,7 +298,9 @@ class Component extends DCLogic {
     this.LIBs = ler('econ.frases');
     this.CONCs = ler('econ.conclusoes');
   }
-  modelosDe(exame) { return this.MODs[exame] || this.MOD[exame] || []; }
+  modelosDe(exame) { const l = this.MODs[exame] || this.MOD[exame] || []; if (l.length) return l;
+    // Exame sem modelo cadastrado (ex.: avulso): começa em branco, com o título do exame.
+    return [{ modelo: 'Em branco', padrao: true, titulo: 'ULTRASSONOGRAFIA ' + exame.toUpperCase(), tecnica: '', rodape: '', conclusao: '', estruturas: [] }]; }
   lib() { return this.LIBs || this.LIB; }
   conc() { return this.CONCs || this.CONC; }
   // ---------- montar o laudo a partir do modelo ----------
@@ -317,7 +343,11 @@ class Component extends DCLogic {
     return out;
   }
   renderVals() {
-    const s = this.state, PQ = this.PQ, pi = s.pi, pt = PQ[pi];
+    const PQ = this.PQ, NA_FILA = ['Aguardando', 'Atendendo', 'Laudo', 'Finalizou'];
+    const vis0 = this.state.order.filter(p => NA_FILA.includes(this.statusDe(PQ[p].at)));
+    const vis = vis0.length ? vis0 : this.state.order;
+    if (!vis.includes(this.state.pi)) this.state.pi = vis.find(p => this.statusDe(PQ[p].at) !== 'Finalizou') ?? vis[0];
+    const s = this.state, pi = s.pi, pt = PQ[pi];
     const { key, L, exame, ci } = this.laudoAtual();
     const save = (nl, extra) => this.setState({ laudos: { ...this.state.laudos, [key]: nl }, ...(extra || {}) });
     const upd = fn => { const nl = JSON.parse(JSON.stringify(L)); fn(nl); save(nl); };
@@ -395,17 +425,17 @@ class Component extends DCLogic {
       barStyle: 'height:100%;border-radius:999px;width:' + Math.min(pct, 100) + '%;background:' + (pct > 100 ? '#D98B4A' : pct > 85 ? '#C9A227' : '#0B6B6A'), aviso: pct > 100, dica: 'Para caber em 1 página: desmarque linhas que não precisam sair ou encurte as considerações.' };
     const prev1 = L.usa ? txt.map(x => ({ t: x.t, style: prevStyle[x.k] + (x.t.includes('____') ? ';color:#A1350B' : '') })) : L.livre.split('\n').filter(x => x.trim()).map(x => ({ t: x, style: prevStyle.lin }));
     const PREV = pt.prev, list = PREV.filter(p => !s.sameType || p.tipo === exame), selP = list[Math.min(s.pick, list.length - 1)] || PREV[0] || { data: '—', code: '', linhas: ['Nenhum laudo anterior.'] };
-    const total = pt.exams.length, nDone = doneOf(pi), allReady = nDone === total, pos = s.order.indexOf(pi);
-    const move = d => { const o = s.order.slice(), j = pos + d; if (j < 0 || j >= o.length) return; o[pos] = o[j]; o[j] = pi; this.setState({ order: o }); };
+    const total = pt.exams.length, nDone = doneOf(pi), allReady = nDone === total, pos = vis.indexOf(pi);
+    const move = d => { const j = pos + d; if (j < 0 || j >= vis.length) return; const o = s.order.slice(), a1 = o.indexOf(pi), a2 = o.indexOf(vis[j]); o[a1] = vis[j]; o[a2] = pi; this.setState({ order: o }); };
     const presentes = L.ests.map(e => e.nome);
     const catalogo = Object.keys(LIBX).filter(n => !presentes.includes(n)).sort();
     const addSel = s.addEst && catalogo.includes(s.addEst) ? s.addEst : catalogo[0];
     return {
       pt, exame, exameUp: exame.toUpperCase(), L: { ...L, modeloStr: String(L.mi), livreOn: !L.usa },
-      queue: s.order.map((p, i) => { const d = doneOf(p), t = PQ[p].exams.length, sel = p === pi;
-        return { pos: i + 1, short: PQ[p].short, on: sel, prog: s.sent[p] ? 'enviado ao médico' : d + ' de ' + t + (t === 1 ? ' exame pronto' : ' exames prontos'),
-          pick: () => this.setState({ pi: p, cmp: false, lib: null, msg: '' }),
-          style: 'text-align:left;padding:8px 14px;border-radius:10px;cursor:pointer;font-family:inherit;min-height:44px;font-size:14px;' + (sel ? on : s.sent[p] ? 'background:#E3F1F0;color:#0B4746;border:1px solid #9CC5C3' : off) }; }),
+      queue: vis.map((p, i) => { const d = doneOf(p), t = PQ[p].exams.length, sel = p === pi, st = this.statusDe(PQ[p].at);
+        return { pos: i + 1, short: PQ[p].short, on: sel, prog: st + ' · ' + (st === 'Finalizou' ? 'assinado' : s.sent[p] ? 'enviado ao médico' : d + ' de ' + t + (t === 1 ? ' exame pronto' : ' exames prontos')),
+          pick: () => { this.setState({ pi: p, cmp: false, lib: null, msg: '' }); this.mudar(PQ[p].at, 'Atendendo', 'Médica abriu o atendimento nos Laudos', true); },
+          style: 'text-align:left;padding:8px 14px;border-radius:10px;cursor:pointer;font-family:inherit;min-height:44px;font-size:14px;' + (sel ? on : s.sent[p] ? 'background:#E3F1F0;color:#0B4746;border:1px solid #9CC5C3' : st === 'Finalizou' ? 'background:#E6F4EA;color:#1E6B3A;border:1px solid #B7D8C4' : off) }; }),
       moveLeft: () => move(-1), moveRight: () => move(1),
       tabsTitle: total === 1 ? 'Este atendimento tem 1 exame' : 'Este atendimento tem ' + total + ' exames, cada um com seu laudo · clique em qualquer um, na ordem que quiser',
       doneText: nDone + ' de ' + total + ' laudos prontos',
@@ -444,7 +474,9 @@ class Component extends DCLogic {
       sendStyle: allReady ? '' : 'background:#B9CCCB;cursor:not-allowed',
       sentTitle: total === 1 ? 'O laudo foi para o médico assinar.' : 'Os ' + total + ' laudos foram para o médico assinar.',
       histText: 'Quando ele assinar, ' + (total === 1 ? 'o laudo entra' : 'os ' + total + ' laudos entram') + ' no histórico de ' + pt.short + ', com o texto guardado para comparar nos próximos exames.',
-      sendAll: () => { if (allReady) this.setState({ sent: { ...s.sent, [pi]: true } }); }
+      sendAll: () => { if (!allReady) return; this.setState({ sent: { ...s.sent, [pi]: true } }); this.mudar(pt.at, 'Laudo', 'Laudos enviados para a médica assinar', true); },
+      stAtual: this.statusDe(pt.at), finalizado: this.statusDe(pt.at) === 'Finalizou', naoFinalizado: this.statusDe(pt.at) !== 'Finalizou',
+      assinar: () => { this.setState({ signed: { ...s.signed, [pi]: true } }); this.mudar(pt.at, 'Finalizou', 'Médica assinou os laudos', true); }
     };
   }
 }

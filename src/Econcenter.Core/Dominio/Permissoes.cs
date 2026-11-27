@@ -38,11 +38,13 @@ public static class Permissoes
     public const string CfgSensiveis = "cfg_sens";
     public const string CfgAssinatura = "cfg_ass";
     public const string CfgUsuarios = "cfg_users";
+    /// <summary>Configurações › Formas de pagamento (V007; só Administrador por padrão).</summary>
+    public const string CfgPagamentos = "cfg_pagto";
 
     public const long PerfilAdministradorId = 0;
 
     /// <summary>
-    /// As 24 chaves em uso, na ordem da tabela econ.permissoes. "fin_nf" ficou inativa na V004:
+    /// As 25 chaves em uso, na ordem da tabela econ.permissoes. "fin_nf" ficou inativa na V004:
     /// a nota fiscal é emitida manualmente, fora do sistema.
     /// </summary>
     public static readonly IReadOnlyList<string> Todas =
@@ -53,7 +55,7 @@ public static class Permissoes
         ExCadastro, MedCadastro,
         FinCaixa, FinVer, FinDespesas,
         CvGuias, CvFaturamento, CvCadastro,
-        CfgClinica, CfgHorario, CfgSensiveis, CfgAssinatura, CfgUsuarios,
+        CfgClinica, CfgHorario, CfgSensiveis, CfgAssinatura, CfgUsuarios, CfgPagamentos,
     ];
 
     /// <summary>Grupos com chave sensível ganham o selo "sensível" na tela de perfis.</summary>
@@ -61,7 +63,7 @@ public static class Permissoes
 
     /// <summary>Vê o menu Configurações se puder ao menos uma das abas.</summary>
     public static bool VeConfiguracoes(UsuarioLogado u) =>
-        u.EhAdministrador || u.Pode(CfgClinica) || u.Pode(CfgHorario);
+        u.EhAdministrador || u.Pode(CfgClinica) || u.Pode(CfgHorario) || u.Pode(CfgPagamentos);
 }
 
 /// <summary>Usuário logado nesta estação.</summary>

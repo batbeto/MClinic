@@ -90,7 +90,13 @@
                                             </span>
                                             <span class="sub" style="display: block; margin-top: 4px">@a.Codigo · @a.Pagamento · cerca de @a.DuracaoEstimada min@(a.MedicoNome is null ? "" : $" · enc. {a.MedicoNome}")</span>
                                         </span>
-                                        <span class="st @StatusAtendimento.Classe(a.Status)">@StatusAtendimento.Rotulo(a.Status)</span>
+                                        @if (Usuario.Pode(Permissoes.AgMarcar))
+                                        {
+                                            <button type="button" class="st st-botao @StatusAtendimento.Classe(a.Status)" aria-haspopup="true" aria-expanded="@(menuStatus == a.Id ? "true" : "false")"
+                                                    aria-label="Status de @a.PacienteNome: @StatusAtendimento.Rotulo(a.Status). Clique para mudar" title="Clique para mudar o status"
+                                                    @onclick="() => AlternarMenuStatus(a.Id)">@StatusAtendimento.Rotulo(a.Status) ▾</button>
+                                        }
+                                        else { <span class="st @StatusAtendimento.Classe(a.Status)">@StatusAtendimento.Rotulo(a.Status)</span> }
                                         <span class="linha" style="gap: 4px; flex: none; flex-wrap: nowrap">
                                             @if (Usuario.Pode(Permissoes.AgMarcar))
                                             {
@@ -106,6 +112,61 @@
                                             }
                                         </span>
                                     </div>
+                                    <div class="linha" style="gap: 8px; margin-top: 6px">
+                                        @if (pagamentos.GetValueOrDefault(a.Id) is { Count: > 0 } pags)
+                                        {
+                                            var fin = a.Status == StatusAtendimento.Finalizado;
+                                            <span class="pago @(fin ? "pago-ok" : "pago-pendente")">✓ Pago · @TextoPagamentos(pags) · @(fin ? "entrou no Recebido" : "entra no Recebido quando Finalizar")</span>
+                                            @if (PodeReceber)
+                                            {
+                                                <button type="button" class="lnk pq" @onclick="() => DesfazerPagamento(a, pags[^1])">Desfazer pagamento</button>
+                                            }
+                                        }
+                                        else if (a.FormaPagamento == "convenio")
+                                        {
+                                            <span class="help" style="margin: 0">Convênio: cobrado depois, não entra no Recebido</span>
+                                        }
+                                        else if (PodeReceber && recebendo != a.Id && StatusAtendimento.PodeRegistrarPagamento(a.FormaPagamento, a.Status))
+                                        {
+                                            <button type="button" class="btn-receber" @onclick="() => AbrirRecebimento(a)">Registrar pagamento · R$ @Dinheiro.Formatar(a.Total)</button>
+                                        }
+                                    </div>
+                                    @if (recebendo == a.Id)
+                                    {
+                                        <div class="caixa-receber" role="group" aria-label="Registrar pagamento de @a.PacienteNome">
+                                            <span>
+                                                <label for="rcv-f">Forma de pagamento</label>
+                                                <select id="rcv-f" @bind="rcvForma">
+                                                    @foreach (var f in formas) { <option value="@f.Id">@f.Nome</option> }
+                                                </select>
+                                            </span>
+                                            <span><label for="rcv-v">Valor (R$)</label><input id="rcv-v" inputmode="decimal" @bind="rcvValor" /></span>
+                                            <button type="button" class="btn" disabled="@Ocupado" @onclick="() => RegistrarPagamento(a)">Confirmar pagamento</button>
+                                            <button type="button" class="btn2" @onclick="FecharRecebimento">Cancelar</button>
+                                            <span class="help" style="margin: 0; flex-basis: 100%">O valor entra no Recebido hoje (Início) quando o atendimento estiver em Finalizou. As formas vêm de Configurações › Formas de pagamento.</span>
+                                        </div>
+                                    }
+                                    @if (menuStatus == a.Id)
+                                    {
+                                        <div class="menu-status" role="menu" aria-label="Mudar status">
+                                            <div><span class="grupo-st">CONFIRMAÇÃO</span>
+                                                @foreach (var (v, r) in StatusAtendimento.Confirmacao)
+                                                {
+                                                    <button type="button" role="menuitemradio" aria-checked="@(a.Status == v ? "true" : "false")" class="st @ClasseOpcao(a.Status, v)" @onclick="() => EscolherStatus(a, v)">@r</button>
+                                                }
+                                            </div>
+                                            <div><span class="grupo-st">ATENDIMENTO</span>
+                                                @foreach (var (v, r) in StatusAtendimento.Atendimento)
+                                                {
+                                                    <button type="button" role="menuitemradio" aria-checked="@(a.Status == v ? "true" : "false")" class="st @ClasseOpcao(a.Status, v)" @onclick="() => EscolherStatus(a, v)">@r</button>
+                                                }
+                                            </div>
+                                            <div class="linha" style="justify-content: space-between">
+                                                <span class="help" style="margin: 0">Cancelado tira da agenda (fica guardado e dá para desfazer). Cada mudança entra no histórico do atendimento.</span>
+                                                <button type="button" class="lnk lnk-ok" @onclick="FecharMenuStatus">Fechar</button>
+                                            </div>
+                                        </div>
+                                    }
                                     @if (confirmando == a.Id)
                                     {
                                         <div class="confirma-linha" role="alert">
@@ -334,10 +395,27 @@
     private string? fCarteirinha, fSenha;
     private long? confirmando;
     private List<ItemHistorico> historico = [];
+    private List<FormaPagamento> formas = [];
+    private Dictionary<long, List<PagamentoAtendimento>> pagamentos = [];
+    private long? menuStatus, recebendo;
+    private long rcvForma;
+    private string rcvValor = "";
+
+    private bool PodeReceber => Usuario.Pode(Permissoes.FinCaixa) || Usuario.Pode(Permissoes.AgMarcar);
+
+    private static string TextoPagamentos(List<PagamentoAtendimento> l) =>
+        string.Join(" + ", l.Select(x => $"{x.Forma} R$ {Dinheiro.Formatar(x.Valor)}"));
+
+    private static string ClasseOpcao(string atual, string opcao) =>
+        atual == opcao ? StatusAtendimento.Classe(opcao) + " st-marcado" : "st-opcao";
+
+    private void AlternarMenuStatus(long id) => (menuStatus, recebendo, confirmando) = (menuStatus == id ? null : id, null, null);
+    private void FecharMenuStatus() => menuStatus = null;
+    private void FecharRecebimento() => recebendo = null;
 
     protected override async Task OnInitializedAsync()
     {
-        OuvirTempoReal("atendimentos", "atendimento_exames", "pacientes");
+        OuvirTempoReal("atendimentos", "atendimento_exames", "pacientes", "atendimento_pagamentos", "formas_pagamento");
         await base.OnInitializedAsync();
         if (fExames.Count == 0) NovoEm(dia, ProximoHorario(), false);
     }
@@ -355,6 +433,8 @@
             medicos = await MedicosRepositorio.AtivosAsync(Banco);
             encontrados = await PacientesRepositorio.BuscarAsync(Banco, busca);
         }
+        formas = await FormasPagamentoRepositorio.ListarAsync(Banco, soDisponiveis: true);
+        pagamentos = await PagamentosRepositorio.DosAtendimentosAsync(Banco, semana.Select(a => a.Id));
         MontarDia();
         if (editando is not null)
         {
@@ -581,6 +661,65 @@
             (dia, segunda) = (fDia, Semana(fDia));
             await CarregarAsync();
         }, $"Horário de {a.PacienteNome} alterado para {m.DataHora:HH:mm} de {m.DataHora:dd/MM} (antes: {antes}).");
+    }
+
+    // ---------- status (Confirmação / Atendimento) ----------
+    private Task EscolherStatus(AtendimentoAgenda a, string novo)
+    {
+        menuStatus = null;
+        if (a.Status == novo) return Task.CompletedTask;
+        if (novo == StatusAtendimento.Cancelado) return Cancelar(a);
+        (int Versao, string Anterior) r = default;
+        return Executar(async () =>
+        {
+            r = await AgendaRepositorio.MudarStatusAsync(Banco, a.Id, a.VersaoLinha, novo);
+            await CarregarAsync();
+        }, $"{a.PacienteNome}: status mudou de {StatusAtendimento.Rotulo(a.Status)} para {StatusAtendimento.Rotulo(novo)}.", async () =>
+        {
+            if (r.Anterior == StatusAtendimento.Cancelado) await AgendaRepositorio.CancelarAsync(Banco, a.Id, r.Versao);
+            else await AgendaRepositorio.MudarStatusAsync(Banco, a.Id, r.Versao, r.Anterior ?? StatusAtendimento.Agendado);
+            await CarregarAsync();
+        });
+    }
+
+    // ---------- pagamento (só particular; convênio é cobrado depois) ----------
+    private void AbrirRecebimento(AtendimentoAgenda a)
+    {
+        (recebendo, menuStatus, confirmando) = (a.Id, null, null);
+        rcvForma = formas.FirstOrDefault()?.Id ?? 0;
+        rcvValor = Dinheiro.Formatar(a.Total);
+        if (formas.Count == 0) Aviso = new("Nenhuma forma de pagamento disponível. Veja Configurações › Formas de pagamento.", TipoAviso.Alerta);
+    }
+
+    private Task RegistrarPagamento(AtendimentoAgenda a)
+    {
+        var forma = formas.FirstOrDefault(f => f.Id == rcvForma)?.Nome ?? "";
+        long id = 0;
+        var valor = rcvValor;
+        return Executar(async () =>
+        {
+            id = await PagamentosRepositorio.RegistrarAsync(Banco, a.Id, rcvForma, valor);
+            recebendo = null;
+            await CarregarAsync();
+        }, $"{a.PacienteNome}: pagamento de R$ {valor} em {forma} registrado.", async () =>
+        {
+            await PagamentosRepositorio.DesfazerAsync(Banco, id, 1);
+            await CarregarAsync();
+        });
+    }
+
+    private Task DesfazerPagamento(AtendimentoAgenda a, PagamentoAtendimento p)
+    {
+        int nova = 0;
+        return Executar(async () =>
+        {
+            nova = await PagamentosRepositorio.DesfazerAsync(Banco, p.Id, p.VersaoLinha);
+            await CarregarAsync();
+        }, $"{a.PacienteNome}: pagamento de R$ {Dinheiro.Formatar(p.Valor)} desfeito (fica no histórico).", async () =>
+        {
+            await PagamentosRepositorio.RestaurarAsync(Banco, p.Id, nova);
+            await CarregarAsync();
+        });
     }
 
     private Task Cancelar(AtendimentoAgenda a)

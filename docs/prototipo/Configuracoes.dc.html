@@ -240,6 +240,46 @@ input,select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid
 </section>
 </sc-if>
 
+<sc-if value="{{t_pagto}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 16px; max-width: 760px">
+<div><h2 style="margin: 0; font-size: 20px">Formas de pagamento</h2><div class="help">Aparecem na Agenda quando a recepção registra que o paciente pagou. O "Recebido hoje" do Início soma por forma de pagamento. Convênio não entra aqui: é cobrado depois.</div></div>
+<sc-if value="{{fpMsgOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="display: flex; justify-content: space-between; gap: 10px; align-items: center; background: #E3F1F0; color: #0B4746; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600">{{fpMsg}}<sc-if value="{{fpCanUndo}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn2" onClick="{{fpUndo}}" style="min-height: 36px; padding: 6px 12px">Desfazer</button></sc-if></div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{fps}}" as="f" hint-placeholder-count="4">
+<div style="{{f.rowStyle}}">
+<sc-if value="{{f.view}}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-weight: 600; font-size: 15px">{{f.nome}}</span><span style="font-size: 13px; color: #4F6463">{{f.info}}</span></span>
+<span style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+<button type="button" onClick="{{f.up}}" disabled="{{f.first}}" aria-label="Subir {{f.nome}}" title="Subir" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid #B9CCCB; background: #fff; cursor: pointer; font: 700 15px Inter, sans-serif">↑</button>
+<button type="button" onClick="{{f.down}}" disabled="{{f.last}}" aria-label="Descer {{f.nome}}" title="Descer" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid #B9CCCB; background: #fff; cursor: pointer; font: 700 15px Inter, sans-serif">↓</button>
+<button type="button" class="btn2" onClick="{{f.edit}}" style="min-height: 36px; padding: 6px 12px">Editar</button>
+<button type="button" class="btn2" onClick="{{f.toggle}}" style="min-height: 36px; padding: 6px 12px">{{f.togLabel}}</button>
+<button type="button" class="lnk" onClick="{{f.askDel}}" aria-label="Remover {{f.nome}}">Remover</button>
+</span>
+</sc-if>
+<sc-if value="{{f.editing}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; gap: 8px; align-items: flex-end; flex: 1; flex-wrap: wrap">
+<span style="flex: 1 1 220px"><label for="fp-ed">Nome</label><input id="fp-ed" value="{{f.edNome}}" onChange="{{f.edChange}}" maxlength="40"></span>
+<button type="button" class="btn" onClick="{{f.save}}" style="min-height: 40px; padding: 8px 14px">Salvar</button>
+<button type="button" class="btn2" onClick="{{f.cancel}}" style="min-height: 40px">Cancelar</button>
+</span>
+</sc-if>
+<sc-if value="{{f.confirming}}" hint-placeholder-val="{{ false }}">
+<span role="alert" style="display: flex; gap: 8px; align-items: center; flex: 1; flex-wrap: wrap; color: #7A3A06; font-weight: 600; font-size: 14px">Remover "{{f.nome}}"? Pagamentos já registrados com ela continuam no histórico.
+<button type="button" onClick="{{f.doDel}}" style="padding: 8px 12px; border-radius: 8px; border: 0; background: #A1350B; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; min-height: 36px">Sim, remover</button>
+<button type="button" class="btn2" onClick="{{f.noDel}}" style="min-height: 36px">Não</button></span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; background: #F4F7F7; border-radius: 10px; padding: 14px">
+<span style="flex: 1 1 240px"><label for="fp-novo">Nova forma de pagamento</label><input id="fp-novo" value="{{fpNovo}}" onChange="{{fpNovoChange}}" maxlength="40" placeholder="Ex.: Transferência, Boleto, Cartão parcelado"></span>
+<button type="button" class="btn" onClick="{{fpAdd}}">Adicionar</button>
+</div>
+<sc-if value="{{fpErrOn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A1350B; font-weight: 600; font-size: 14px">{{fpErr}}</div></sc-if>
+<div class="help">"Desativar" esconde a forma na Agenda sem removê-la. Remover também não apaga nada do banco: ela só sai da lista.</div>
+</section>
+</sc-if>
 <sc-if value="{{t_conexao}}" hint-placeholder-val="{{ false }}">
 <section class="card" style="display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
@@ -285,13 +325,52 @@ class Component extends DCLogic {
       week: [d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '16:00', '12:00'), d(false, '08:00', '12:00', ''), d(false, '08:00', '12:00', '')],
       exc: [{ data: '2026-11-28', tipo: 'Urgência / plantão', ini: '08:00', fim: '12:00', obs: 'plantão de sábado' }, { data: '2026-12-25', tipo: 'Fechado', ini: '07:00', fim: '20:00', obs: 'Natal' }],
       nx: { data: '', tipo: 'Urgência / plantão', ini: '08:00', fim: '12:00', obs: '' },
-      sign: 'cloud', video: false, saved: false, ctab: 'clinica', navColor: '#0F3B3A', colorLaudo: true, logo: '', clinSaved: false,
+      fps: this.lerFormas(), fpEd: null, fpEdNome: '', fpDel: null, fpNovo: '', fpErr: '', fpMsg: '', fpUndo: null, sign: 'cloud', video: false, saved: false, ctab: 'clinica', navColor: '#0F3B3A', colorLaudo: true, logo: '', clinSaved: false,
       c: { nome: 'Nome da Clínica', slogan: 'Frase da clínica', razao: '[Razão social]', cnpj: '00.000.000/0001-00', tel: '(00) 0000-0000', zap: '(00) 0 0000-0000', email: 'contato@suaclinica.com.br', site: '', cep: '00000-000', rua: 'Rua', num: '0', comp: '', bairro: 'Bairro', cidade: 'Cidade/UF' },
       p: { nome: 'Dra. [Nome da profissional]', crm: '[número]', uf: 'RN', esp: 'Ultrassonografia', rqe: '', email: '' }
     };
   }
+  lerFormas() {
+    try { const v = JSON.parse(window.localStorage.getItem('econ.formas') || 'null'); if (Array.isArray(v) && v.length) return v; } catch (e) {}
+    return [{ nome: 'Pix', ativo: true, usos: 41 }, { nome: 'Dinheiro', ativo: true, usos: 17 }, { nome: 'Cartão de débito', ativo: true, usos: 22 }, { nome: 'Cartão de crédito', ativo: true, usos: 30 }];
+  }
+  // No sistema de verdade fica na tabela econ.formas_pagamento; aqui o navegador guarda para a Agenda e o Início usarem.
+  gravarFormas(fps, extra) {
+    try { window.localStorage.setItem('econ.formas', JSON.stringify(fps)); } catch (e) {}
+    this.setState({ fps, ...(extra || {}) });
+  }
   renderVals() {
     const s = this.state;
+    const fpsNow = () => this.state.fps;
+    const fpSnap = () => JSON.parse(JSON.stringify(this.state.fps));
+    const norm = t => t.trim().replace(/\s+/g, ' ');
+    const existe = (nome, exceto) => this.state.fps.some((f, j) => j !== exceto && f.nome.toLowerCase() === nome.toLowerCase());
+    const fpVals = {
+      t_pagto: s.ctab === 'pagto',
+      fpMsgOn: !!s.fpMsg, fpMsg: s.fpMsg, fpCanUndo: !!s.fpUndo,
+      fpUndo: () => this.gravarFormas(s.fpUndo, { fpUndo: null, fpMsg: 'Alteração desfeita.' }),
+      fpNovo: s.fpNovo, fpNovoChange: e => this.setState({ fpNovo: e.target.value, fpErr: '' }),
+      fpErrOn: !!s.fpErr, fpErr: s.fpErr,
+      fpAdd: () => { const n = norm(this.state.fpNovo); if (!n) { this.setState({ fpErr: 'Digite o nome da forma de pagamento.' }); return; }
+        if (existe(n, -1)) { this.setState({ fpErr: '"' + n + '" já está na lista.' }); return; }
+        const b = fpSnap(); this.gravarFormas([...fpsNow(), { nome: n, ativo: true, usos: 0 }], { fpNovo: '', fpErr: '', fpUndo: b, fpMsg: '"' + n + '" adicionada. Já aparece na Agenda.' }); },
+      fps: s.fps.map((f, i) => ({ nome: f.nome, first: i === 0, last: i === s.fps.length - 1,
+        info: (f.ativo ? 'Ativa' : 'Desativada · não aparece na Agenda') + ' · usada ' + (f.usos || 0) + (f.usos === 1 ? ' vez' : ' vezes') + ' este mês',
+        rowStyle: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:10px;border:1px solid #DDE5E4;' + (f.ativo ? 'background:#fff' : 'background:#F4F7F7;opacity:0.75'),
+        view: s.fpEd !== i && s.fpDel !== i, editing: s.fpEd === i, confirming: s.fpDel === i,
+        togLabel: f.ativo ? 'Desativar' : 'Ativar',
+        toggle: () => { const b = fpSnap(); this.gravarFormas(fpsNow().map((x, j) => j === i ? { ...x, ativo: !x.ativo } : x), { fpUndo: b, fpMsg: '"' + f.nome + '" ' + (f.ativo ? 'desativada.' : 'ativada.') }); },
+        up: () => { if (i === 0) return; const a = fpsNow().slice(); [a[i - 1], a[i]] = [a[i], a[i - 1]]; this.gravarFormas(a, { fpMsg: '' }); },
+        down: () => { const a = fpsNow().slice(); if (i >= a.length - 1) return; [a[i + 1], a[i]] = [a[i], a[i + 1]]; this.gravarFormas(a, { fpMsg: '' }); },
+        edit: () => this.setState({ fpEd: i, fpEdNome: f.nome, fpDel: null, fpErr: '' }),
+        edNome: s.fpEdNome, edChange: e => this.setState({ fpEdNome: e.target.value }),
+        cancel: () => this.setState({ fpEd: null, fpErr: '' }),
+        save: () => { const n = norm(this.state.fpEdNome); if (!n) { this.setState({ fpErr: 'O nome não pode ficar vazio.' }); return; }
+          if (existe(n, i)) { this.setState({ fpErr: '"' + n + '" já está na lista.' }); return; }
+          const b = fpSnap(); this.gravarFormas(fpsNow().map((x, j) => j === i ? { ...x, nome: n } : x), { fpEd: null, fpErr: '', fpUndo: b, fpMsg: '"' + f.nome + '" agora se chama "' + n + '".' }); },
+        askDel: () => this.setState({ fpDel: i, fpEd: null }), noDel: () => this.setState({ fpDel: null }),
+        doDel: () => { const b = fpSnap(); this.gravarFormas(fpsNow().filter((x, j) => j !== i), { fpDel: null, fpUndo: b, fpMsg: '"' + f.nome + '" removida.' }); } }))
+    };
     const short = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
     const full = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
     const dates = ['23/11', '24/11', '25/11', '26/11', '27/11', '28/11', '29/11'];
@@ -324,9 +403,10 @@ class Component extends DCLogic {
     const hx = {}; Object.keys(s.nx).forEach(k => { hx[k] = e => this.setState({ nx: { ...this.state.nx, [k]: e.target.value } }); });
     const seg = on => 'padding:11px 16px;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px;' + (on ? 'background:#0F3B3A;color:#fff;border:1px solid #0F3B3A' : 'background:#fff;color:#12302F;border:1px solid #B9CCCB');
     const signs = [['cloud', 'Certificado ICP-Brasil em nuvem (recomendado)'], ['a1', 'Certificado A1 / A3'], ['gov', 'gov.br'], ['none', 'Sem assinatura digital']].map(([id, label]) => ({ label, on: s.sign === id, style: seg(s.sign === id), pick: () => this.setState({ sign: id }) }));
-    const CT = [['clinica', 'Clínica e profissional'], ['aparencia', 'Aparência'], ['horario', 'Horário de trabalho'], ['excecoes', 'Exceções e urgências'], ['assinatura', 'Assinatura digital · admin'], ['conexao', 'Conexão com o banco · admin']];
+    const CT = [['clinica', 'Clínica e profissional'], ['aparencia', 'Aparência'], ['horario', 'Horário de trabalho'], ['excecoes', 'Exceções e urgências'], ['pagto', 'Formas de pagamento'], ['assinatura', 'Assinatura digital · admin'], ['conexao', 'Conexão com o banco · admin']];
     return {
       ctabs: CT.map(([id, label]) => ({ label, on: s.ctab === id, pick: () => this.setState({ ctab: id }), style: 'padding:12px 16px;background:none;border:0;border-bottom:3px solid ' + (s.ctab === id ? '#0B6B6A' : 'transparent') + ';font:600 15px Inter,sans-serif;color:' + (s.ctab === id ? '#0F3B3A' : '#4F6463') + ';cursor:pointer;min-height:44px' })),
+      ...fpVals,
       t_conexao: s.ctab === 'conexao',
       kSteps: ['config.ini lido', 'Computador SERVIDOR encontrado', 'Banco respondendo (' + [11, 9, 14][(s.kn || 0) % 3] + ' ms)', 'Acesso ao banco econcenter liberado', 'Estrutura na versão certa (13)'],
       kWhen: 'testado ' + ((s.kn || 0) ? 'agora mesmo' : 'ao abrir o sistema'),
