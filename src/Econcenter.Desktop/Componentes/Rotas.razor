@@ -1,6 +1,7 @@
 @* Sem usuário logado → tela de login. Logado → menu + página. *@
 @inject Sessao Sessao
 @inject MarcaClinica Marca
+@inject TempoReal TempoReal
 @implements IDisposable
 
 @if (Sessao.Usuario is null)
@@ -26,6 +27,11 @@ else
         await Marca.CarregarAsync();
     }
 
-    private void Atualizar() => InvokeAsync(StateHasChanged);
+    private void Atualizar()
+    {
+        // Depois do login: começa a ouvir as mudanças dos outros computadores
+        if (Sessao.Usuario is not null && Sessao.Banco is not null) TempoReal.Iniciar(Sessao.Banco);
+        InvokeAsync(StateHasChanged);
+    }
     public void Dispose() => Sessao.AoMudar -= Atualizar;
 }

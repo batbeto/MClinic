@@ -1,8 +1,173 @@
 @page "/pacientes"
-@* Pacientes — Fase 2. Referência visual: protótipo aprovado (Pacientes.dc.html). *@
+@* Pacientes — referência: docs/prototipo/Pacientes.dc.html (permissão pac_ver).
+   Busca por nome, código, telefone, exame e data; histórico agrupado (mais recente primeiro);
+   clicar num exame mostra o texto do laudo guardado; desativar/ativar (pac_desat). *@
+@inherits PaginaBase
+@using Econcenter.Desktop.Componentes.Pacientes
+@inject NavigationManager Nav
 
-<h1>Pacientes</h1>
-<div class="cartao">
-    <p>Busca por nome/código/exame/data, histórico agrupado por atendimento, imagens, desativar.</p>
-    <p style="color: var(--suave)">Em construção — Fase 2. Ver docs/ROADMAP.md.</p>
+<div class="pagina" style="gap: 18px">
+    <div class="topo">
+        <div>
+            <h1>Pacientes</h1>
+            <div class="subtitulo">@totais.Total pacientes cadastrados · @totais.Voltaram já voltaram para mais de um exame</div>
+        </div>
+        @if (Usuario.Pode(Permissoes.PacCadastrar)) { <a class="btn" href="pacientes/novo" style="display: inline-flex; align-items: center; text-decoration: none">+ Novo paciente</a> }
+    </div>
+
+    @if (!Usuario.Pode(Permissoes.PacVer))
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+        <section class="cartao filtros" style="padding: 16px 20px">
+            <div><label for="busca">Buscar por nome, telefone ou código</label><input id="busca" type="search" value="@texto" @oninput="MudarTexto" placeholder="Nome, telefone ou código (PAC-000214)" /></div>
+            <div>
+                <label for="exame">Exame</label>
+                <select id="exame" value="@exameId" @onchange="MudarExame">
+                    <option value="0">Todos os exames</option>
+                    @foreach (var x in exames) { <option value="@x.Id">@x.Nome</option> }
+                </select>
+            </div>
+            <div><label for="de">Data de</label><input id="de" type="date" @bind="de" @bind:after="Recarregar" /></div>
+            <div><label for="ate">Data até</label><input id="ate" type="date" @bind="ate" @bind:after="Recarregar" /></div>
+            <div>
+                <label for="volta">Mostrar</label>
+                <select id="volta" @bind="mostrar" @bind:after="Recarregar">
+                    <option value="">Todos os pacientes</option>
+                    <option value="voltaram">Só quem voltou (2+ exames)</option>
+                    @if (Usuario.Pode(Permissoes.PacDesativar)) { <option value="desativados">Cadastros desativados</option> }
+                </select>
+            </div>
+            <div><button type="button" class="btn2" @onclick="Limpar">Limpar filtros</button></div>
+        </section>
+
+        <section class="cartao lista">
+            <div class="linha" style="justify-content: space-between; padding: 8px 12px; font-size: 14px" role="status">
+                <span>@(linhas.Count == 1 ? "1 paciente" : $"{linhas.Count} pacientes")@(linhas.Count >= 150 ? " (os primeiros 150; refine a busca)" : "") · clique num exame para ver o laudo</span>
+                @if (TemFiltroDeExame) { <span><span class="ponto-filtro"></span> exame que bate com o filtro</span> }
+            </div>
+            <div class="tabela-rolagem">
+                <table>
+                    <thead><tr><th>Paciente</th><th>Exames</th><th>Histórico de exames, do mais recente ao mais antigo</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var l in linhas)
+                        {
+                            var p = l.Paciente;
+                            <tr class="@(p.Ativo ? "" : "desativado")">
+                                <td style="min-width: 220px">
+                                    <div style="font-weight: 600">@p.Nome</div>
+                                    <div class="codigo">@p.Codigo</div>
+                                    <div class="help" style="margin: 0">@(p.Nascimento is { } n ? $"{Pessoas.Idade(n, DateOnly.FromDateTime(DateTime.Today))} anos" : "idade não informada") · @(p.Telefone ?? "sem telefone")</div>
+                                </td>
+                                <td style="white-space: nowrap"><strong>@p.Exames</strong> @(p.Exames == 1 ? "exame" : "exames")<div class="help" style="margin: 0">@(l.Historico.Count > 0 ? $"desde {l.Historico[^1].DataHora:MM/yyyy}" : "")</div></td>
+                                <td>
+                                    <div class="historico-chips">
+                                        @foreach (var e in l.Historico.Take(12))
+                                        {
+                                            <button type="button" class="@(e.BateComFiltro ? "bate" : "") @(e.Futuro ? "futuro" : "")" title="Ver o laudo deste exame"
+                                                    @onclick="() => (laudoExame, laudoPaciente) = (e.AtendimentoExameId, p.Nome)">
+                                                <strong>@e.DataHora.ToString("dd/MM/yy")</strong> · @e.Exame@(e.Futuro ? " (marcado)" : "")
+                                            </button>
+                                        }
+                                        @if (l.Historico.Count > 12) { <a href="@($"pacientes/{p.Id}")" class="help">+@(l.Historico.Count - 12) na ficha</a> }
+                                    </div>
+                                </td>
+                                <td class="acoes">
+                                    <div class="acoes-pilha">
+                                        <a href="@($"pacientes/{p.Id}")" class="lnk lnk-ok" style="display: inline-flex; align-items: center; text-decoration: none">Abrir ficha</a>
+                                        @if (Usuario.Pode(Permissoes.PacDesativar))
+                                        {
+                                            <BotaoAtivo Ativo="p.Ativo" Nome="@p.Nome" AoAlternar="a => Alternar(p, a)" />
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (linhas.Count == 0) { <div class="help" style="padding: 16px">Nenhum paciente encontrado com esses filtros.</div> }
+        </section>
+        <div class="help">Cada linha é um paciente com todos os exames que já fez. A ficha mostra cada exame com o laudo guardado.</div>
+    }
 </div>
+
+@if (laudoExame is { } ae)
+{
+    <LaudoGuardadoModal AtendimentoExameId="ae" PacienteNome="@laudoPaciente" AoFechar="() => laudoExame = null" />
+}
+
+@code {
+    private List<PacienteLinha> linhas = [];
+    private List<ExameLista> exames = [];
+    private (int Total, int Voltaram) totais;
+    private string texto = "", mostrar = "";
+    private long exameId;
+    private DateOnly? de, ate;
+    private long? laudoExame;
+    private string? laudoPaciente;
+    private CancellationTokenSource? digitando;
+
+    private bool TemFiltroDeExame => exameId != 0 || de is not null || ate is not null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        OuvirTempoReal("pacientes", "atendimentos", "laudos");
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task CarregarAsync()
+    {
+        if (!Usuario.Pode(Permissoes.PacVer)) return;
+        if (exames.Count == 0) exames = (await ExamesRepositorio.ListarAsync(Banco, true)).OrderBy(x => x.Nome).ToList();
+        totais = await PacientesRepositorio.TotaisAsync(Banco);
+        linhas = await PacientesRepositorio.ListarAsync(Banco, new FiltroPacientes
+        {
+            Texto = texto, ExameId = exameId == 0 ? null : exameId, De = de, Ate = ate, Mostrar = mostrar,
+        });
+    }
+
+    private Task Recarregar() => Executar(CarregarAsync);
+
+    /// <summary>Busca enquanto digita, com uma pausa curta para não consultar a cada letra.</summary>
+    private async Task MudarTexto(ChangeEventArgs e)
+    {
+        texto = e.Value?.ToString() ?? "";
+        digitando?.Cancel();
+        var cts = digitando = new CancellationTokenSource();
+        try { await Task.Delay(300, cts.Token); } catch (TaskCanceledException) { return; }
+        await Recarregar();
+    }
+
+    private async Task MudarExame(ChangeEventArgs e)
+    {
+        exameId = long.TryParse(e.Value?.ToString(), out var v) ? v : 0;
+        await Recarregar();
+    }
+
+    private async Task Limpar()
+    {
+        (texto, mostrar, exameId, de, ate) = ("", "", 0, null, null);
+        await Recarregar();
+    }
+
+    private Task Alternar(PacienteResumo p, bool ativo)
+    {
+        int nova = 0;
+        var versao = 0;
+        return Executar(async () =>
+        {
+            versao = (await PacientesRepositorio.ObterAsync(Banco, p.Id))?.Dados.VersaoLinha ?? 0;
+            nova = await PacientesRepositorio.AlternarAtivoAsync(Banco, p.Id, versao, ativo);
+            await CarregarAsync();
+        }, ativo ? $"{p.Nome} ativado de novo." : $"{p.Nome} desativado. O histórico e os laudos continuam guardados.",
+        ativo ? null : async () =>
+        {
+            await PacientesRepositorio.AlternarAtivoAsync(Banco, p.Id, nova, true);
+            await CarregarAsync();
+        });
+    }
+}

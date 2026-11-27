@@ -1,4 +1,4 @@
-using Econcenter.Core.Configuracao;
+﻿using Econcenter.Core.Configuracao;
 using Npgsql;
 
 namespace Econcenter.Dados;
@@ -11,7 +11,7 @@ namespace Econcenter.Dados;
 public sealed class BancoEconcenter : IAsyncDisposable
 {
     /// <summary>Versão de estrutura que esta versão do app espera (última migração).</summary>
-    public const int VersaoEsperada = 5;
+    public const int VersaoEsperada = 6;
 
     private readonly NpgsqlDataSource _fonte;
     private long? _usuarioId;
@@ -24,8 +24,14 @@ public sealed class BancoEconcenter : IAsyncDisposable
     public BancoEconcenter(string stringConexao, string estacao)
     {
         Estacao = estacao;
+        _stringConexao = stringConexao;
         _fonte = NpgsqlDataSource.Create(stringConexao);
     }
+
+    private readonly string _stringConexao;
+
+    /// <summary>Escuta de tempo real (LISTEN econ_mudancas) com a mesma conexão deste computador.</summary>
+    public EscutaMudancas CriarEscuta() => new(_stringConexao, Estacao);
 
     public static string MontarStringConexao(ConfigIni cfg, ICifradorLocal cifrador, string? banco = null)
     {

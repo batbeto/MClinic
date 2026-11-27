@@ -1,0 +1,84 @@
+/* Fase 2: Agenda, Pacientes, Médicos e Início (protótipos Agenda, Pacientes, Paciente, Medicos, Main) */
+.dias-semana { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; align-items: center; }
+.dia-btn { padding: 8px 12px; border-radius: 8px; font: 600 14px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 44px; background: #fff; color: #12302F; border: 1px solid #B9CCCB; text-align: center; }
+.dia-btn small { display: block; font-size: 11px; font-weight: 600; opacity: .8; }
+.dia-btn.folga { color: #6B7B7A; }
+.dia-btn.on { background: #0F3B3A; color: #fff; border-color: #0F3B3A; }
+.btn-urgencia { padding: 10px 14px; border-radius: 8px; font: 700 14px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 44px; background: #B42318; color: #fff; border: 0; }
+.btn-perigo { padding: 8px 12px; border-radius: 8px; border: 0; background: #A1350B; color: #fff; font: 600 14px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 40px; }
+.urgb { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #B42318; color: #fff; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; }
+
+.agenda-cab { padding: 16px 20px; border-bottom: 1px solid #DDE5E4; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.agenda-linha { display: flex; gap: 14px; padding: 10px 20px; border-bottom: 1px solid #EEF2F2; align-items: flex-start; }
+.agenda-linha .hora { width: 52px; flex: none; font-weight: 700; font-size: 14px; padding-top: 10px; }
+.agenda-linha .hora.fora { color: #B42318; }
+.agenda-linha .conteudo-linha { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.marcacao { width: 100%; color: #12302F; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #DDE5E4; }
+.marcacao.urgente { background: var(--urgencia-fundo); border: 2px solid var(--urgencia-borda); }
+.marcacao.editando { box-shadow: 0 0 0 3px rgba(11,107,106,.35); }
+.marcacao .nome-pac { font-weight: 600; font-size: 15px; }
+.marcacao .sub { font-size: 12px; color: var(--suave); }
+.exame-chip { font-size: 12.5px; padding: 3px 8px; border-radius: 6px; background: #EEF4F3; color: #0B4746; }
+.exame-chip.avulso { background: #F3EFFF; color: #4B3B9A; }
+.icone-btn { width: 40px; height: 40px; border-radius: 8px; border: 1px solid #B9CCCB; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: none; }
+.icone-btn.lixo { border-color: #E2B49A; }
+.confirma-linha { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #FFF8F3; border: 1px solid #E2B49A; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.confirma-linha > span { font-size: 14px; font-weight: 600; color: #7A3A06; flex: 1; }
+.btn-marcar { align-self: flex-start; background: none; border: 1px dashed #9CC5C3; border-radius: 8px; padding: 7px 12px; color: var(--primaria); font: 600 13.5px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 40px; }
+.st { flex: none; display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.st-azul { background: #EAF0FB; color: #2B4C86; }
+.st-verde { background: #E3F1F0; color: #0B5554; }
+.st-vermelho { background: #FBE3E3; color: #8E1B1B; }
+.st-cinza { background: #EEF2F2; color: #3F5352; }
+.form-marcar { flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.form-marcar.urgente { border: 2px solid var(--urgencia-borda); background: #FFFBFA; }
+.form-marcar label { margin-top: 0; }
+.segmentos { display: flex; gap: 8px; }
+.segmentos button { flex: 1; padding: 10px 14px; border-radius: 8px; font: 600 14px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 44px; background: #fff; color: #12302F; border: 1px solid #B9CCCB; }
+.segmentos button[aria-checked=true] { background: #0F3B3A; color: #fff; border-color: #0F3B3A; }
+.lista-pacientes { display: flex; flex-direction: column; border: 1px solid #DDE5E4; border-radius: 8px; max-height: 280px; overflow-y: auto; }
+.lista-pacientes button { text-align: left; border: 0; border-bottom: 1px solid #EEF2F2; padding: 9px 12px; cursor: pointer; font-family: inherit; min-height: 44px; background: #fff; }
+.lista-pacientes button[aria-selected=true] { background: #E3F1F0; box-shadow: inset 0 0 0 2px var(--primaria); }
+.lista-pacientes strong { display: block; font-size: 15px; color: #12302F; }
+.lista-pacientes small { display: block; font-size: 13px; color: var(--suave); }
+.total-marcacao { font-size: 14px; background: #F4F7F7; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.grid-2c { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.historico-at { border-top: 1px solid #EEF2F2; padding-top: 10px; }
+.historico-at div { font-size: 13px; color: var(--suave); padding: 3px 0; }
+.semana { display: grid; grid-template-columns: repeat(7, minmax(120px, 1fr)); gap: 8px; overflow-x: auto; }
+.semana .col { background: #fff; border: 1px solid #DDE5E4; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 160px; }
+.semana .col.hoje { border: 2px solid var(--primaria); }
+.semana .col h3 { font-size: 13px; margin: 0 0 4px; }
+.semana .mini { font-size: 12.5px; border-radius: 8px; padding: 6px 8px; background: #F7FAFA; border: 1px solid #EEF2F2; cursor: pointer; text-align: left; font-family: inherit; color: #12302F; }
+.semana .mini.urgente { background: var(--urgencia-fundo); border-color: var(--urgencia-borda); }
+
+/* Pacientes */
+.filtros { padding: 16px 20px; display: grid; grid-template-columns: 2fr 1.4fr 1fr 1fr 1.4fr auto; gap: 12px; align-items: end; }
+.filtros label { margin-top: 0; }
+@media (max-width: 1200px) { .filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.historico-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.historico-chips button { font: 13px Inter, "Segoe UI", sans-serif; padding: 5px 10px; border-radius: 8px; border: 1px solid #DDE5E4; background: #fff; cursor: pointer; color: #12302F; text-align: left; }
+.historico-chips button.bate { background: #E3F1F0; border-color: #0B6B6A; }
+.historico-chips button.futuro { border-style: dashed; color: var(--suave); }
+.ponto-filtro { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #E3F1F0; border: 1px solid #0B6B6A; vertical-align: middle; margin-right: 4px; }
+.laudo-modal { background: #fff; border-radius: 14px; width: 100%; max-width: 760px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.3); }
+.laudo-texto { white-space: pre-wrap; font-size: 14px; line-height: 1.6; max-height: 60vh; overflow-y: auto; background: #FAFCFC; border: 1px solid #EEF2F2; border-radius: 10px; padding: 14px; }
+.ficha-exame { text-align: left; display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; border: 1px solid #DDE5E4; background: #fff; cursor: pointer; font-family: inherit; color: #12302F; width: 100%; }
+.ficha-exame:disabled { opacity: .7; cursor: default; }
+.ficha-exame strong { display: block; font-size: 15px; }
+.ficha-exame small { display: block; color: var(--suave); font-size: 13px; }
+.dl-ficha { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; margin: 0; }
+.dl-ficha dt { color: var(--suave); }
+.dl-ficha dd { margin: 0; font-weight: 600; }
+
+/* Médicos: WhatsApp embaixo do telefone (nunca atrás do painel) e ações empilhadas */
+.btn-zap { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid #25A55A; background: #EAF8EF; color: #137A3E; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 36px; text-decoration: none; }
+.acoes-pilha { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.sit-parceiro { background: #E3F1F0; color: #0B5554; }
+.sit-possivel { background: #FDF1E3; color: #7A3A06; }
+
+/* Início */
+.cartoes-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.cartoes-resumo .cartao .rotulo { font-size: 14px; color: var(--suave); font-weight: 600; }
+.cartoes-resumo .cartao .valor { font-size: 34px; font-weight: 800; margin: 6px 0 2px; }
+.cartoes-resumo .cartao .det { font-size: 13px; color: var(--suave); }

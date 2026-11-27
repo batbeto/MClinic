@@ -20,6 +20,7 @@ public partial class MainWindow : Window
         sc.AddSingleton<ICifradorLocal, CifradorDpapi>();
         sc.AddSingleton<Sessao>();
         sc.AddSingleton<MarcaClinica>();
+        sc.AddSingleton<TempoReal>();
         _sp = sc.BuildServiceProvider();
         Resources.Add("services", _sp);
         InitializeComponent();
@@ -29,6 +30,7 @@ public partial class MainWindow : Window
     protected override async void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
+        try { await _sp.GetRequiredService<TempoReal>().DisposeAsync(); } catch { /* fechando mesmo assim */ }
         try { await _sp.GetRequiredService<Sessao>().EncerrarAsync(); } catch { /* fechando mesmo assim */ }
     }
 }

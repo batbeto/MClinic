@@ -15,11 +15,51 @@ public sealed record AvisoTela(string Texto, TipoAviso Tipo = TipoAviso.Ok, Func
 /// Base das telas: trata do mesmo jeito em todo lugar os erros de regra,
 /// o conflito de edição entre computadores e a queda do servidor.
 /// </summary>
-public abstract class PaginaBase : ComponentBase
+public abstract class PaginaBase : ComponentBase, IDisposable
 {
     public const string MensagemConflito = "Este cadastro foi alterado em outro computador. Os dados foram recarregados; confira e faça a mudança de novo.";
 
     [Inject] protected Sessao Sessao { get; set; } = default!;
+    [Inject] protected TempoReal TempoReal { get; set; } = default!;
+
+    private HashSet<string>? _tabelasOuvidas;
+    private CancellationTokenSource? _espera;
+
+    /// <summary>Mensagem curta quando outro computador muda algo que esta tela mostra.</summary>
+    protected string? AvisoTempoReal { get; set; }
+
+    /// <summary>
+    /// Recarrega a tela sozinha quando outro computador mudar estas tabelas (LISTEN econ_mudancas).
+    /// Vários avisos seguidos (ex.: um atendimento com 3 exames) viram uma recarga só.
+    /// </summary>
+    protected void OuvirTempoReal(params string[] tabelas)
+    {
+        if (_tabelasOuvidas is null) TempoReal.AoMudar += AoMudarNoBanco;
+        _tabelasOuvidas = [.. tabelas];
+    }
+
+    private void AoMudarNoBanco(EscutaMudancas.Mudanca m)
+    {
+        if (_tabelasOuvidas is null || !_tabelasOuvidas.Contains(m.Tabela)) return;
+        _espera?.Cancel();
+        var cts = _espera = new CancellationTokenSource();
+        _ = InvokeAsync(async () =>
+        {
+            try { await Task.Delay(400, cts.Token); }
+            catch (TaskCanceledException) { return; }
+            if (Ocupado) return;
+            await Executar(CarregarAsync);
+            AvisoTempoReal = $"Atualizado com o que outro computador ({m.Estacao ?? "outro computador"}) acabou de salvar.";
+            StateHasChanged();
+        });
+    }
+
+    public virtual void Dispose()
+    {
+        if (_tabelasOuvidas is not null) TempoReal.AoMudar -= AoMudarNoBanco;
+        _espera?.Cancel();
+        GC.SuppressFinalize(this);
+    }
 
     protected AvisoTela? Aviso { get; set; }
     protected bool Ocupado { get; private set; }

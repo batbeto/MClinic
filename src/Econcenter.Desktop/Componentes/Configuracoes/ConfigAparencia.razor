@@ -1,7 +1,6 @@
 @* Configurações → Aparência (cfg_clinica). O menu muda na hora para a pessoa ver; só vale para todos depois de salvar. *@
 @inherits PaginaBase
 @inject MarcaClinica Marca
-@implements IDisposable
 
 <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
 
@@ -70,8 +69,9 @@
     }, "Aparência salva. Os outros computadores veem a cor nova na próxima vez que abrirem o sistema.");
 
     /// <summary>Saiu da aba sem salvar: o menu volta à cor gravada.</summary>
-    public void Dispose()
+    public override void Dispose()
     {
         if (mudou) _ = Marca.CarregarAsync();
+        base.Dispose();
     }
 }
