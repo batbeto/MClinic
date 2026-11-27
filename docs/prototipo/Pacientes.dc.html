@@ -65,7 +65,7 @@ input,select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid
 </section>
 <section class="card" style="padding: 8px 8px 4px">
 <div style="padding: 10px 12px; font-size: 14px; color: #4F6463; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between" role="status">
-<span>{{countText}} · clique num exame para ver as imagens</span>
+<span>{{countText}} · clique num exame para ver o laudo</span>
 <span><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #FDF1E3; border: 1px solid #E3A66B; vertical-align: -1px"></span> exame que bate com o filtro</span>
 </div>
 <div style="overflow-x: auto">
@@ -79,7 +79,7 @@ input,select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid
 <td>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
 <sc-for list="{{r.exams}}" as="e" hint-placeholder-count="3">
-<button type="button" onClick="{{e.open}}" title="Ver imagens deste exame" style="{{e.style}}"><strong>{{e.data}}</strong> · {{e.nome}}</button>
+<button type="button" onClick="{{e.open}}" title="Ver o laudo deste exame" style="{{e.style}}"><strong>{{e.data}}</strong> · {{e.nome}}</button>
 </sc-for>
 </div>
 </td>
@@ -93,19 +93,17 @@ input,select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid
 <div style="padding: 32px 12px; text-align: center; color: #4F6463; font-size: 15px">Nenhum paciente encontrado com esses filtros.</div>
 </sc-if>
 </section>
-<div style="font-size: 13px; color: #4F6463">Cada linha é um paciente com todos os exames que já fez. A ficha mostra cada exame com imagens e laudo. Nomes são exemplos.</div>
+<div style="font-size: 13px; color: #4F6463">Cada linha é um paciente com todos os exames que já fez. A ficha mostra cada exame com o laudo guardado. Nomes são exemplos.</div>
 </main>
 <sc-if value="{{modalOn}}" hint-placeholder-val="{{ false }}">
 <div onClick="{{close}}" style="position: absolute; inset: 0; background: rgba(12, 28, 28, 0.55); display: flex; align-items: flex-start; justify-content: center; padding: 96px 24px; box-sizing: border-box; z-index: 10">
-<div role="dialog" aria-modal="true" aria-label="Imagens do exame" onClick="{{stop}}" style="background: #fff; border-radius: 14px; width: 100%; max-width: 760px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.25)">
+<div role="dialog" aria-modal="true" aria-label="Laudo guardado do exame" onClick="{{stop}}" style="background: #fff; border-radius: 14px; width: 100%; max-width: 760px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.25)">
 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
 <div><div style="font-size: 13px; color: #4F6463">{{mPatient}}</div><h2 style="margin: 2px 0 0; font-size: 20px">{{mExam}}</h2><div style="font-size: 14px; color: #4F6463; margin-top: 2px">{{mDate}} · {{mCount}}</div></div>
 <button type="button" onClick="{{close}}" aria-label="Fechar" style="background: #F4F7F7; border: 0; border-radius: 8px; width: 44px; height: 44px; font-size: 20px; cursor: pointer; color: #12302F">×</button>
 </div>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
-<sc-for list="{{mImages}}" as="im" hint-placeholder-count="6">
-<figure style="margin: 0"><div style="{{im.style}}">{{im.icon}}</div><figcaption style="font-size: 13px; color: #4F6463; margin-top: 4px">{{im.label}}</figcaption></figure>
-</sc-for>
+<div style="background: #FAFCFC; border: 1px solid #DDE5E4; border-radius: 10px; padding: 14px 16px; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 3px">
+<sc-for list="{{mLinhas}}" as="l" hint-placeholder-count="6"><div style="{{l.st}}">{{l.t}}</div></sc-for>
 </div>
 <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; border-top: 1px solid #EEF2F2; padding-top: 14px"><a href="Paciente.dc.html" style="font-weight: 600">Abrir ficha completa</a><a href="Impressao.dc.html" style="font-weight: 600">Imprimir laudo</a><a href="Portal.dc.html" style="font-weight: 600">Reenviar por WhatsApp</a></div>
 </div>
@@ -131,6 +129,7 @@ class Component extends DCLogic {
       ['Pedro Henrique Morais', '03/08/2001', '(84) 9 9420-1188', [['Regiões inguinais', '2026-11-12']]],
       ['Damiana Oliveira', '19/07/1990', '(84) 9 8301-7744', [['Pélvica', '2026-08-28'], ['Glândulas salivares', '2026-04-03']]]
     ];
+    const laudoTxt = ex => { const T = { 'Abdome total': ['FÍGADO', 'Fígado de tamanho, forma e posição normal.', 'VESÍCULA BILIAR', 'Vesícula biliar de tamanho, forma e posição normais.', 'RINS', 'Rins em topografia habitual, com dimensões normais.', 'CONCLUSÃO', 'Exame ultrassonográfico dentro dos limites da normalidade.'], 'Tireoide': ['TIREOIDE', 'Tireoide tópica, de contornos regulares e ecotextura homogênea.', 'CONCLUSÃO', 'Tireoide ecograficamente normal.'], 'Mamas e regiões axilares': ['MAMAS', 'Parênquima mamário fibroglandular de padrão habitual.', 'CONCLUSÃO', 'Mamas ecograficamente normais.'] }; const l = T[ex] || ['ACHADOS', 'Texto do laudo guardado no dia do exame.', 'CONCLUSÃO', 'Exame ultrassonográfico dentro dos limites da normalidade.']; return ['ULTRASSONOGRAFIA ' + String(ex).toUpperCase()].concat(l).map((t, i) => ({ t, st: i === 0 ? 'font-weight:750;font-size:16px' : (t === t.toUpperCase() ? 'font-weight:700;font-size:13px;margin-top:6px;font-family:Inter,sans-serif' : '') })); };
     const IMG = {
       'Abdome total': ['Fígado', 'Vesícula biliar', 'Pâncreas', 'Baço', 'Rim direito', 'Rim esquerdo'],
       'Aparelho urinário': ['Rim direito', 'Rim esquerdo', 'Bexiga'],
@@ -176,8 +175,8 @@ class Component extends DCLogic {
     return {
       modalOn: !!s.open,
       mPatient: s.open ? s.open.p : '', mExam: s.open ? s.open.e : '', mDate: s.open ? s.open.d : '',
-      mImages: (s.open ? (IMG[s.open.e] || ['Imagem 1', 'Imagem 2', 'Imagem 3']) : []).map(tile),
-      mCount: (s.open ? (IMG[s.open.e] || [1, 2, 3]).length : 0) + ' imagens',
+      mLinhas: s.open ? laudoTxt(s.open.e) : [],
+      mCount: 'texto guardado do laudo (as imagens ficam impressas pelo aparelho)',
       close: () => this.setState({ open: null }),
       stop: (e) => e.stopPropagation(),
       exams, rows, total: pts.length, returning: pts.filter(p => p[3].length > 1).length,

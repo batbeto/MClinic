@@ -55,7 +55,7 @@ input,select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid
 <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
 <div style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
 <section class="card" style="display: flex; flex-direction: column; gap: 14px">
-<div><h2 style="margin: 0; font-size: 20px">Dados da clínica</h2><div class="help">Aparecem no cabeçalho do laudo, nas mensagens e na nota fiscal.</div></div>
+<div><h2 style="margin: 0; font-size: 20px">Dados da clínica</h2><div class="help">Aparecem no cabeçalho do laudo e nas mensagens.</div></div>
 <div class="grid2">
 <div><label for="c-nome">Nome da clínica</label><input id="c-nome" value="{{c.nome}}" onChange="{{hc.nome}}"></div>
 <div><label for="c-slogan">Frase abaixo do nome</label><input id="c-slogan" value="{{c.slogan}}" onChange="{{hc.slogan}}"></div>
@@ -240,35 +240,6 @@ input,select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid
 </section>
 </sc-if>
 
-<sc-if value="{{t_nota}}" hint-placeholder-val="{{ false }}">
-<section class="card" style="display: flex; flex-direction: column; gap: 16px">
-<div><h2 style="margin: 0; font-size: 20px">Nota fiscal de serviço (NFS-e)</h2><div class="help">Caicó (código IBGE 2402006) emite pelo padrão nacional da NFS-e. O sistema manda os dados para um emissor e recebe a nota pronta.</div></div>
-<div class="grid2">
-<div><label for="nf-razao">Razão social</label><input id="nf-razao" value="{{c.razao}}" readonly><div class="help">Vem de Clínica e profissional.</div></div>
-<div><label for="nf-cnpj">CNPJ</label><input id="nf-cnpj" value="{{c.cnpj}}" readonly></div>
-<div><label for="nf-im">Inscrição municipal</label><input id="nf-im" placeholder="nº na Prefeitura de Caicó"></div>
-<div><label for="nf-reg">Regime tributário</label><select id="nf-reg"><option>Simples Nacional</option><option>Lucro Presumido</option><option>Lucro Real</option></select></div>
-<div><label for="nf-serv">Serviço (código de tributação nacional)</label><input id="nf-serv" value="40205 · Ultrassonografia (item 4.02 da LC 116)"></div>
-<div><label for="nf-iss">Alíquota do ISS (%)</label><input id="nf-iss" placeholder="conforme a Prefeitura e o regime"></div>
-<div><label for="nf-desc">Texto da nota</label><input id="nf-desc" value="Exame de ultrassonografia: {exame} · atendimento {código}"></div>
-<div><label for="nf-amb">Ambiente</label><select id="nf-amb"><option>Homologação (testes)</option><option>Produção (notas valendo)</option></select></div>
-</div>
-<div class="grid2">
-<div><label for="nf-prov">Emissor (integração)</label><select id="nf-prov"><option>Focus NFe</option><option>NFE.io</option><option>PlugNotas</option><option>Emissor Nacional (API do governo)</option></select></div>
-<div><label for="nf-tok">Token da API do emissor</label><input id="nf-tok" type="password" placeholder="••••••••••••"></div>
-<div><label for="nf-cert">Certificado digital da empresa (A1)</label><input id="nf-cert" type="file" accept=".pfx,.p12"><div class="help">Certificado do CNPJ, diferente do certificado do médico.</div></div>
-<div><label for="nf-certpw">Senha do certificado</label><input id="nf-certpw" type="password" placeholder="••••••••"></div>
-</div>
-<div style="display: flex; flex-direction: column; gap: 4px">
-<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked style="width: 20px; height: 20px"> Emitir sozinho quando o paciente particular pagar</label>
-<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked style="width: 20px; height: 20px"> Enviar a nota por WhatsApp e e-mail junto com o recibo</label>
-<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" style="width: 20px; height: 20px"> Emitir nota para a operadora quando o lote do convênio for pago</label>
-</div>
-<div style="display: flex; gap: 10px; flex-wrap: wrap"><button type="button" class="btn2" onClick="{{testNf}}">Emitir nota de teste</button></div>
-<sc-if value="{{nfOk}}" hint-placeholder-val="{{ false }}"><div role="status" style="font-weight: 600; color: #0B5554">No sistema de verdade, uma nota de teste é emitida no ambiente de homologação.</div></sc-if>
-<div style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 10px 12px; font-size: 14px">Confirme com a contabilidade o código do serviço, a alíquota e o regime antes de passar para Produção.</div>
-</section>
-</sc-if>
 <sc-if value="{{t_conexao}}" hint-placeholder-val="{{ false }}">
 <section class="card" style="display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
@@ -282,7 +253,7 @@ input,select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid
 <div><label for="k-db">Banco</label><input id="k-db" value="econcenter"></div>
 <div><label for="k-user">Usuário do banco</label><input id="k-user" value="econcenter_app"></div>
 <div><label for="k-pw">Senha do banco</label><input id="k-pw" type="password" value="xxxxxxxxxx"><div class="help">Fica criptografada no config.ini.</div></div>
-<div><label for="k-files">Pasta de imagens e laudos</label><input id="k-files" value="\\SERVIDOR\Econcenter"></div>
+<div><label for="k-files">Pasta dos laudos (PDF)</label><input id="k-files" value="\\SERVIDOR\Econcenter"></div>
 <div><label for="k-ssl">Conexão segura (SSL)</label><select id="k-ssl"><option>Sim</option><option>Não</option></select></div>
 </div>
 <div style="border: 1px solid #DDE5E4; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
@@ -296,19 +267,6 @@ input,select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid
 </div>
 <sc-if value="{{kMsgOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="font-weight: 600; color: #0B5554; font-size: 14px">{{kMsg}}</div></sc-if>
 <div class="help">Se o banco estiver fora do ar e não der para entrar no sistema, o administrador também consegue mudar isto na tela de login, em "Mais informações", com a senha técnica.</div>
-</section>
-</sc-if>
-<sc-if value="{{t_imagens}}" hint-placeholder-val="{{ false }}">
-<section class="card" style="display: flex; flex-direction: column; gap: 6px">
-<h2 style="margin: 0 0 6px; font-size: 20px">Imagens e vídeos</h2>
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid #EEF2F2">
-<div><div style="font-weight: 600">Usar vídeos nos exames</div><div class="help" style="margin: 0">Desligado: a clínica trabalha só com imagens. Ligue se um dia quiser gravar vídeos.</div></div>
-<button type="button" role="switch" aria-checked="{{video}}" aria-label="Usar vídeos nos exames" onClick="{{toggleVideo}}" style="{{videoTrack}}"><span style="display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff"></span></button>
-</div>
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0">
-<div><div style="font-weight: 600">Imagens no laudo impresso</div><div class="help" style="margin: 0">Até 8 por exame, na página 2. A folha se reorganiza sozinha.</div></div>
-<select aria-label="Máximo de imagens" style="width: 90px"><option>8</option><option>6</option><option>4</option></select>
-</div>
 </section>
 </sc-if>
 <div style="display: flex; justify-content: flex-end; gap: 12px; align-items: center">
@@ -327,7 +285,7 @@ class Component extends DCLogic {
       week: [d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '16:00', '12:00'), d(false, '08:00', '12:00', ''), d(false, '08:00', '12:00', '')],
       exc: [{ data: '2026-11-28', tipo: 'Urgência / plantão', ini: '08:00', fim: '12:00', obs: 'plantão de sábado' }, { data: '2026-12-25', tipo: 'Fechado', ini: '07:00', fim: '20:00', obs: 'Natal' }],
       nx: { data: '', tipo: 'Urgência / plantão', ini: '08:00', fim: '12:00', obs: '' },
-      sign: 'cloud', video: false, saved: false, ctab: 'clinica', nfOk: false, navColor: '#0F3B3A', colorLaudo: true, logo: '', clinSaved: false,
+      sign: 'cloud', video: false, saved: false, ctab: 'clinica', navColor: '#0F3B3A', colorLaudo: true, logo: '', clinSaved: false,
       c: { nome: 'Nome da Clínica', slogan: 'Frase da clínica', razao: '[Razão social]', cnpj: '00.000.000/0001-00', tel: '(00) 0000-0000', zap: '(00) 0 0000-0000', email: 'contato@suaclinica.com.br', site: '', cep: '00000-000', rua: 'Rua', num: '0', comp: '', bairro: 'Bairro', cidade: 'Cidade/UF' },
       p: { nome: 'Dra. [Nome da profissional]', crm: '[número]', uf: 'RN', esp: 'Ultrassonografia', rqe: '', email: '' }
     };
@@ -366,7 +324,7 @@ class Component extends DCLogic {
     const hx = {}; Object.keys(s.nx).forEach(k => { hx[k] = e => this.setState({ nx: { ...this.state.nx, [k]: e.target.value } }); });
     const seg = on => 'padding:11px 16px;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px;' + (on ? 'background:#0F3B3A;color:#fff;border:1px solid #0F3B3A' : 'background:#fff;color:#12302F;border:1px solid #B9CCCB');
     const signs = [['cloud', 'Certificado ICP-Brasil em nuvem (recomendado)'], ['a1', 'Certificado A1 / A3'], ['gov', 'gov.br'], ['none', 'Sem assinatura digital']].map(([id, label]) => ({ label, on: s.sign === id, style: seg(s.sign === id), pick: () => this.setState({ sign: id }) }));
-    const CT = [['clinica', 'Clínica e profissional'], ['aparencia', 'Aparência'], ['horario', 'Horário de trabalho'], ['excecoes', 'Exceções e urgências'], ['assinatura', 'Assinatura digital · admin'], ['nota', 'Nota fiscal · admin'], ['conexao', 'Conexão com o banco · admin'], ['imagens', 'Imagens']];
+    const CT = [['clinica', 'Clínica e profissional'], ['aparencia', 'Aparência'], ['horario', 'Horário de trabalho'], ['excecoes', 'Exceções e urgências'], ['assinatura', 'Assinatura digital · admin'], ['conexao', 'Conexão com o banco · admin']];
     return {
       ctabs: CT.map(([id, label]) => ({ label, on: s.ctab === id, pick: () => this.setState({ ctab: id }), style: 'padding:12px 16px;background:none;border:0;border-bottom:3px solid ' + (s.ctab === id ? '#0B6B6A' : 'transparent') + ';font:600 15px Inter,sans-serif;color:' + (s.ctab === id ? '#0F3B3A' : '#4F6463') + ';cursor:pointer;min-height:44px' })),
       t_conexao: s.ctab === 'conexao',
@@ -393,8 +351,7 @@ class Component extends DCLogic {
       swatches: [['#0F3B3A', 'Verde-petróleo (padrão)'], ['#1E3A5F', 'Azul-marinho'], ['#5B1F2E', 'Vinho'], ['#2B2F33', 'Grafite'], ['#3D2A5C', 'Roxo'], ['#1F4D2E', 'Verde-floresta']].map(([v, label]) => ({ label, on: s.navColor === v, pick: () => this.setState({ navColor: v }),
         style: 'display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;cursor:pointer;font:600 14px Inter,sans-serif;color:#12302F;min-height:44px;background:#fff;border:' + (s.navColor === v ? '2px solid #12302F' : '1px solid #B9CCCB'),
         dot: 'display:block;width:22px;height:22px;border-radius:6px;background:' + v })),
-      t_horario: s.ctab === 'horario', t_excecoes: s.ctab === 'excecoes', t_assinatura: s.ctab === 'assinatura', t_nota: s.ctab === 'nota', t_imagens: s.ctab === 'imagens',
-      nfOk: s.nfOk, testNf: () => this.setState({ nfOk: true }),
+      t_horario: s.ctab === 'horario', t_excecoes: s.ctab === 'excecoes', t_assinatura: s.ctab === 'assinatura',
       cols, hours, days, times, exc, nx: s.nx, hx, signs,
       isCloud: s.sign === 'cloud', isA1: s.sign === 'a1', isGov: s.sign === 'gov', isNone: s.sign === 'none',
       video: s.video, toggleVideo: () => this.setState({ video: !s.video }),

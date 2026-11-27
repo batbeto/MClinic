@@ -157,9 +157,9 @@ class Component extends DCLogic {
       ['Pacientes', [['pac_ver', 'Ver pacientes e histórico'], ['pac_cad', 'Cadastrar e editar pacientes'], ['pac_desat', 'Desativar e ativar pacientes']]],
       ['Laudos', [['ld_preencher', 'Preencher laudos'], ['ld_assinar', 'Assinar laudos'], ['ld_enviar', 'Imprimir e enviar resultados'], ['ld_retificar', 'Reabrir laudo assinado (retificar)']]],
       ['Cadastros', [['ex_cad', 'Cadastro de exames e textos normais'], ['med_cad', 'Médicos que encaminham']]],
-      ['Financeiro', [['fin_caixa', 'Receber pagamento e caixa do dia'], ['fin_ver', 'Ver financeiro completo e lucro'], ['fin_desp', 'Lançar despesas'], ['fin_nf', 'Emitir notas fiscais']]],
+      ['Financeiro', [['fin_caixa', 'Receber pagamento e caixa do dia'], ['fin_ver', 'Ver relatório (receita e atendimentos)'], ['fin_desp', 'Lançar despesas']]],
       ['Convênios', [['cv_guias', 'Guias e autorizações'], ['cv_fat', 'Faturamento, lotes e glosas'], ['cv_cad', 'Cadastro de convênios e tabelas'], ]],
-      ['Configurações', [['cfg_clinica', 'Clínica, profissional e aparência'], ['cfg_horario', 'Horário de trabalho e exceções'], ['cfg_sens', 'Integrações: WhatsApp, Google Drive e banco', true], ['cfg_ass', 'Assinatura digital e nota fiscal', true], ['cfg_users', 'Usuários e perfis', true]]]
+      ['Configurações', [['cfg_clinica', 'Clínica, profissional e aparência'], ['cfg_horario', 'Horário de trabalho e exceções'], ['cfg_sens', 'Integrações: WhatsApp, Google Drive e banco', true], ['cfg_ass', 'Assinatura digital', true], ['cfg_users', 'Usuários e perfis', true]]]
     ];
     const all = this.PERMS.flatMap(g => g[1].map(i => i[0]));
     const pick = ks => Object.fromEntries(all.map(k => [k, ks.includes(k)]));
@@ -167,7 +167,7 @@ class Component extends DCLogic {
       profs: [
         { nome: 'Administrador', desc: 'Tudo, inclusive usuários e integrações', fixed: true, p: pick(all) },
         { nome: 'Médica', desc: 'Laudos, assinatura e consulta', p: pick(['ag_ver', 'pac_ver', 'pac_cad', 'ld_preencher', 'ld_assinar', 'ld_enviar', 'ld_retificar', 'ex_cad', 'fin_ver']) },
-        { nome: 'Recepção', desc: 'Agenda, pacientes, caixa e guias', p: pick(['ag_ver', 'ag_marcar', 'ag_remover', 'ag_urg', 'pac_ver', 'pac_cad', 'ld_enviar', 'med_cad', 'fin_caixa', 'fin_nf', 'cv_guias']) },
+        { nome: 'Recepção', desc: 'Agenda, pacientes, caixa e guias', p: pick(['ag_ver', 'ag_marcar', 'ag_remover', 'ag_urg', 'pac_ver', 'pac_cad', 'ld_enviar', 'med_cad', 'fin_caixa', 'cv_guias']) },
         { nome: 'Auxiliar de laudo', desc: 'Preenche laudos para a médica assinar', p: pick(['ag_ver', 'pac_ver', 'ld_preencher', 'ld_enviar']) }
       ],
       users: [
@@ -209,7 +209,7 @@ class Component extends DCLogic {
       profs: s.profs.map((p, i) => ({ nome: p.nome, desc: p.desc + ' · ' + s.users.filter(u => u.perfil === p.nome && u.ativo !== false).length + ' usuário(s)', pick: () => this.setState({ sel: i, msg: '' }),
         style: 'text-align:left;font-family:inherit;color:#12302F;cursor:pointer;padding:10px 12px;border-radius:10px;min-height:44px;' + (i === s.sel ? 'background:#F1F8F7;border:2px solid #0B6B6A' : 'background:#fff;border:1px solid #DDE5E4') })),
       prof, editable,
-      profHelp: editable ? 'Marque o que este perfil pode fazer. Vale para todas as pessoas com este perfil, em qualquer computador.' : 'O Administrador sempre pode tudo. As áreas sensíveis (integrações, assinatura, nota fiscal e usuários) ficam só com ele por padrão.',
+      profHelp: editable ? 'Marque o que este perfil pode fazer. Vale para todas as pessoas com este perfil, em qualquer computador.' : 'O Administrador sempre pode tudo. As áreas sensíveis (integrações, assinatura e usuários) ficam só com ele por padrão.',
       groups: PERMS.map(([nome, items]) => {
         const sens = items.some(i => i[2]);
         return { nome, tag: sens ? 'sensível' : '', badge: sens ? 'font-size:12px;color:#7A3A06;background:#FDF1E3;padding:2px 8px;border-radius:999px' : 'display:none',

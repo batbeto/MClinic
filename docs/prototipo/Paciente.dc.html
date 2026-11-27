@@ -56,7 +56,7 @@ dt{font-size:13px;color:#4F6463}dd{margin:2px 0 12px;font-size:15px;font-weight:
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
 <section style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
-<h2 style="margin: 0; font-size: 18px">Todos os exames <span style="font-size: 14px; color: #4F6463; font-weight: 500">· clique para ver as imagens</span></h2>
+<h2 style="margin: 0; font-size: 18px">Todos os exames <span style="font-size: 14px; color: #4F6463; font-weight: 500">· clique para ver o laudo</span></h2>
 <sc-for list="{{hist}}" as="e" hint-placeholder-count="4">
 <button type="button" onClick="{{e.open}}" disabled="{{e.future}}" style="{{e.cardStyle}}">
 <span style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%">
@@ -89,19 +89,17 @@ dt{font-size:13px;color:#4F6463}dd{margin:2px 0 12px;font-size:15px;font-weight:
 </div>
 </aside>
 </div>
-<div style="font-size: 13px; color: #4F6463">Imagens, laudos e pagamentos ficam salvos no computador da clínica, com cópia na nuvem. Nomes e valores são exemplos.</div>
+<div style="font-size: 13px; color: #4F6463">Laudos e pagamentos ficam salvos no computador da clínica, com cópia na nuvem. Nomes e valores são exemplos.</div>
 </main>
 <sc-if value="{{modalOn}}" hint-placeholder-val="{{ false }}">
 <div onClick="{{close}}" style="position: absolute; inset: 0; background: rgba(12, 28, 28, 0.55); display: flex; align-items: flex-start; justify-content: center; padding: 96px 24px; box-sizing: border-box; z-index: 10">
-<div role="dialog" aria-modal="true" aria-label="Imagens do exame" onClick="{{stop}}" style="background: #fff; border-radius: 14px; width: 100%; max-width: 760px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.25)">
+<div role="dialog" aria-modal="true" aria-label="Laudo guardado do exame" onClick="{{stop}}" style="background: #fff; border-radius: 14px; width: 100%; max-width: 760px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.25)">
 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
 <div><div style="font-size: 13px; color: #4F6463">{{mPatient}}</div><h2 style="margin: 2px 0 0; font-size: 20px">{{mExam}}</h2><div style="font-size: 14px; color: #4F6463; margin-top: 2px">{{mDate}} · {{mCount}}</div></div>
 <button type="button" onClick="{{close}}" aria-label="Fechar" style="background: #F4F7F7; border: 0; border-radius: 8px; width: 44px; height: 44px; font-size: 20px; cursor: pointer; color: #12302F">×</button>
 </div>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
-<sc-for list="{{mImages}}" as="im" hint-placeholder-count="6">
-<figure style="margin: 0"><div style="{{im.style}}">{{im.icon}}</div><figcaption style="font-size: 13px; color: #4F6463; margin-top: 4px">{{im.label}}</figcaption></figure>
-</sc-for>
+<div style="background: #FAFCFC; border: 1px solid #DDE5E4; border-radius: 10px; padding: 14px 16px; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 3px">
+<sc-for list="{{mLinhas}}" as="l" hint-placeholder-count="6"><div style="{{l.st}}">{{l.t}}</div></sc-for>
 </div>
 <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; border-top: 1px solid #EEF2F2; padding-top: 14px"><a href="Paciente.dc.html" style="font-weight: 600">Abrir ficha completa</a><a href="Impressao.dc.html" style="font-weight: 600">Imprimir laudo</a><a href="Portal.dc.html" style="font-weight: 600">Reenviar por WhatsApp</a></div>
 </div>
@@ -113,6 +111,7 @@ dt{font-size:13px;color:#4F6463}dd{margin:2px 0 12px;font-size:15px;font-weight:
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { open: null, off: false }; }
   renderVals() {
+    const laudoTxt = ex => { const T = { 'Abdome total': ['FÍGADO', 'Fígado de tamanho, forma e posição normal.', 'VESÍCULA BILIAR', 'Vesícula biliar de tamanho, forma e posição normais.', 'RINS', 'Rins em topografia habitual, com dimensões normais.', 'CONCLUSÃO', 'Exame ultrassonográfico dentro dos limites da normalidade.'], 'Tireoide': ['TIREOIDE', 'Tireoide tópica, de contornos regulares e ecotextura homogênea.', 'CONCLUSÃO', 'Tireoide ecograficamente normal.'], 'Mamas e regiões axilares': ['MAMAS', 'Parênquima mamário fibroglandular de padrão habitual.', 'CONCLUSÃO', 'Mamas ecograficamente normais.'] }; const l = T[ex] || ['ACHADOS', 'Texto do laudo guardado no dia do exame.', 'CONCLUSÃO', 'Exame ultrassonográfico dentro dos limites da normalidade.']; return ['ULTRASSONOGRAFIA ' + String(ex).toUpperCase()].concat(l).map((t, i) => ({ t, st: i === 0 ? 'font-weight:750;font-size:16px' : (t === t.toUpperCase() ? 'font-weight:700;font-size:13px;margin-top:6px;font-family:Inter,sans-serif' : '') })); };
     const IMG = {
       'Abdome total': ['Fígado', 'Vesícula biliar', 'Pâncreas', 'Baço', 'Rim direito', 'Rim esquerdo'],
       'Aparelho urinário': ['Rim direito', 'Rim esquerdo', 'Bexiga'],
@@ -152,8 +151,8 @@ class Component extends DCLogic {
       togPacLabel: this.state.off ? 'Ativar cadastro' : 'Desativar cadastro', togglePac: () => this.setState({ off: !this.state.off }),
       togPacStyle: 'padding:9px 14px;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;background:#fff;min-height:44px;border:1px solid ' + (this.state.off ? '#9CC5C3;color:#0B6B6A' : '#E2B49A;color:#A1350B'),
       hist, modalOn: o !== null,
-      mPatient: 'Joana Medeiros', mExam: cur[0], mDate: cur[1], mCount: imgs.length + ' imagens',
-      mImages: imgs.map(tile),
+      mPatient: 'Joana Medeiros', mExam: cur[0], mDate: cur[1], mCount: 'texto guardado do laudo (as imagens ficam impressas pelo aparelho)',
+      mLinhas: laudoTxt(cur[0]),
       close: () => this.setState({ open: null }),
       stop: (e) => e.stopPropagation()
     };

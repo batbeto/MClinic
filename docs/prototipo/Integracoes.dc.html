@@ -177,7 +177,7 @@ input[readonly]{background:#F4F7F7;color:#3F5352;font-family:ui-monospace,monosp
 <div><label for="db-host">Servidor do banco</label><input id="db-host" value="SERVIDOR" readonly><div class="help">Definido no config.ini de cada computador. Para mudar ou testar: <a href="Configuracoes.dc.html">Configurações › Conexão com o banco</a>.</div></div>
 <div><label for="db-name">Banco</label><input id="db-name" value="econcenter" readonly></div>
 <div><label for="db-st">Situação da conexão</label><input id="db-st" value="Conectado · estrutura versão 13" readonly></div>
-<div><label for="db-files">Pasta dos arquivos (imagens, vídeos, PDFs)</label><input id="db-files" value="\\SERVIDOR\Econcenter\Arquivos"><div class="help">Pasta compartilhada no servidor, vista por todos os computadores. Sincronizada com o Google Drive pelo app Google Drive para computador.</div></div>
+<div><label for="db-files">Pasta dos arquivos (laudos em PDF)</label><input id="db-files" value="\\SERVIDOR\Econcenter\Arquivos"><div class="help">Pasta compartilhada no servidor, vista por todos os computadores. Sincronizada com o Google Drive pelo app Google Drive para computador.</div></div>
 </div>
 <div class="grid2">
 <div><label for="bk-freq">Cópia do banco para o Google Drive</label><select id="bk-freq"><option>A cada 4 horas e no fim do dia</option><option>A cada 1 hora</option><option>Uma vez por dia, às 20h</option></select></div>
@@ -229,12 +229,11 @@ class Component extends DCLogic {
       wa: make([
         ['conf', 'Confirmação ao marcar', 'Dia, hora, endereço e o preparo do exame.'],
         ['lemb', 'Lembrete na véspera', 'Com as opções 1 para confirmar e 2 para remarcar.'],
-        ['res', 'Resultado pronto', 'Link com as imagens e o laudo, após a assinatura do médico.'],
+        ['res', 'Resultado pronto', 'Link com o laudo, após a assinatura do médico.'],
         ['falta', 'Paciente faltou', 'Oferece um novo horário.']
       ]),
       gd: make([
         ['laudo', 'Copiar laudos assinados (PDF)', 'Assim que o médico assina.'],
-        ['img', 'Copiar imagens', 'Do exame inteiro (vídeos também, se ativados em Configurações).'],
         ['fin', 'Copiar relatório financeiro do mês', 'Planilha no dia 1º de cada mês.']
       ]),
       waMsgOn: !!s.waMsg, waMsg: s.waMsg, gdMsgOn: !!s.gdMsg, gdMsg: s.gdMsg,

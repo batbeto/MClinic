@@ -58,7 +58,7 @@ input,select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid
 <div><label for="mf">Mostrar</label><select id="mf" value="{{f}}" onChange="{{onF}}"><option value="">Todos</option><option value="Parceiro">Só parceiros</option><option value="Possível parceiro">Só possíveis parceiros</option><option value="__off">Desativados</option></select></div>
 </section>
 <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
-<section class="card" style="flex: 3 1 520px; min-width: 0; padding: 8px 8px 4px">
+<section class="card" style="flex: 3 1 640px; min-width: 0; padding: 8px 8px 4px">
 <div style="overflow-x: auto">
 <table>
 <thead><tr><th>Código</th><th>Médico</th><th>Contato</th><th>Clínica</th><th>Encaminhou</th><th></th></tr></thead>
@@ -67,14 +67,13 @@ input,select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid
 <tr>
 <td style="font-size: 13px; font-weight: 700; color: #0B6B6A; white-space: nowrap">{{r.code}}</td>
 <td><div style="font-weight: 600">{{r.nome}}</div><span style="{{r.chip}}">{{r.sit}}</span></td>
-<td style="font-size: 14px; white-space: nowrap">{{r.tel}}<div style="color: #4F6463">{{r.email}}</div></td>
+<td style="font-size: 14px; white-space: nowrap">{{r.tel}}<div style="color: #4F6463">{{r.email}}</div><button type="button" onClick="{{r.zap}}" aria-label="Abrir WhatsApp de {{r.nome}}" style="margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; background: #DCF3E4; color: #0B5A2E; border: 1px solid #9FD6B3; border-radius: 999px; padding: 6px 12px; font: 600 13px Inter, sans-serif; cursor: pointer; min-height: 34px">WhatsApp</button></td>
 <td style="font-size: 14px">{{r.clinica}}</td>
 <td style="font-size: 14px; white-space: nowrap"><strong>{{r.n}}</strong> pacientes<div style="color: #4F6463">{{r.ult}}</div></td>
-<td style="white-space: nowrap; text-align: right">
-<button type="button" class="lnk" onClick="{{r.zap}}">WhatsApp</button>
+<td style="text-align: right"><div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
 <button type="button" class="lnk" onClick="{{r.edit}}">Editar</button>
 <button type="button" onClick="{{r.toggle}}" style="{{r.togStyle}}">{{r.togLabel}}</button>
-</td>
+</div></td>
 </tr>
 </sc-for>
 </tbody>

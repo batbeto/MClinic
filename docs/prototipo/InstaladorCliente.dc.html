@@ -93,7 +93,7 @@ class Component extends DCLogic {
       srvs: [{ nome: 'SERVIDOR', desc: 'Banco econcenter · estrutura versão 13 · encontrado na rede da clínica', pick: () => this.setState({ picked: true }),
         style: 'text-align:left;font-family:inherit;color:#12302F;cursor:pointer;padding:14px 16px;border-radius:8px;' + (s.picked ? 'background:#F0F5FB;border:2px solid #1E3A5F' : 'background:#fff;border:1px solid #DDE5E4') }],
       imported: s.imported, importIni: () => this.setState({ imported: true, picked: true }),
-      checks: ['Servidor SERVIDOR encontrado', 'Banco de dados respondendo (11 ms)', 'Acesso ao banco econcenter liberado', 'Estrutura na versão certa (13)', 'Pasta de imagens \\\\SERVIDOR\\Econcenter acessível'],
+      checks: ['Servidor SERVIDOR encontrado', 'Banco de dados respondendo (11 ms)', 'Acesso ao banco econcenter liberado', 'Estrutura na versão certa (13)', 'Pasta dos laudos \\\\SERVIDOR\\Econcenter acessível'],
       runTitle: s.done >= TASKS.length ? 'Instalado' : 'Instalando… (' + s.done + ' de ' + TASKS.length + ')',
       bar: 'height:100%;background:#1E3A5F;border-radius:999px;width:' + Math.round(s.done / TASKS.length * 100) + '%',
       tasks: TASKS.map((label, i) => ({ label, mark: i < s.done ? '✓' : i === s.done ? '…' : '',

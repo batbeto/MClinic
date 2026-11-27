@@ -20,7 +20,7 @@ select,input{padding:10px 12px;border:1px solid #B9CCCB;border-radius:8px;font-s
 .pg{font-size:13px;font-weight:600;color:#E4ECEB;margin:0 0 8px}
 </style>
 </helmet>
-<div style="min-height: 2600px; background: #5E6B6B; display: flex; flex-direction: column">
+<div style="min-height: 1400px; background: #5E6B6B; display: flex; flex-direction: column">
 <div style="background: #fff; border-bottom: 1px solid #DDE5E4; padding: 14px 28px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
 <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
 <a class="btn2" href="Laudo.dc.html">← Voltar ao laudo</a>
@@ -35,13 +35,10 @@ select,input{padding:10px 12px;border:1px solid #B9CCCB;border-radius:8px;font-s
 <option value="Tireoide">Tireoide · LD-001204</option>
 <option value="Mamas e regiões axilares">Mamas e regiões axilares · LD-001205</option>
 </select></label>
-<label style="display: flex; align-items: center; gap: 8px">Imagens na página 2
-<select value="{{qtdStr}}" onChange="{{onQtd}}" aria-label="Quantidade de imagens">
-<option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
-</select></label>
+
 <label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked="{{all}}" onChange="{{toggleAll}}" style="width: 20px; height: 20px"> Imprimir os 3 laudos do atendimento</label>
 <label style="display: flex; align-items: center; gap: 8px">Cópias <select aria-label="Número de cópias"><option>1</option><option>2</option></select></label>
-<span style="font-size: 13px; color: #4F6463">Papel A4 · 2 páginas por laudo</span>
+<span style="font-size: 13px; color: #4F6463">Papel A4 · as imagens saem pela impressora do aparelho</span>
 <button type="button" class="btn2">Baixar PDF</button>
 </div>
 <sc-if value="{{printed}}" hint-placeholder-val="{{ false }}">
@@ -49,27 +46,23 @@ select,input{padding:10px 12px;border:1px solid #B9CCCB;border-radius:8px;font-s
 </sc-if>
 <div style="padding: 28px 16px 48px; display: flex; flex-direction: column; align-items: center; gap: 28px; overflow-x: auto">
 <div>
-<p class="pg">Página 1 · texto do laudo</p>
+<p class="pg">Laudo · {{exame}}</p>
 <div style="box-shadow: 0 2px 8px rgba(0,0,0,0.3)"><dc-import name="LaudoPagina1" exame="{{exame}}" hint-size="794px,1123px"></dc-import></div>
 </div>
-<div>
-<p class="pg">Página 2 · imagens (a folha se reorganiza conforme a quantidade)</p>
-<div style="box-shadow: 0 2px 8px rgba(0,0,0,0.3)"><dc-import name="LaudoPagina2" exame="{{exame}}" qtd="{{qtd}}" hint-size="794px,1123px"></dc-import></div>
-</div>
+
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1400}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { exame: 'Abdome total', qtd: 6, all: true, printed: false }; }
+  constructor(p) { super(p); this.state = { exame: 'Abdome total', all: true, printed: false }; }
   renderVals() {
     const s = this.state;
     return {
-      exame: s.exame, qtd: s.qtd, qtdStr: String(s.qtd), all: s.all, printed: s.printed,
-      printLabel: s.all ? 'Imprimir 3 laudos (6 páginas)' : 'Imprimir este laudo (2 páginas)',
-      printedText: 'No sistema de verdade, abre a impressora com ' + (s.all ? 'os 3 laudos, cada um com página de texto e página de imagens.' : 'este laudo: página de texto e página de imagens.'),
+      exame: s.exame, all: s.all, printed: s.printed,
+      printLabel: s.all ? 'Imprimir os 3 laudos' : 'Imprimir este laudo',
+      printedText: 'No sistema de verdade, abre a impressora com ' + (s.all ? 'os 3 laudos do atendimento.' : 'este laudo.') + ' As imagens continuam saindo pelo aparelho.',
       onExame: (e) => this.setState({ exame: e.target.value, printed: false }),
-      onQtd: (e) => this.setState({ qtd: Number(e.target.value), printed: false }),
       toggleAll: () => this.setState({ all: !s.all, printed: false }),
       print: () => this.setState({ printed: true })
     };
