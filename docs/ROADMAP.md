@@ -75,7 +75,7 @@ Sem imagens (são impressas pelo aparelho).
 - [x] PDF A4 com QuestPDF no visual aprovado (`LaudoPagina1.dc.html`): faixa na cor da clínica, logo ou inicial, título grande sem caixa alta + "ULTRASSONOGRAFIA" + técnica, quadro do paciente, estruturas em 2 colunas equilibradas se > 3, conclusão com barra lateral, rodapé com código e "Página X de Y"; da página 2 em diante cabeçalho curto com "Continuação"; frase nunca cortada; título de estrutura nunca sozinho; CONCLUSÃO inteira
 - [x] Prévia de impressão (páginas em imagem) e "Abrir PDF para imprimir" (um laudo ou todos do atendimento)
 - [ ] Teste na clínica com a médica (ajustes de texto e de espaçamento da folha)
-- [ ] Guardar o PDF em `\SERVIDOR\Econcenter` (`laudos.pdf_caminho`) para o link do paciente (Fase 6)
+- [ ] Guardar o PDF na pasta do servidor (`\\SERVIDOR\Econcenter`) (`laudos.pdf_caminho`) para o link do paciente (Fase 6)
 
 ## Fase 4 — Financeiro (≈1 semana) · sem nota fiscal (emitida manualmente)
 - [x] Dados: receita e quantidade de atendimentos/exames por período (de/até, padrão mês atual), por exame, por dia e relatório do dia; despesas PAGO/EM ABERTO
