@@ -116,7 +116,12 @@
                                         @if (pagamentos.GetValueOrDefault(a.Id) is { Count: > 0 } pags)
                                         {
                                             var fin = a.Status == StatusAtendimento.Finalizado;
-                                            <span class="pago @(fin ? "pago-ok" : "pago-pendente")">✓ Pago · @TextoPagamentos(pags) · @(fin ? "entrou no Recebido" : "entra no Recebido quando Finalizar")</span>
+                                            var sit = SituacaoPagamento.De(a.Total, pags.Sum(x => x.Valor));
+                                            <span class="pago @sit.Classe">@(sit.Parcial ? "◐" : "✓") @sit.Rotulo · @TextoPagamentos(pags) · @(fin ? "entrou no Recebido" : "entra no Recebido quando Finalizar")</span>
+                                            @if (PodeReceber && sit.Parcial && recebendo != a.Id && StatusAtendimento.PodeRegistrarPagamento(a.FormaPagamento, a.Status))
+                                            {
+                                                <button type="button" class="btn-receber" @onclick="() => AbrirRecebimento(a)">Receber o resto · R$ @Dinheiro.Formatar(sit.Falta)</button>
+                                            }
                                             @if (PodeReceber)
                                             {
                                                 <button type="button" class="lnk pq" @onclick="() => DesfazerPagamento(a, pags[^1])">Desfazer pagamento</button>
@@ -140,9 +145,10 @@
                                                     @foreach (var f in formas) { <option value="@f.Id">@f.Nome</option> }
                                                 </select>
                                             </span>
-                                            <span><label for="rcv-v">Valor (R$)</label><input id="rcv-v" inputmode="decimal" @bind="rcvValor" /></span>
+                                            <span><label for="rcv-v">Valor (R$)</label><input id="rcv-v" inputmode="decimal" @bind="rcvValor" @bind:event="oninput" /></span>
                                             <button type="button" class="btn" disabled="@Ocupado" @onclick="() => RegistrarPagamento(a)">Confirmar pagamento</button>
                                             <button type="button" class="btn2" @onclick="FecharRecebimento">Cancelar</button>
+                                            <span class="dica-pagamento" style="flex-basis: 100%">Total dos exames R$ @Dinheiro.Formatar(a.Total)@(JaPago(a) > 0 ? $" · já pago R$ {Dinheiro.Formatar(JaPago(a))}" : "") · @SituacaoPagamento.Dica(a.Total, JaPago(a), rcvValor)</span>
                                             <span class="help" style="margin: 0; flex-basis: 100%">O valor entra no Recebido hoje (Início) quando o atendimento estiver em Finalizou. As formas vêm de Configurações › Formas de pagamento.</span>
                                         </div>
                                     }
@@ -687,21 +693,24 @@
     {
         (recebendo, menuStatus, confirmando) = (a.Id, null, null);
         rcvForma = formas.FirstOrDefault()?.Id ?? 0;
-        rcvValor = Dinheiro.Formatar(a.Total);
+        rcvValor = Dinheiro.Formatar(Math.Max(0, a.Total - JaPago(a)));
         if (formas.Count == 0) Aviso = new("Nenhuma forma de pagamento disponível. Veja Configurações › Formas de pagamento.", TipoAviso.Alerta);
     }
+
+    private decimal JaPago(AtendimentoAgenda a) => pagamentos.GetValueOrDefault(a.Id)?.Sum(x => x.Valor) ?? 0;
 
     private Task RegistrarPagamento(AtendimentoAgenda a)
     {
         var forma = formas.FirstOrDefault(f => f.Id == rcvForma)?.Nome ?? "";
         long id = 0;
         var valor = rcvValor;
+        var depois = SituacaoPagamento.De(a.Total, JaPago(a) + (Dinheiro.TentarLer(valor, out var v) ? v : 0));
         return Executar(async () =>
         {
             id = await PagamentosRepositorio.RegistrarAsync(Banco, a.Id, rcvForma, valor);
             recebendo = null;
             await CarregarAsync();
-        }, $"{a.PacienteNome}: pagamento de R$ {valor} em {forma} registrado.", async () =>
+        }, $"{a.PacienteNome}: pagamento de R$ {valor} em {forma} registrado · {depois.Rotulo}.", async () =>
         {
             await PagamentosRepositorio.DesfazerAsync(Banco, id, 1);
             await CarregarAsync();

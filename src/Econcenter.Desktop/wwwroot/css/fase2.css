@@ -122,3 +122,5 @@
 .resumo-espera { max-width: 760px; }
 .chip-exame { background: #EEF4F3; color: #12302F; border-radius: 6px; padding: 4px 10px; font-size: 13.5px; }
 .btn.grande { min-height: 48px; padding: 0 18px; font-size: 16px; }
+.pago-parcial { background: #FDF1E3; color: #7A3A06; }
+.dica-pagamento { font-size: 13.5px; font-weight: 600; color: #0B4746; }

@@ -121,6 +121,19 @@
                             <div class="linha-valor"><span>@c.Convenio · @c.Exames @(c.Exames == 1 ? "exame" : "exames")</span><strong>R$ @Dinheiro.Formatar(c.Total)</strong></div>
                         }
                         @if (convenios.Count == 0) { <div class="help" style="padding: 8px 0">Nenhum exame de convênio no período.</div> }
+
+                        <h2 style="font-size: 18px; margin: 22px 0 6px">Conferir pagamentos</h2>
+                        <div class="help" style="margin: 0 0 4px">A Receita conta o valor dos exames; o Recebido, o que foi registrado como pago. Particulares finalizados de @Br(de) a @Br(ate) com diferença:</div>
+                        @foreach (var d in diferencas)
+                        {
+                            <div class="linha-valor" style="align-items: flex-start">
+                                <span><strong class="codigo">@d.AtendimentoCodigo</strong> · @d.PacienteNome <small class="help">· @d.Dia.ToString("dd/MM")</small>
+                                    <br /><small class="help">exames R$ @Dinheiro.Formatar(d.Valor) · pago R$ @Dinheiro.Formatar(d.Pago)</small></span>
+                                <strong style="color: @(d.Diferenca > 0 ? "#A1350B" : "#0B5554"); white-space: nowrap">@(d.Diferenca > 0 ? "parcial · falta" : "a mais") R$ @Dinheiro.Formatar(Math.Abs(d.Diferenca))</strong>
+                            </div>
+                        }
+                        @if (diferencas.Count == 0) { <div class="help" style="padding: 8px 0">Tudo certo: o pago bate com o valor dos exames.</div> }
+                        else { <div class="help">Se foi desconto, está certo. Se não, registre o pagamento que falta na Agenda.</div> }
                     }
                 </section>
             </div>
@@ -294,6 +307,7 @@
     private List<ReceitaPorExame> porExame = [], porExame2 = [];
     private List<RecebidoForma> caixa = [];
     private List<AReceberConvenio> convenios = [];
+    private List<DiferencaPagamento> diferencas = [];
     private List<LinhaRelatorio> relatorio = [];
     private List<Despesa> despesas = [];
     private List<(long Id, string Nome)> categorias = [];
@@ -331,6 +345,7 @@
             porDia = await FinanceiroRepositorio.PorDiaAsync(Banco, de, ate);
             porExame = await FinanceiroRepositorio.PorExameAsync(Banco, de, ate);
             convenios = await FinanceiroRepositorio.ConveniosAsync(Banco, de, ate);
+            diferencas = await FinanceiroRepositorio.DiferencasAsync(Banco, de, ate);
             relatorio = await FinanceiroRepositorio.RelatorioAsync(Banco, dia ?? de, dia ?? ate);
             if (cmp && ate2 >= de2)
             {

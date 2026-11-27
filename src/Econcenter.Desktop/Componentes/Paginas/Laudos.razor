@@ -160,6 +160,26 @@
                     </section>
 
                     <aside class="pilha lateral-fixa" style="gap: 12px; flex: 1 1 300px; max-width: 380px; min-width: 0">
+                        @* Fluxo da médica primeiro (enviar / assinar / finalizado), depois as ferramentas *@
+                        @if (exames.Count > 0 && exames.All(e => e.Status == StatusLaudo.Pronto))
+                        {
+                            <button type="button" class="btn" disabled="@Ocupado" @onclick="EnviarParaMedica">Enviar @(exames.Count == 1 ? "o laudo" : $"os {exames.Count} laudos") para a médica assinar</button>
+                        }
+                        @if (exames.Count > 0 && exames.All(e => e.Status is StatusLaudo.ComMedica or StatusLaudo.Assinado) && exames.Any(e => e.Status == StatusLaudo.ComMedica))
+                        {
+                            <div class="cartao pilha" role="status" style="gap: 6px; padding: 14px">
+                                <strong>Com a médica para assinar</strong>
+                                @if (Usuario.Pode(Permissoes.LdAssinar))
+                                {
+                                    <button type="button" class="btn" disabled="@Ocupado" @onclick="Assinar">Assinar e finalizar (médica)</button>
+                                    <div class="help" style="margin: 0">Assinatura à mão no papel (a digital ICP-Brasil entra na Fase 6). Ao assinar, o atendimento vai para Finalizou e o pagamento entra no Recebido hoje.</div>
+                                }
+                            </div>
+                        }
+                        @if (exames.Count > 0 && exames.All(e => e.Status is StatusLaudo.Assinado or StatusLaudo.Entregue))
+                        {
+                            <div class="cartao" role="status" style="padding: 14px; font-weight: 600; color: #1E6B3A">Atendimento finalizado: laudos assinados.</div>
+                        }
                         <button type="button" class="btn2" @onclick="AbrirComparar">Comparar com laudos anteriores (@anteriores.Count)</button>
                         @if (laudo.UsaEstrutura)
                         {
@@ -183,25 +203,6 @@
                             else { <div class="quebra" style="white-space: pre-wrap; font-size: 13px">@laudo.TextoLivre</div> }
                         </div>
                         <button type="button" class="btn2" disabled="@Ocupado" @onclick="AbrirPrevia">Ver página impressa (A4)</button>
-                        @if (exames.Count > 0 && exames.All(e => e.Status == StatusLaudo.Pronto))
-                        {
-                            <button type="button" class="btn" disabled="@Ocupado" @onclick="EnviarParaMedica">Enviar @(exames.Count == 1 ? "o laudo" : $"os {exames.Count} laudos") para a médica assinar</button>
-                        }
-                        @if (exames.Count > 0 && exames.All(e => e.Status is StatusLaudo.ComMedica or StatusLaudo.Assinado) && exames.Any(e => e.Status == StatusLaudo.ComMedica))
-                        {
-                            <div class="cartao pilha" role="status" style="gap: 6px; padding: 14px">
-                                <strong>Com a médica para assinar</strong>
-                                @if (Usuario.Pode(Permissoes.LdAssinar))
-                                {
-                                    <button type="button" class="btn" disabled="@Ocupado" @onclick="Assinar">Assinar e finalizar (médica)</button>
-                                    <div class="help" style="margin: 0">Assinatura à mão no papel (a digital ICP-Brasil entra na Fase 6). Ao assinar, o atendimento vai para Finalizou e o pagamento entra no Recebido hoje.</div>
-                                }
-                            </div>
-                        }
-                        @if (exames.Count > 0 && exames.All(e => e.Status is StatusLaudo.Assinado or StatusLaudo.Entregue))
-                        {
-                            <div class="cartao" role="status" style="padding: 14px; font-weight: 600; color: #1E6B3A">Atendimento finalizado: laudos assinados.</div>
-                        }
                     </aside>
                 </div>
             }

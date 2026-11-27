@@ -61,6 +61,24 @@ public class Fase4FinanceiroTestes
     }
 
     [FatoBanco]
+    public async Task Conferencia_mostra_particular_pago_diferente_do_valor()
+    {
+        var dia = DiaUnico();
+        var dt = dia.ToDateTime(new TimeOnly(9, 0));
+        var (_, certo, _) = await LaudoEstruturadoBancoTestes.CriarAtendimento(dt, "aguardando", "Abdome total", 160m);
+        var (_, menos, _) = await LaudoEstruturadoBancoTestes.CriarAtendimento(dt.AddMinutes(20), "aguardando", "Tireoide", 160m);
+        var pix = (await FormasPagamentoRepositorio.ListarAsync(B, true))[0];
+        await PagamentosRepositorio.RegistrarAsync(B, certo, pix.Id, "160");
+        await PagamentosRepositorio.RegistrarAsync(B, menos, pix.Id, "150");
+        await Exec("UPDATE econ.atendimentos SET status = 'finalizado' WHERE id = ANY(@ids)", ("ids", new[] { certo, menos }));
+
+        Assert.Equal(320m, (await FinanceiroRepositorio.ResumoAsync(B, dia, dia)).Receita);
+        Assert.Equal(310m, (await FinanceiroRepositorio.CaixaAsync(B, dia)).Sum(c => c.Total));
+        var d = Assert.Single(await FinanceiroRepositorio.DiferencasAsync(B, dia, dia));
+        Assert.Equal((160m, 150m, 10m), (d.Valor, d.Pago, d.Diferenca));
+    }
+
+    [FatoBanco]
     public async Task Despesas_pelo_vencimento_e_trocar_situacao()
     {
         var dia = DiaUnico();

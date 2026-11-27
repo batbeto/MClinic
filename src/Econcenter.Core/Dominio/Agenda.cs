@@ -80,6 +80,30 @@ public static class StatusAtendimento
         formaPagamento == "particular" && status is not (Cancelado or Faltou);
 }
 
+/// <summary>Pago total, parcial (falta) ou a mais, comparando o que foi pago com o valor dos exames.</summary>
+public sealed record SituacaoPagamento(string Rotulo, string Classe, decimal Falta)
+{
+    public bool Parcial => Falta > 0;
+
+    public static SituacaoPagamento De(decimal total, decimal pago)
+    {
+        if (pago <= 0) return new("Não pago", "pago-pendente", total);
+        if (pago < total) return new($"Pago parcial · falta R$ {Dinheiro.Formatar(total - pago)}", "pago-parcial", total - pago);
+        if (pago > total) return new($"Pago a mais · R$ {Dinheiro.Formatar(pago - total)} acima do valor", "pago-parcial", 0);
+        return new("Pago total", "pago-ok", 0);
+    }
+
+    /// <summary>Dica embaixo do valor ao registrar: "Total" ou "Parcial: falta R$ 10,00".</summary>
+    public static string Dica(decimal total, decimal jaPago, string? digitado)
+    {
+        if (!Dinheiro.TentarLer(digitado, out var v) || v <= 0) return $"Falta receber R$ {Dinheiro.Formatar(total - jaPago)}.";
+        var resto = total - jaPago - v;
+        return resto > 0 ? $"Pagamento parcial: depois deste ainda falta R$ {Dinheiro.Formatar(resto)}."
+             : resto < 0 ? $"R$ {Dinheiro.Formatar(-resto)} acima do valor dos exames."
+             : "Pagamento total: quita o atendimento.";
+    }
+}
+
 /// <summary>Um horário da agenda já marcado (para montar as linhas do dia).</summary>
 public sealed record MarcacaoNaAgenda(long Id, TimeOnly Hora);
 

@@ -12,6 +12,11 @@ public sealed record LinhaRelatorio(DateOnly Dia, DateTime DataHora, string Aten
                                     string Pagamento, decimal Valor, int QtdExames);
 public sealed record RecebidoForma(string Forma, long Atendimentos, decimal Total);
 public sealed record AReceberConvenio(string Convenio, long Exames, decimal Total);
+/// <summary>Atendimento particular finalizado com pagamento diferente do valor dos exames.</summary>
+public sealed record DiferencaPagamento(DateOnly Dia, string AtendimentoCodigo, string PacienteNome, decimal Valor, decimal Pago)
+{
+    public decimal Diferenca => Valor - Pago;
+}
 
 /// <summary>
 /// Financeiro (V004): só receita e quantidade de atendimentos/exames — sem custo, lucro ou margem.
@@ -101,6 +106,30 @@ public static class FinanceiroRepositorio
         await using var r = await c.ExecuteReaderAsync(ct);
         var l = new List<RecebidoForma>();
         while (await r.ReadAsync(ct)) l.Add(new(r.GetString(0), r.GetInt64(1), r.GetDecimal(2)));
+        return l;
+    }
+
+    /// <summary>
+    /// Conferência receita × recebido: atendimentos particulares finalizados no período cujo pagamento registrado
+    /// é diferente do valor dos exames (desconto, troco errado ou pagamento ainda não registrado).
+    /// </summary>
+    public static async Task<List<DiferencaPagamento>> DiferencasAsync(BancoEconcenter banco, DateOnly de, DateOnly ate, CancellationToken ct = default)
+    {
+        Validar(de, ate);
+        await using var con = await banco.AbrirAsync(ct);
+        await using var c = Sql.Cmd(con, """
+            SELECT x.dia, x.codigo, x.nome, x.valor, x.pago
+              FROM (SELECT (a.data_hora AT TIME ZONE 'America/Fortaleza')::date AS dia, a.data_hora, a.codigo, p.nome,
+                           coalesce((SELECT sum(ae.valor) FROM econ.atendimento_exames ae WHERE ae.atendimento_id = a.id AND ae.ativo), 0) AS valor,
+                           coalesce((SELECT sum(pg.valor) FROM econ.atendimento_pagamentos pg WHERE pg.atendimento_id = a.id AND pg.ativo), 0) AS pago
+                      FROM econ.atendimentos a JOIN econ.pacientes p ON p.id = a.paciente_id
+                     WHERE a.ativo AND a.status = 'finalizado' AND a.forma_pagamento = 'particular') x
+             WHERE x.dia BETWEEN @de AND @ate AND x.valor <> x.pago
+             ORDER BY x.data_hora
+            """, ("de", de), ("ate", ate));
+        await using var r = await c.ExecuteReaderAsync(ct);
+        var l = new List<DiferencaPagamento>();
+        while (await r.ReadAsync(ct)) l.Add(new(r.GetFieldValue<DateOnly>(0), r.GetString(1), r.GetString(2), r.GetDecimal(3), r.GetDecimal(4)));
         return l;
     }
 
