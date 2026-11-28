@@ -1,0 +1,417 @@
+@page "/integracoes"
+@* Integrações — Fase 6. Referência: docs/prototipo/Integracoes.dc.html (permissão cfg_sens, só a administradora).
+   WhatsApp (UAZAPI, Z-API ou API oficial da Meta) com as mensagens automáticas; serviço na nuvem (respostas do WhatsApp
+   e link do resultado do paciente); Google Drive e cópias de segurança do banco.
+   Tokens e chaves ficam cifrados no banco (AES-GCM) e nunca voltam para a tela: em branco = mantém o guardado. *@
+@inherits PaginaBase
+@using Econcenter.Dados.WhatsApp
+@using Econcenter.Dados.Nuvem
+@using System.Security.Cryptography
+@using Econcenter.Dados.Drive
+@using Econcenter.Dados.Backup
+@inject Guardiao Guardiao
+
+<div class="pagina" style="gap: 18px">
+    <div>
+        <h1>Integrações</h1>
+        <div class="subtitulo">Coloque aqui as chaves de cada ferramenta. Elas ficam guardadas de forma protegida e só a administradora vê.</div>
+    </div>
+
+    @if (!Usuario.Pode(Permissoes.CfgSensiveis))
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+        @* ======================= WhatsApp ======================= *@
+        <section class="cartao pilha" style="gap: 18px">
+            <div class="linha" style="justify-content: space-between">
+                <h2 style="font-size: 20px">WhatsApp</h2>
+                <span class="chip @(StatusWa.Ok ? "chip-ok" : "chip-alerta")">@StatusWa.Texto</span>
+            </div>
+            <div>
+                <div style="font-size: 14px; font-weight: 600; margin-bottom: 8px">Qual ferramenta você usa</div>
+                <div class="segmentos" style="max-width: 640px" role="radiogroup" aria-label="Ferramenta de WhatsApp">
+                    @foreach (var (v, r) in Core.Dominio.WhatsApp.Provedores)
+                    {
+                        <button type="button" role="radio" aria-checked="@(wa.Provedor == v ? "true" : "false")" @onclick="() => wa.Provedor = v">@r</button>
+                    }
+                </div>
+            </div>
+
+            @if (wa.Provedor == Core.Dominio.WhatsApp.Uazapi)
+            {
+                <div class="grid2">
+                    <div><label for="uz-url">URL do servidor</label><input id="uz-url" @bind="wa.Url" placeholder="https://suaempresa.uazapi.com" /><div class="help">O endereço do seu servidor UAZAPI.</div></div>
+                    <div><label for="uz-inst">Nome da instância</label><input id="uz-inst" @bind="wa.Instancia" placeholder="econcenter" /></div>
+                    <div><label for="uz-tok">Token da instância</label><input id="uz-tok" type="password" @bind="wa.Token" placeholder="@Guardado("token")" autocomplete="off" /><div class="help">Usado para enviar as mensagens.</div></div>
+                    <div><label for="uz-adm">Admin token (opcional)</label><input id="uz-adm" type="password" @bind="wa.AdminToken" placeholder="@Guardado("admin_token")" autocomplete="off" /><div class="help">Só para criar ou gerenciar instâncias.</div></div>
+                </div>
+            }
+            else if (wa.Provedor == Core.Dominio.WhatsApp.Zapi)
+            {
+                <div class="grid2">
+                    <div><label for="z-id">ID da instância (Instance ID)</label><input id="z-id" @bind="wa.InstanceId" placeholder="3C4A…" /><div class="help">Painel Z-API › Instâncias.</div></div>
+                    <div><label for="z-tok">Token da instância</label><input id="z-tok" type="password" @bind="wa.Token" placeholder="@Guardado("token")" autocomplete="off" /></div>
+                    <div><label for="z-ct">Client-Token (token de segurança da conta)</label><input id="z-ct" type="password" @bind="wa.ClientToken" placeholder="@Guardado("client_token")" autocomplete="off" /><div class="help">Painel Z-API › Segurança.</div></div>
+                    <div><label for="z-base">Endereço da API</label><input id="z-base" readonly value="https://api.z-api.io" /></div>
+                </div>
+            }
+            else
+            {
+                <div class="grid2">
+                    <div><label for="m-pn">ID do número de telefone (Phone Number ID)</label><input id="m-pn" @bind="wa.PhoneNumberId" placeholder="1098…" /></div>
+                    <div><label for="m-waba">ID da conta WhatsApp Business (WABA ID)</label><input id="m-waba" @bind="wa.WabaId" placeholder="2341…" /></div>
+                    <div><label for="m-tok">Token de acesso permanente</label><input id="m-tok" type="password" @bind="wa.Token" placeholder="@Guardado("token")" autocomplete="off" /><div class="help">Gerado no Meta Business, usuário do sistema.</div></div>
+                    <div><label for="m-sec">Chave secreta do app (App Secret)</label><input id="m-sec" type="password" @bind="wa.AppSecret" placeholder="@Guardado("app_secret")" autocomplete="off" /><div class="help">Para conferir que os avisos vêm da Meta (vai também no serviço na nuvem).</div></div>
+                    <div><label for="m-ver">Token de verificação do webhook</label><input id="m-ver" @bind="wa.VerifyToken" placeholder="uma palavra secreta sua" /></div>
+                    <div><label>Modelos aprovados</label><div class="help" style="margin-top: 10px">O nome de cada modelo aprovado pela Meta fica na própria mensagem padronizada (tela WhatsApp › Editar).</div></div>
+                </div>
+            }
+
+            <div class="grid2">
+                <div><label for="wa-hook">Endereço para receber respostas (webhook)</label><input id="wa-hook" readonly value="@nuvem.Webhook(wa.Provedor)" />
+                    <div class="help">Copie e cole no painel da ferramenta. É por ele que chegam as respostas 1 e 2 dos pacientes (precisa do serviço na nuvem, abaixo).</div></div>
+                <div><label for="wa-num">Número da clínica</label><input id="wa-num" @bind="wa.NumeroClinica" placeholder="(84) 9 0000-0000" inputmode="tel" /></div>
+            </div>
+            <label class="caixa"><input type="checkbox" @bind="wa.Habilitado" /> Ligado: enviar as mensagens por este WhatsApp</label>
+
+            <div class="linha" style="align-items: flex-end; padding: 16px; background: #F4F7F7; border-radius: 10px">
+                <div style="flex: 1 1 220px"><label for="wa-test">Enviar mensagem de teste para</label><input id="wa-test" @bind="numeroTeste" placeholder="(84) 9 0000-0000" inputmode="tel" /></div>
+                <button type="button" class="btn2" disabled="@Ocupado" @onclick="TestarWa">Enviar teste</button>
+                <button type="button" class="btn" disabled="@Ocupado" @onclick="SalvarWa">Salvar configuração</button>
+            </div>
+
+            <div>
+                <h3 style="font-size: 16px; margin-bottom: 4px">Mensagens automáticas</h3>
+                @foreach (var (v, titulo, desc) in MensagemAutomatica.Todas)
+                {
+                    var chave = v;
+                    <div class="opcao-linha">
+                        <div><div style="font-weight: 600; font-size: 15px">@titulo</div><div class="help" style="margin: 0; font-size: 14px">@desc @(TemModelo(chave) ? "" : "· falta escolher a mensagem padronizada")</div></div>
+                        <button type="button" role="switch" aria-checked="@(ligadas[chave] ? "true" : "false")" aria-label="@titulo" class="interruptor @(ligadas[chave] ? "ligado" : "")" @onclick="() => ligadas[chave] = !ligadas[chave]"><span></span></button>
+                    </div>
+                }
+                <div class="linha" style="margin-top: 10px">
+                    <label for="wa-hora" style="margin: 0">Lembrete da véspera sai a partir de</label>
+                    <input id="wa-hora" type="time" @bind="horaLembrete" style="width: 130px" />
+                </div>
+                <div class="help" style="margin-top: 10px">Os textos ficam em <a href="whatsapp">WhatsApp › Mensagens padronizadas</a>. O preparo de cada exame vem do <a href="exames">Cadastro de exames</a>. Ao ligar, vale só para o que for marcado daqui em diante.</div>
+            </div>
+        </section>
+
+        @* ======================= Serviço na nuvem ======================= *@
+        <section class="cartao pilha" style="gap: 18px">
+            <div class="linha" style="justify-content: space-between">
+                <h2 style="font-size: 20px">Serviço na nuvem</h2>
+                <span class="chip @(nuvem.Pronta ? "chip-ok" : "chip-alerta")">@(nuvem.Pronta ? "Configurado" : "Não configurado")</span>
+            </div>
+            <p class="help" style="margin: 0; font-size: 14px">O único pedaço do sistema fora da clínica: recebe as respostas do WhatsApp e mostra o resultado do exame ao paciente pelo link (com código de acesso e validade). O banco da clínica nunca fica na internet.</p>
+            <div class="grid2">
+                <div><label for="nv-url">Endereço do serviço</label><input id="nv-url" @bind="nuvemUrl" placeholder="https://resultados.suaclinica.com.br" /></div>
+                <div>
+                    <label for="nv-chave">Chave da API</label>
+                    <div class="linha" style="flex-wrap: nowrap"><input id="nv-chave" type="@(chaveGerada ? "text" : "password")" @bind="nuvemChave" placeholder="@GuardadoNuvem("chave")" autocomplete="off" />
+                        <button type="button" class="btn2" @onclick="GerarChaves">Gerar</button></div>
+                    <div class="help">A mesma chave vai na configuração do serviço (Nuvem__ChaveApi). Gerou? Copie antes de salvar: depois ela não aparece mais.</div>
+                </div>
+                <div><label for="nv-hook">Chave dos webhooks (UAZAPI e Z-API)</label><input id="nv-hook" type="@(chaveGerada ? "text" : "password")" @bind="nuvemChaveWebhook" placeholder="@GuardadoNuvem("chave_webhook")" autocomplete="off" />
+                    <div class="help">Vai no fim do endereço do webhook e no serviço (Nuvem__ChaveWebhook).</div></div>
+            </div>
+            <div class="linha" style="justify-content: flex-end">
+                <button type="button" class="btn2" disabled="@Ocupado" @onclick="TestarNuvem">Testar conexão</button>
+                <button type="button" class="btn" disabled="@Ocupado" @onclick="SalvarNuvem">Salvar configuração</button>
+            </div>
+        </section>
+
+        @* ======================= Google Drive ======================= *@
+        <section class="cartao pilha" style="gap: 18px">
+            <div class="linha" style="justify-content: space-between">
+                <h2 style="font-size: 20px">Google Drive</h2>
+                <span class="chip @(drive.Conectado ? "chip-ok" : "chip-alerta")">@(drive.Conectado ? $"Conectado{(drive.Conta is null ? "" : " · " + drive.Conta)}" : "Não configurado")</span>
+            </div>
+            <p class="help" style="margin: 0; font-size: 14px">Jeito mais simples: instale o Google Drive para computador no SERVIDOR e deixe a pasta <strong>@(Sessao.Config?.PastaArquivos)</strong> sincronizada — laudos e cópias vão sozinhos. Pela API (abaixo), o sistema também envia direto para uma pasta do Drive.</p>
+            <div class="grid2">
+                <div><label for="g-cid">ID do cliente OAuth (Client ID)</label><input id="g-cid" @bind="drive.ClientId" placeholder="1234-abc.apps.googleusercontent.com" />
+                    <div class="help">Google Cloud Console › APIs e serviços › Credenciais › ID do cliente OAuth do tipo "App para computador".</div></div>
+                <div><label for="g-sec">Chave secreta do cliente (Client Secret)</label><input id="g-sec" type="password" @bind="driveSecret" autocomplete="off"
+                           placeholder="@(linhaDrive.Segredo("client_secret") is null ? "••••••••••••" : "guardada · em branco mantém")" /></div>
+                <div><label for="g-folder">ID da pasta principal no Drive</label><input id="g-folder" @bind="drive.PastaId" placeholder="1AbC…xyz" />
+                    <div class="help">Está no fim do link da pasta: drive.google.com/drive/folders/<strong>ID</strong></div></div>
+                <div>
+                    <label for="g-pattern">Como organizar as pastas</label>
+                    <select id="g-pattern" @bind="drive.Organizacao">
+                        <option value="paciente">Paciente / Data e exame</option>
+                        <option value="ano">Ano / Mês / Paciente</option>
+                        <option value="exame">Exame / Ano / Paciente</option>
+                    </select>
+                </div>
+            </div>
+            <div class="opcao-linha">
+                <div><div style="font-weight: 600; font-size: 15px">Copiar laudos assinados (PDF)</div><div class="help" style="margin: 0; font-size: 14px">Assim que a médica assina.</div></div>
+                <button type="button" role="switch" aria-checked="@(drive.CopiarLaudos ? "true" : "false")" aria-label="Copiar laudos assinados" class="interruptor @(drive.CopiarLaudos ? "ligado" : "")" @onclick="() => drive.CopiarLaudos = !drive.CopiarLaudos"><span></span></button>
+            </div>
+            <div class="linha" style="justify-content: flex-end">
+                <button type="button" class="btn2" disabled="@Ocupado" @onclick="ConectarDrive">Entrar com a conta Google e autorizar</button>
+                <button type="button" class="btn2" disabled="@(Ocupado || !drive.Conectado)" @onclick="TestarDrive">Testar conexão</button>
+                <button type="button" class="btn" disabled="@Ocupado" @onclick="SalvarDrive">Salvar configuração</button>
+            </div>
+            <div class="help">"Entrar com a conta Google" abre o navegador na tela do Google; depois de autorizar, volte para o sistema. A conexão se renova sozinha.</div>
+        </section>
+
+        @* ======================= Banco e cópias ======================= *@
+        <section class="cartao pilha" style="gap: 18px">
+            <div class="linha" style="justify-content: space-between">
+                <h2 style="font-size: 20px">Banco de dados e cópias de segurança</h2>
+                <span class="chip @(ultima.Erro is null && ultima.Em is not null ? "chip-ok" : "chip-alerta")">@(ultima.Erro is not null ? "Última cópia falhou" : ultima.Em is null ? "Sem cópia ainda" : "Funcionando")</span>
+            </div>
+            <div class="grid2">
+                <div><label for="db-host">Servidor do banco</label><input id="db-host" value="@Sessao.Config?.ServidorNome" readonly />
+                    <div class="help">Definido no config.ini de cada computador. Para mudar ou testar: <a href="configuracoes">Configurações › Conexão com o banco</a>.</div></div>
+                <div><label for="db-name">Banco</label><input id="db-name" value="@Sessao.Config?.Banco" readonly /></div>
+                <div><label for="db-st">Situação da conexão</label><input id="db-st" value="Conectado · estrutura versão @BancoEconcenter.VersaoEsperada" readonly /></div>
+                <div><label for="db-files">Pasta dos arquivos (laudos em PDF)</label><input id="db-files" value="@Sessao.Config?.PastaArquivos" readonly />
+                    <div class="help">Pasta compartilhada no servidor, vista por todos os computadores (config.ini › [Arquivos]).</div></div>
+            </div>
+            <div class="grid2">
+                <div>
+                    <label for="bk-freq">Quando copiar</label>
+                    <select id="bk-freq" @bind="backup.Frequencia">
+                        <option value="4h">A cada 4 horas e no fim do dia</option>
+                        <option value="1h">A cada 1 hora</option>
+                        <option value="diario">Uma vez por dia, às 20h</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="bk-keep">Guardar</label>
+                    <select id="bk-keep" @bind="backup.Guardar">
+                        <option value="30-12">30 cópias diárias e 12 mensais</option>
+                        <option value="60-24">60 cópias diárias e 24 mensais</option>
+                    </select>
+                </div>
+                <div><label for="bk-est">Computador que faz as cópias</label><input id="bk-est" @bind="backup.Estacao" placeholder="@Sessao.Config?.EstacaoNome" />
+                    <div class="help">O SERVIDOR (o programa precisa estar aberto nele). Este computador: <strong>@Sessao.Config?.EstacaoNome</strong>.</div></div>
+                <div><label for="bk-pasta">Pasta das cópias</label><input id="bk-pasta" @bind="backup.Pasta" placeholder="@($"{Sessao.Config?.PastaArquivos}\\Backup")" />
+                    <div class="help">Deixe sincronizada pelo Google Drive para computador.</div></div>
+                <div><label for="bk-key">Senha de criptografia das cópias</label><input id="bk-key" type="password" @bind="backup.Senha" autocomplete="new-password"
+                           placeholder="@(linhaBackup.Segredo("senha") is null ? "mínimo 10 caracteres" : "guardada · em branco mantém")" />
+                    <div class="help">Sem ela não dá para abrir a cópia. Guarde em lugar seguro.</div></div>
+                <div><label for="bk-pg">Caminho do pg_dump.exe (opcional)</label><input id="bk-pg" @bind="backup.PgDump" placeholder="@(CopiaSegurancaPgDump ?? "não encontrado")" /></div>
+            </div>
+            <label class="caixa"><input type="checkbox" @bind="backup.EnviarAoDrive" /> Enviar cada cópia também para o Google Drive pela API (pasta "Cópias do banco")</label>
+            <div class="linha" style="justify-content: space-between; padding: 16px; background: #F4F7F7; border-radius: 10px">
+                <div style="font-size: 14px" role="status">
+                    <strong>Última cópia:</strong>
+                    @(ultima.Em is { } em ? $"{em:dd/MM HH:mm} · {ultima.Arquivo} · {ultima.Tamanho / 1024.0 / 1024.0:0.0} MB{(ultima.NoDrive ? " · no Drive" : "")}" : "nenhuma ainda")
+                    @if (ultima.Erro is { } erro) { <div style="color: #A1350B">@erro</div> }
+                </div>
+                <div class="linha">
+                    <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => restaurando = !restaurando">Restaurar uma cópia</button>
+                    <button type="button" class="btn2" disabled="@Ocupado" @onclick="SalvarBackup">Salvar configuração</button>
+                    <button type="button" class="btn" disabled="@Ocupado" @onclick="FazerCopia">Fazer cópia agora</button>
+                </div>
+            </div>
+            @if (restaurando)
+            {
+                <div class="pilha" style="gap: 8px; border: 1px solid #DDE5E4; border-radius: 10px; padding: 14px">
+                    <strong>Abrir uma cópia (.econbk)</strong>
+                    <div class="grid2">
+                        <div><label for="rs-arq">Arquivo da cópia</label><input id="rs-arq" @bind="arquivoRestaurar" placeholder="@($"{Sessao.Config?.PastaArquivos}\\Backup\\econcenter_….econbk")" /></div>
+                        <div><label for="rs-senha">Senha das cópias</label><input id="rs-senha" type="password" @bind="senhaRestaurar" autocomplete="off" /></div>
+                    </div>
+                    <div class="linha"><button type="button" class="btn" disabled="@Ocupado" @onclick="AbrirCopia">Gerar arquivo para restaurar</button></div>
+                    <div class="help">Gera o arquivo .backup ao lado da cópia. Para voltar o banco, rode no SERVIDOR: pg_restore --clean --if-exists -d econcenter "arquivo.backup" (com o usuário postgres) — de preferência com a ajuda do suporte, porque substitui os dados atuais.</div>
+                </div>
+            }
+            <div class="help">O banco em uso nunca fica dentro da pasta do Drive: só as cópias vão para lá, para não correr risco de corromper os dados.</div>
+        </section>
+    }
+</div>
+
+@code {
+    private ConfigWhatsApp wa = new();
+    private Integracao linhaWa = new(null, "whatsapp", "", [], [], false, null, null, 0);
+    private Dictionary<string, bool> ligadas = MensagemAutomatica.Todas.ToDictionary(t => t.Valor, _ => false);
+    private TimeOnly horaLembrete = new(8, 0);
+    private List<ModeloMensagem> modelos = [];
+    private string? numeroTeste;
+
+    private ConfigNuvem nuvem = new(null, null, null);
+    private Integracao linhaNuvem = new(null, "nuvem", "", [], [], false, null, null, 0);
+    private string? nuvemUrl, nuvemChave, nuvemChaveWebhook;
+    private bool chaveGerada;
+
+    private (bool Ok, string Texto) StatusWa =>
+        !wa.Habilitado ? (false, "Desligado")
+        : wa.Falta() is not null ? (false, "Falta configurar")
+        : linhaWa.UltimoTesteOk == false ? (false, "Último teste falhou")
+        : (true, linhaWa.UltimoTesteOk == true ? "Funcionando" : "Configurado");
+
+    private string Guardado(string chave) => linhaWa.Segredo(chave) is null ? "••••••••••••" : "guardado · em branco mantém";
+    private string GuardadoNuvem(string chave) => linhaNuvem.Segredo(chave) is null ? "••••••••••••" : "guardada · em branco mantém";
+    private bool TemModelo(string tipo) => modelos.Any(m => m.Automatico == tipo);
+
+    protected override async Task OnInitializedAsync()
+    {
+        OuvirTempoReal("integracoes", "modelos_mensagem");
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task CarregarAsync()
+    {
+        if (!Usuario.Pode(Permissoes.CfgSensiveis)) return;
+        var (c, auto, linha) = await WhatsAppRepositorio.ConfigAsync(Banco);
+        // segredos não voltam para a tela
+        (c.Token, c.AdminToken, c.ClientToken, c.AppSecret) = (null, null, null, null);
+        (wa, linhaWa, horaLembrete) = (c, linha, auto.HoraLembrete);
+        ligadas = auto.Ligadas.ToDictionary(k => k.Key, k => k.Value);
+        modelos = await WhatsAppRepositorio.ModelosAsync(Banco);
+        (nuvem, linhaNuvem) = await ConfigNuvem.LerAsync(Banco);
+        nuvemUrl = nuvem.Url;
+        await CarregarDrive();
+        await CarregarBackup();
+    }
+
+    private Task SalvarWa() => Executar(async () =>
+    {
+        await WhatsAppRepositorio.SalvarConfigAsync(Banco, linhaWa, wa, ligadas, horaLembrete);
+        await CarregarAsync();
+    }, "Configuração do WhatsApp salva.");
+
+    private Task TestarWa() => Executar(async () =>
+    {
+        if (Core.Dominio.WhatsApp.Numero(numeroTeste) is not { } n) throw new RegraNegocioException("Digite o número que vai receber o teste (com DDD).");
+        // testa com o que está na tela (tokens em branco = os guardados)
+        var (guardado, _, _) = await WhatsAppRepositorio.ConfigAsync(Banco);
+        var teste = new ConfigWhatsApp
+        {
+            Provedor = wa.Provedor, Url = wa.Url, Instancia = wa.Instancia, InstanceId = wa.InstanceId, PhoneNumberId = wa.PhoneNumberId,
+            Token = string.IsNullOrWhiteSpace(wa.Token) ? guardado.Token : wa.Token,
+            ClientToken = string.IsNullOrWhiteSpace(wa.ClientToken) ? guardado.ClientToken : wa.ClientToken,
+        };
+        try
+        {
+            var p = ProvedoresWhatsApp.Criar(teste);
+            var status = await p.TestarAsync();
+            var (clinica, _) = await ClinicaRepositorio.ObterAsync(Banco);
+            await p.EnviarTextoAsync(n, $"Mensagem de teste do sistema da {clinica.Nome}. Se chegou, o WhatsApp está funcionando.");
+            await IntegracoesRepositorio.RegistrarTesteAsync(Banco, WhatsAppRepositorio.Tipo, true);
+            await CarregarAsync();
+            Aviso = new($"{status}. Mensagem de teste enviada para {Core.Dominio.WhatsApp.Mostrar(n)}.");
+        }
+        catch (ErroWhatsApp ex)
+        {
+            await IntegracoesRepositorio.RegistrarTesteAsync(Banco, WhatsAppRepositorio.Tipo, false);
+            throw new RegraNegocioException(ex.Message);
+        }
+    });
+
+    private void GerarChaves()
+    {
+        static string Nova() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)).Replace('+', '-').Replace('/', '_');
+        (nuvemChave, nuvemChaveWebhook, chaveGerada) = (Nova(), Nova(), true);
+        Aviso = new("Chaves novas geradas. Copie as duas para a configuração do serviço na nuvem antes de salvar.", TipoAviso.Alerta);
+    }
+
+    private Task SalvarNuvem() => Executar(async () =>
+    {
+        await ConfigNuvem.SalvarAsync(Banco, linhaNuvem, nuvemUrl, nuvemChave, nuvemChaveWebhook);
+        (nuvemChave, nuvemChaveWebhook, chaveGerada) = (null, null, false);
+        await CarregarAsync();
+    }, "Serviço na nuvem salvo.");
+
+    // ---------- Google Drive ----------
+    private ConfigDrive drive = new();
+    private Integracao linhaDrive = new(null, "google_drive", "", [], [], false, null, null, 0);
+    private string? driveSecret;
+
+    private async Task CarregarDrive()
+    {
+        (drive, linhaDrive) = await GoogleDrive.ConfigAsync(Banco);
+        drive.ClientSecret = null;
+    }
+
+    private Task SalvarDrive() => Executar(async () =>
+    {
+        var (guardado, _) = await GoogleDrive.ConfigAsync(Banco);
+        drive.ClientSecret = driveSecret;
+        drive.RefreshToken = guardado.RefreshToken;
+        await GoogleDrive.SalvarAsync(Banco, linhaDrive, drive);
+        driveSecret = null;
+        await CarregarDrive();
+    }, "Google Drive salvo.");
+
+    private Task ConectarDrive() => Executar(async () =>
+    {
+        var (guardado, _) = await GoogleDrive.ConfigAsync(Banco);
+        var segredo = string.IsNullOrWhiteSpace(driveSecret) ? guardado.ClientSecret : driveSecret;
+        Aviso = new("Abrindo a tela do Google no navegador… Autorize e volte para cá.", TipoAviso.Ok);
+        StateHasChanged();
+        var (refresh, conta) = await GoogleDrive.AutorizarAsync(drive.ClientId ?? "", segredo ?? "",
+            url => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }));
+        (drive.ClientSecret, drive.RefreshToken, drive.Conta) = (segredo, refresh, conta);
+        await GoogleDrive.SalvarAsync(Banco, linhaDrive, drive);
+        driveSecret = null;
+        await CarregarDrive();
+        Aviso = new($"Google Drive conectado{(conta is null ? "" : " com " + conta)}.");
+    });
+
+    private Task TestarDrive() => Executar(async () =>
+    {
+        var (c, _) = await GoogleDrive.ConfigAsync(Banco);
+        c.PastaId = drive.PastaId;
+        Aviso = new(await new GoogleDrive(c).TestarAsync() + ".");
+    });
+
+    // ---------- cópias de segurança ----------
+    private ConfigBackup backup = new();
+    private Integracao linhaBackup = new(null, "backup", "", [], [], false, null, null, 0);
+    private UltimaCopia ultima = new(null, null, 0, null, false);
+    private bool restaurando;
+    private string? arquivoRestaurar, senhaRestaurar;
+    private string? CopiaSegurancaPgDump => CopiaSeguranca.AcharPgDump(null);
+
+    private async Task CarregarBackup()
+    {
+        (backup, linhaBackup) = await CopiaSeguranca.ConfigAsync(Banco);
+        backup.Senha = null;
+        backup.Estacao ??= Sessao.Config?.EstacaoNome;
+        ultima = await CopiaSeguranca.UltimaAsync(Banco);
+    }
+
+    private Task SalvarBackup() => Executar(async () =>
+    {
+        await CopiaSeguranca.SalvarConfigAsync(Banco, linhaBackup, backup);
+        await CarregarBackup();
+    }, "Configuração das cópias salva.");
+
+    private Task FazerCopia() => Executar(async () =>
+    {
+        var (c, _) = await CopiaSeguranca.ConfigAsync(Banco);
+        var arquivo = await Guardiao.FazerAgoraAsync(Banco, c, Sessao.Config?.PastaArquivos ?? throw new RegraNegocioException("Sem pasta de arquivos no config.ini."));
+        await CarregarBackup();
+        Aviso = new($"Cópia feita: {arquivo}");
+    });
+
+    private Task AbrirCopia() => Executar(async () =>
+    {
+        if (string.IsNullOrWhiteSpace(arquivoRestaurar) || !File.Exists(arquivoRestaurar.Trim('"')))
+            throw new RegraNegocioException("Informe o caminho de uma cópia .econbk que exista.");
+        var origem = arquivoRestaurar.Trim('"');
+        var destino = Path.ChangeExtension(origem, ".backup");
+        await using (var e = File.OpenRead(origem))
+        await using (var s = File.Create(destino))
+            await CopiaSeguranca.DecifrarAsync(e, s, senhaRestaurar ?? "");
+        senhaRestaurar = null;
+        Aviso = new($"Arquivo para restaurar gerado: {destino}");
+    });
+
+    private Task TestarNuvem() => Executar(async () =>
+    {
+        var (guardada, _) = await ConfigNuvem.LerAsync(Banco);
+        var c = new ConfigNuvem(nuvemUrl, string.IsNullOrWhiteSpace(nuvemChave) ? guardada.Chave : nuvemChave, null);
+        Aviso = new($"Serviço na nuvem: {await new ClienteNuvem(c).TestarAsync()}.");
+    });
+}

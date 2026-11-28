@@ -1,0 +1,322 @@
+@* Exames → "Estruturas e palavras-chave": catálogo compartilhado entre os exames.
+   Remover palavra-chave = ativo false (com Desfazer e "Mostrar removidas"). Vincular não copia a frase. *@
+@using Econcenter.Core.Laudo
+@inherits PaginaBase
+
+<Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+<div class="colunas" style="gap: 18px">
+    <section class="cartao pilha" style="flex: 1 1 260px; max-width: 320px; padding: 12px; gap: 8px">
+        <input aria-label="Buscar estrutura" @bind="busca" @bind:event="oninput" placeholder="Buscar estrutura…" />
+        <form class="linha" style="gap: 6px; flex-wrap: nowrap" @onsubmit="Criar" @onsubmit:preventDefault>
+            <input aria-label="Nome da nova estrutura" @bind="nova" placeholder="Nova estrutura, ex.: Apêndice" />
+            <button class="btn2" disabled="@Ocupado">Criar</button>
+        </form>
+        <MostrarDesativados Valor="mostrarDesativadas" ValorChanged="MudarDesativadas" Texto="Mostrar desativadas" />
+        <div class="lista-estruturas">
+            @foreach (var e in estruturas.Where(e => CatalogoBusca(e.Nome)))
+            {
+                <button type="button" class="item-estrutura @(e.Id == sel?.Id ? "on" : "") @(e.Ativo ? "" : "desativado")" @onclick="() => Escolher(e.Id)">
+                    <strong>@e.Nome</strong>
+                    <small>@e.PalavrasChave palavras-chave · @(e.Exames == 0 ? "em nenhum exame" : e.Exames == 1 ? "1 exame" : $"{e.Exames} exames")@(e.Ativo ? "" : " · desativada")</small>
+                </button>
+            }
+        </div>
+    </section>
+
+    @if (sel is not null)
+    {
+        <section class="cartao pilha" style="flex: 3 1 560px; min-width: 0; gap: 12px">
+            <div class="linha" style="justify-content: space-between; align-items: flex-end; gap: 12px">
+                <div style="flex: 1 1 260px">
+                    <label for="es-nome">Nome da estrutura</label>
+                    <input id="es-nome" value="@nomeSel" @onchange="Renomear" style="font-weight: 700; font-size: 17px" disabled="@(!sel.Ativo)" />
+                </div>
+                <div class="linha" style="gap: 6px">
+                    @if (sel.Ativo)
+                    {
+                        <button type="button" class="btn" @onclick="NovaFrase">+ Nova palavra-chave</button>
+                        <button type="button" class="btn2" @onclick="AbrirVinculo">Vincular de outra estrutura</button>
+                    }
+                    <BotaoAtivo Ativo="sel.Ativo" Nome="@($"a estrutura {sel.Nome}")" AoAlternar="AlternarEstrutura" />
+                </div>
+            </div>
+            <div class="help" style="margin: 0">@(uso.Count == 0
+                ? "Ainda não está em nenhum exame. Adicione pelo pop-up do exame."
+                : $"Usada em {uso.Count} {(uso.Count == 1 ? "exame" : "exames")}: {string.Join(", ", uso.Take(6))}{(uso.Count > 6 ? "…" : "")}. Renomear aqui muda em todos.")</div>
+
+            @if (vinculando)
+            {
+                <div class="vincular">
+                    <div class="linha" style="align-items: flex-end; gap: 8px">
+                        <div style="flex: 0 1 220px">
+                            <label for="v-de">Pegar palavras-chave de</label>
+                            <select id="v-de" value="@vincularDe" @onchange="MudarOrigem">
+                                @foreach (var o in estruturas.Where(x => x.Ativo && x.Id != sel.Id && x.PalavrasChave > 0)) { <option value="@o.Id">@o.Nome</option> }
+                            </select>
+                        </div>
+                        <div style="flex: 1 1 200px"><input aria-label="Buscar para vincular" value="@buscaVinculo" @oninput="BuscarVinculo" placeholder="Buscar…" /></div>
+                        <button type="button" class="lnk lnk-ok" @onclick="() => vinculando = false">Fechar</button>
+                    </div>
+                    <div class="help" style="margin: 0">Vincular não copia: a frase continua uma só. Se for editada, muda nas duas estruturas.</div>
+                    <div class="pilha" style="max-height: 240px; overflow-y: auto; gap: 4px">
+                        @foreach (var f in paraVincular)
+                        {
+                            <button type="button" class="item-vincular" @onclick="() => Vincular(f)">
+                                @if (!string.IsNullOrWhiteSpace(f.Rotulo)) { <strong style="color: #0B5554">@f.Rotulo – </strong> }
+                                @SemCampos(f.Texto) <span style="color: var(--primaria); font-weight: 700">+ vincular</span>
+                            </button>
+                        }
+                        @if (paraVincular.Count == 0) { <div class="help">Nada para vincular daqui.</div> }
+                    </div>
+                </div>
+            }
+
+            @if (edicao is not null)
+            {
+                <div class="caixa-edicao">
+                    <div style="font-weight: 700">@(edicao.Id is null ? $"Nova palavra-chave em {sel.Nome}" : $"Editar palavra-chave de {sel.Nome}")</div>
+                    <div class="grid2">
+                        <div><label for="f-rot">Palavra-chave (rótulo)</label><input id="f-rot" @bind="edicao.Rotulo" placeholder="Ex.: ESTEATOSE HEPÁTICA GRAU LEVE" /></div>
+                        <div><label for="f-grp">Grupo (opcional)</label><input id="f-grp" @bind="edicao.Grupo" placeholder="Ex.: Esteatose" /></div>
+                    </div>
+                    <div>
+                        <label for="f-txt">Texto que entra no laudo · campos aparecem como {c1}, {c2}…</label>
+                        <textarea id="f-txt" rows="3" maxlength="@(TextoLaudo.LimiteCaracteres)" @bind="edicao.Texto" @bind:event="oninput"></textarea>
+                        <div class="contador">@TextoLaudo.Contador(edicao.Texto)</div>
+                    </div>
+                    <EditorCampos Id="f-txt" Texto="@edicao.Texto" Campos="edicao.Campos" Exemplo="Ex.: Lobo" AoMudar="r => { edicao.Texto = r.Texto; edicao.Campos = r.Campos; }" />
+                    <div><label for="f-conc">Conclusão sugerida quando esta frase for usada (opcional)</label><input id="f-conc" @bind="edicao.ConclusaoSugerida" placeholder="Ex.: Esteatose hepática grau leve." /></div>
+                    <div class="linha">
+                        <button type="button" class="btn" disabled="@Ocupado" @onclick="SalvarFrase">Salvar palavra-chave</button>
+                        <button type="button" class="btn2" @onclick="() => edicao = null">Cancelar</button>
+                    </div>
+                </div>
+            }
+
+            <div class="linha" style="gap: 8px">
+                <input aria-label="Buscar palavra-chave" @bind="buscaFrase" @bind:event="oninput" placeholder="Buscar nas @frases.Count(f => f.Ativo) palavras-chave de @sel.Nome…" style="flex: 1 1 260px" />
+                <MostrarDesativados Valor="mostrarRemovidas" ValorChanged="MudarRemovidas" Texto="Mostrar removidas" />
+            </div>
+
+            @foreach (var g in Grupos())
+            {
+                <div class="pilha" style="gap: 4px">
+                    <div class="grupo-titulo">@g.Key · @g.Count()</div>
+                    @foreach (var f in g)
+                    {
+                        <div class="frase @(f.Vinculada ? "vinculada" : "") @(f.Ativo ? "" : "desativado")">
+                            <div class="texto">
+                                @if (!string.IsNullOrWhiteSpace(f.Rotulo)) { <strong style="color: #0B5554">@f.Rotulo – </strong> }
+                                <TextoComCampos Texto="@f.Texto" Campos="f.Campos" />
+                                @if (!string.IsNullOrWhiteSpace(f.ConclusaoSugerida)) { <div style="font-size: 12px; color: #7A3A06">→ conclusão: @f.ConclusaoSugerida</div> }
+                                <div class="linha" style="gap: 6px; margin-top: 2px">
+                                    @if (f.Vinculada) { <span class="tag tag-roxa">VINCULADA · vem de @f.Origem</span> }
+                                    @if (!f.Vinculada && f.TambemEm.Count > 0) { <span class="tag tag-roxa">TAMBÉM EM @string.Join(", ", f.TambemEm).ToUpperInvariant()</span> }
+                                    @if (!f.Ativo) { <span class="tag tag-cinza">REMOVIDA</span> }
+                                </div>
+                            </div>
+                            <div class="linha" style="flex: none; gap: 0; align-items: flex-start">
+                                @if (f.Ativo && !f.Vinculada) { <button type="button" class="lnk lnk-ok pq" @onclick="() => EditarFrase(f)">Editar</button> }
+                                @if (f.Vinculada) { <button type="button" class="lnk lnk-ok pq" @onclick="() => Desvincular(f)">Desvincular</button> }
+                                else if (f.Ativo) { <button type="button" class="lnk pq" @onclick="() => AlternarFrase(f, false)">Remover</button> }
+                                else { <button type="button" class="lnk lnk-ok pq" @onclick="() => AlternarFrase(f, true)">Restaurar</button> }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            @if (!Grupos().Any()) { <div class="help">Nenhuma palavra-chave aqui. Use "+ Nova palavra-chave" ou "Vincular de outra estrutura".</div> }
+        </section>
+    }
+</div>
+
+@code {
+    /// <summary>Estrutura para abrir já selecionada (vinda do "editar no catálogo" do pop-up).</summary>
+    [Parameter] public long? Abrir { get; set; }
+
+    private List<EstruturaCatalogo> estruturas = [];
+    private EstruturaCatalogo? sel;
+    private string nomeSel = "";
+    private List<string> uso = [];
+    private List<FraseLista> frases = [];
+    private List<FraseLista> paraVincular = [];
+    private string busca = "", nova = "", buscaFrase = "", buscaVinculo = "";
+    private bool mostrarDesativadas, mostrarRemovidas, vinculando;
+    private long vincularDe;
+    private FraseEdicao? edicao;
+
+    protected override async Task CarregarAsync()
+    {
+        estruturas = await CatalogoRepositorio.ListarAsync(Banco, mostrarDesativadas);
+        var id = sel?.Id ?? Abrir ?? estruturas.FirstOrDefault(e => e.Ativo)?.Id;
+        await SelecionarAsync(id);
+    }
+
+    private async Task SelecionarAsync(long? id)
+    {
+        sel = estruturas.FirstOrDefault(e => e.Id == id) ?? estruturas.FirstOrDefault();
+        if (sel is null) return;
+        nomeSel = sel.Nome;
+        uso = await CatalogoRepositorio.UsoAsync(Banco, sel.Id);
+        frases = await CatalogoRepositorio.FrasesAsync(Banco, sel.Id, mostrarRemovidas);
+    }
+
+    private bool CatalogoBusca(string nome) => busca.Trim().Length == 0 || CatalogoRepositorioSemAcento(nome).Contains(CatalogoRepositorioSemAcento(busca));
+
+    private static string CatalogoRepositorioSemAcento(string s) =>
+        new string(s.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .ToArray()).ToLowerInvariant().Trim();
+
+    private IEnumerable<IGrouping<string, FraseLista>> Grupos()
+    {
+        var q = CatalogoRepositorioSemAcento(buscaFrase);
+        return frases.Where(f => q.Length == 0 || CatalogoRepositorioSemAcento($"{f.Rotulo} {f.Texto} {f.Grupo}").Contains(q))
+                     .GroupBy(f => f.Vinculada ? "VINCULADAS DE OUTRAS ESTRUTURAS"
+                                   : (f.Grupo ?? (string.IsNullOrWhiteSpace(f.Rotulo) ? "FRASES SEM RÓTULO" : "COM PALAVRA-CHAVE")).ToUpperInvariant());
+    }
+
+    private static string SemCampos(string t) => System.Text.RegularExpressions.Regex.Replace(t, @"\{c\d+\}", "___");
+
+    private Task Escolher(long id) => Executar(async () =>
+    {
+        (edicao, vinculando, buscaFrase, Aviso) = (null, false, "", null);
+        await SelecionarAsync(id);
+    });
+
+    private async Task MudarDesativadas(bool v) { mostrarDesativadas = v; await Executar(CarregarAsync); }
+    private async Task MudarRemovidas(bool v) { mostrarRemovidas = v; await Executar(() => SelecionarAsync(sel?.Id)); }
+
+    private Task Criar()
+    {
+        var n = nova.Trim();
+        return Executar(async () =>
+        {
+            var id = await CatalogoRepositorio.CriarAsync(Banco, n);
+            nova = "";
+            sel = null;
+            estruturas = await CatalogoRepositorio.ListarAsync(Banco, mostrarDesativadas);
+            await SelecionarAsync(id);
+        }, $"Estrutura \"{n}\" criada. Cadastre ou vincule as palavras-chave.");
+    }
+
+    private Task Renomear(ChangeEventArgs e)
+    {
+        var novo = e.Value?.ToString() ?? "";
+        var s = sel!;
+        if (novo.Trim() == s.Nome) return Task.CompletedTask;
+        return Executar(async () =>
+        {
+            await CatalogoRepositorio.RenomearAsync(Banco, s.Id, s.VersaoLinha, novo);
+            await CarregarAsync();
+        }, $"Estrutura renomeada para \"{novo.Trim()}\" em todos os exames.");
+    }
+
+    private Task AlternarEstrutura(bool ativo)
+    {
+        var s = sel!;
+        int nova = 0;
+        return Executar(async () =>
+        {
+            nova = await CatalogoRepositorio.AlternarAtivoAsync(Banco, s, ativo);
+            await CarregarAsync();
+        }, ativo ? "Estrutura ativada." : "Estrutura desativada: some das listas, mas os exames e laudos antigos continuam com ela.",
+        ativo ? null : async () =>
+        {
+            await CatalogoRepositorio.AlternarAtivoAsync(Banco, s with { VersaoLinha = nova }, true);
+            await CarregarAsync();
+        });
+    }
+
+    private void NovaFrase() => (edicao, vinculando) = (new FraseEdicao(), false);
+
+    private void EditarFrase(FraseLista f) => (edicao, vinculando) = (new FraseEdicao
+    {
+        Id = f.Id, VersaoLinha = f.VersaoLinha, Rotulo = f.Rotulo, Grupo = f.Grupo, Texto = f.Texto, Campos = [.. f.Campos],
+        ConclusaoSugerida = f.ConclusaoSugerida,
+    }, false);
+
+    private Task SalvarFrase()
+    {
+        var f = edicao!;
+        var outras = f.Id is null ? [] : frases.FirstOrDefault(x => x.Id == f.Id)?.TambemEm ?? [];
+        return Executar(async () =>
+        {
+            await CatalogoRepositorio.SalvarFraseAsync(Banco, sel!.Id, f);
+            edicao = null;
+            await CarregarAsync();
+        }, f.Id is null ? $"Palavra-chave criada em {sel!.Nome}."
+            : "Palavra-chave atualizada" + (outras.Count > 0 ? $" (vale também em {string.Join(", ", outras)})." : "."));
+    }
+
+    private Task AlternarFrase(FraseLista f, bool ativo)
+    {
+        int nova = 0;
+        return Executar(async () =>
+        {
+            nova = await CatalogoRepositorio.AlternarFraseAsync(Banco, f.Id, f.VersaoLinha, ativo);
+            await CarregarAsync();
+        }, ativo ? "Palavra-chave restaurada." : "Palavra-chave removida. Ela fica guardada (laudos antigos não mudam).",
+        ativo ? null : async () =>
+        {
+            await CatalogoRepositorio.AlternarFraseAsync(Banco, f.Id, nova, true);
+            await CarregarAsync();
+        });
+    }
+
+    private Task Desvincular(FraseLista f)
+    {
+        int nova = 0;
+        var s = sel!;
+        return Executar(async () =>
+        {
+            nova = await CatalogoRepositorio.AlternarVinculoAsync(Banco, f.VinculoId!.Value, f.VinculoVersao, false);
+            await CarregarAsync();
+        }, $"Palavra-chave desvinculada de {s.Nome} (continua em {f.Origem}).", async () =>
+        {
+            await CatalogoRepositorio.AlternarVinculoAsync(Banco, f.VinculoId!.Value, nova, true);
+            await CarregarAsync();
+        });
+    }
+
+    private async Task AbrirVinculo()
+    {
+        (vinculando, edicao, buscaVinculo) = (!vinculando, null, "");
+        if (!vinculando) return;
+        vincularDe = estruturas.FirstOrDefault(x => x.Ativo && x.Id != sel!.Id && x.PalavrasChave > 0)?.Id ?? 0;
+        await Executar(CarregarParaVincular);
+    }
+
+    private async Task MudarOrigem(ChangeEventArgs e)
+    {
+        vincularDe = long.TryParse(e.Value?.ToString(), out var v) ? v : 0;
+        await Executar(CarregarParaVincular);
+    }
+
+    private async Task BuscarVinculo(ChangeEventArgs e)
+    {
+        buscaVinculo = e.Value?.ToString() ?? "";
+        await Executar(CarregarParaVincular);
+    }
+
+    private async Task CarregarParaVincular() =>
+        paraVincular = vincularDe == 0 ? [] : await CatalogoRepositorio.FrasesParaVincularAsync(Banco, vincularDe, sel!.Id, buscaVinculo);
+
+    private Task Vincular(FraseLista f)
+    {
+        var s = sel!;
+        var de = estruturas.FirstOrDefault(x => x.Id == vincularDe)?.Nome;
+        long vinculo = 0;
+        return Executar(async () =>
+        {
+            vinculo = await CatalogoRepositorio.VincularAsync(Banco, s.Id, f.Id);
+            await CarregarAsync();
+            await CarregarParaVincular();
+        }, $"Vinculada a {s.Nome}. Ela continua pertencendo a {de}.", async () =>
+        {
+            await CatalogoRepositorio.AlternarVinculoAsync(Banco, vinculo, 1, false);
+            await CarregarAsync();
+        });
+    }
+}

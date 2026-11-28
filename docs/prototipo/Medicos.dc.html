@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Médicos que encaminham</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#F4F7F7}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+.nav a{display:block;padding:12px 14px;border-radius:8px;color:#D6E8E7;text-decoration:none;font-size:15px;font-weight:500}
+.nav a:hover{background:#1A504E;color:#fff}
+.nav a.on{background:#E3F1F0;color:#0F3B3A;font-weight:600}
+.card{background:#fff;border:1px solid #DDE5E4;border-radius:12px;padding:20px;box-sizing:border-box}
+.btn{padding:12px 18px;border-radius:8px;background:#0B6B6A;color:#fff;font-weight:600;font-size:15px;border:0;cursor:pointer;font-family:inherit;min-height:44px}
+.btn2{padding:11px 16px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;font-weight:600;font-size:15px;background:#fff;cursor:pointer;font-family:inherit;min-height:44px}
+.lnk{background:none;border:0;padding:8px;font:600 14px Inter,sans-serif;color:#0B6B6A;cursor:pointer;min-height:40px}
+.del{background:none;border:0;padding:8px;font:600 14px Inter,sans-serif;color:#A1350B;cursor:pointer;min-height:40px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:#4F6463;font-weight:600;padding:10px 12px;border-bottom:1px solid #DDE5E4;white-space:nowrap}
+td{padding:12px;border-bottom:1px solid #EEF2F2;vertical-align:middle}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input,select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #B9CCCB;border-radius:8px;font-size:15px;font-family:inherit;color:#12302F;background:#fff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1000px; background: #F4F7F7">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #0F3B3A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D6E8E7; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a class="on" href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D6E8E7; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 28px">Médicos que encaminham</h1>
+<div style="font-size: 15px; color: #4F6463; margin-top: 4px">{{nParc}} parceiros · {{nPoss}} possíveis parceiros para contatar</div>
+</div>
+<button type="button" class="btn" onClick="{{startNew}}">+ Novo médico</button>
+</div>
+<sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="background: #E3F1F0; color: #0B5554; border-radius: 8px; padding: 12px 14px; font-weight: 600">{{msg}}</div></sc-if>
+<section class="card" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: end">
+<div style="grid-column: span 2"><label for="mq">Buscar por nome, clínica, telefone ou código</label><input id="mq" type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Ex.: Dra. Lívia, Clínica São José, MED-000042"></div>
+<div><label for="mf">Mostrar</label><select id="mf" value="{{f}}" onChange="{{onF}}"><option value="">Todos</option><option value="Parceiro">Só parceiros</option><option value="Possível parceiro">Só possíveis parceiros</option><option value="__off">Desativados</option></select></div>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="card" style="flex: 3 1 640px; min-width: 0; padding: 8px 8px 4px">
+<div style="overflow-x: auto">
+<table>
+<thead><tr><th>Código</th><th>Médico</th><th>Contato</th><th>Clínica</th><th>Encaminhou</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<tr>
+<td style="font-size: 13px; font-weight: 700; color: #0B6B6A; white-space: nowrap">{{r.code}}</td>
+<td><div style="font-weight: 600">{{r.nome}}</div><span style="{{r.chip}}">{{r.sit}}</span></td>
+<td style="font-size: 14px; white-space: nowrap">{{r.tel}}<div style="color: #4F6463">{{r.email}}</div><button type="button" onClick="{{r.zap}}" aria-label="Abrir WhatsApp de {{r.nome}}" style="margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; background: #DCF3E4; color: #0B5A2E; border: 1px solid #9FD6B3; border-radius: 999px; padding: 6px 12px; font: 600 13px Inter, sans-serif; cursor: pointer; min-height: 34px">WhatsApp</button></td>
+<td style="font-size: 14px">{{r.clinica}}</td>
+<td style="font-size: 14px; white-space: nowrap"><strong>{{r.n}}</strong> pacientes<div style="color: #4F6463">{{r.ult}}</div></td>
+<td style="text-align: right"><div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+<button type="button" class="lnk" onClick="{{r.edit}}">Editar</button>
+<button type="button" onClick="{{r.toggle}}" style="{{r.togStyle}}">{{r.togLabel}}</button>
+</div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+<aside class="card" style="flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{noForm}}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; font-size: 18px">Para que serve</h2>
+<p style="margin: 0; font-size: 15px; color: #4F6463; line-height: 1.5">Guarde aqui os médicos que mandam pacientes e os que você quer conquistar. Na agenda, a recepção escolhe quem encaminhou cada paciente, e a contagem ao lado se atualiza sozinha.</p>
+<p style="margin: 0; font-size: 15px; color: #4F6463; line-height: 1.5">O botão WhatsApp abre a conversa com o médico pelo número cadastrado.</p>
+</sc-if>
+<sc-if value="{{hasForm}}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 18px">{{formTitle}}</h2>
+<div><label for="m-nome">Nome</label><input id="m-nome" value="{{form.nome}}" onChange="{{h.nome}}" placeholder="Ex.: Dra. Lívia Medeiros"></div>
+<div><label for="m-tel">Telefone / WhatsApp</label><input id="m-tel" value="{{form.tel}}" onChange="{{h.tel}}" placeholder="(84) 9 0000-0000"></div>
+<div><label for="m-email">E-mail</label><input id="m-email" value="{{form.email}}" onChange="{{h.email}}" placeholder="opcional"></div>
+<div><label for="m-cli">Clínica ou local de trabalho</label><input id="m-cli" value="{{form.clinica}}" onChange="{{h.clinica}}" placeholder="Ex.: Clínica São José, Caicó"></div>
+<div><label for="m-sit">Situação</label><select id="m-sit" value="{{form.sit}}" onChange="{{h.sit}}"><option>Parceiro</option><option>Possível parceiro</option></select></div>
+<sc-if value="{{err}}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 10px 12px; font-size: 14px">Preencha pelo menos o nome e um contato.</div></sc-if>
+<div style="display: flex; gap: 10px"><button type="button" class="btn" onClick="{{save}}">Salvar</button><button type="button" class="btn2" onClick="{{close}}">Cancelar</button></div>
+</sc-if>
+</aside>
+</div>
+<div style="font-size: 13px; color: #4F6463">Nomes e contatos são exemplos. No modelo, as mudanças valem enquanto a tela estiver aberta.</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { q: '', f: '', editing: null, form: null, err: false, asking: null, msg: '', next: 48,
+      docs: [
+        { id: 42, nome: 'Dra. Lívia Medeiros', tel: '(84) 9 9811-2200', email: 'livia@exemplo.com', clinica: 'Clínica da Mulher, Caicó', sit: 'Parceiro', n: 38, ult: '26/11/2026' },
+        { id: 17, nome: 'Dr. Fábio Dantas', tel: '(84) 9 9702-3344', email: '', clinica: 'Hospital do Seridó', sit: 'Parceiro', n: 25, ult: '24/11/2026' },
+        { id: 31, nome: 'Dra. Patrícia Araújo', tel: '(84) 9 8810-5566', email: 'patricia@exemplo.com', clinica: 'Endocrinologia Seridó', sit: 'Parceiro', n: 14, ult: '19/11/2026' },
+        { id: 45, nome: 'Dr. Ricardo Nóbrega', tel: '(84) 9 9420-7788', email: '', clinica: 'UBS Paraíba, Caicó', sit: 'Possível parceiro', n: 2, ult: '02/10/2026' },
+        { id: 46, nome: 'Dra. Helena Batista', tel: '(84) 9 8123-9900', email: 'helena@exemplo.com', clinica: 'Clínica Vida, Jardim do Seridó', sit: 'Possível parceiro', n: 0, ult: 'nunca' },
+        { id: 47, nome: 'Dr. Marcos Azevedo', tel: '(84) 9 9988-1122', email: '', clinica: 'Ortopedia Caicó', sit: 'Possível parceiro', n: 1, ult: '15/08/2026' }
+      ] };
+  }
+  renderVals() {
+    const s = this.state;
+    const empty = { nome: '', tel: '', email: '', clinica: '', sit: 'Possível parceiro' };
+    const code = id => 'MED-' + String(id).padStart(6, '0');
+    const q = s.q.trim().toLowerCase(), qd = q.replace(/[^0-9]/g, '');
+    const rows = s.docs.filter(d => (s.f === '__off' ? d.ativo === false : d.ativo !== false && (!s.f || d.sit === s.f)) && (!q || d.nome.toLowerCase().includes(q) || d.clinica.toLowerCase().includes(q) || code(d.id).toLowerCase().includes(q) || (qd.length >= 3 && d.tel.replace(/[^0-9]/g, '').includes(qd))))
+      .sort((a, b) => b.n - a.n)
+      .map(d => ({ ...d, code: code(d.id), ult: d.n ? 'último ' + d.ult : 'ainda não encaminhou',
+        chip: 'display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;' + (d.sit === 'Parceiro' ? 'background:#E3F1F0;color:#0B5554' : 'background:#FDF1E3;color:#7A3A06'),
+        togLabel: d.ativo === false ? 'Ativar' : 'Desativar', togStyle: 'background:none;border:0;padding:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px;color:' + (d.ativo === false ? '#0B6B6A' : '#A1350B'),
+        zap: () => this.setState({ msg: 'No sistema de verdade, abre a conversa de WhatsApp com ' + d.nome + '.' }),
+        edit: () => this.setState({ editing: d.id, form: { ...d }, err: false, msg: '' }),
+        toggle: () => this.setState({ docs: this.state.docs.map(x => x.id === d.id ? { ...x, ativo: x.ativo === false } : x), msg: d.nome + (d.ativo === false ? ' ativado de novo.' : ' desativado. Some das listas, mas o histórico de encaminhamentos continua.') }) }));
+    const h = {}; Object.keys(empty).forEach(k => { h[k] = e => this.setState({ form: { ...this.state.form, [k]: e.target.value } }); });
+    return {
+      rows, h, form: s.form || empty, hasForm: !!s.form, noForm: !s.form,
+      formTitle: s.editing === 'new' ? 'Novo médico' : 'Editar médico', err: s.err,
+      q: s.q, f: s.f, onQ: e => this.setState({ q: e.target.value }), onF: e => this.setState({ f: e.target.value }),
+      nParc: s.docs.filter(d => d.ativo !== false && d.sit === 'Parceiro').length, nPoss: s.docs.filter(d => d.ativo !== false && d.sit !== 'Parceiro').length,
+      hasMsg: !!s.msg, msg: s.msg,
+      startNew: () => this.setState({ editing: 'new', form: { ...empty }, err: false, msg: '' }),
+      close: () => this.setState({ editing: null, form: null, err: false }),
+      save: () => {
+        const f = this.state.form;
+        if (!f.nome.trim() || !(f.tel.trim() || f.email.trim())) { this.setState({ err: true }); return; }
+        if (this.state.editing === 'new') this.setState({ docs: [...this.state.docs, { ...f, id: this.state.next, n: 0, ult: '' }], next: this.state.next + 1, editing: null, form: null, msg: f.nome + ' cadastrado com o código ' + code(this.state.next) + '.' });
+        else this.setState({ docs: this.state.docs.map(d => d.id === this.state.editing ? { ...d, ...f } : d), editing: null, form: null, msg: f.nome + ' atualizado.' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

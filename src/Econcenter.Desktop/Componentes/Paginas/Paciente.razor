@@ -1,0 +1,166 @@
+@page "/pacientes/novo"
+@page "/pacientes/{Id:long}"
+@* Ficha do paciente — referência: docs/prototipo/Paciente.dc.html e Cadastro.dc.html.
+   Todos os exames (clicar mostra o laudo guardado), dados para completar depois, desativar/ativar. *@
+@inherits PaginaBase
+@using Econcenter.Desktop.Componentes.Pacientes
+@inject NavigationManager Nav
+
+<div class="pagina" style="gap: 18px">
+    @if (!Usuario.Pode(Permissoes.PacVer))
+    {
+        <SemPermissao />
+    }
+    else if (p is not null)
+    {
+        <div class="topo">
+            <div>
+                <div class="help" style="margin: 0"><a href="pacientes">Pacientes</a> › @(p.Id is null ? "Novo paciente" : "Ficha")</div>
+                <h1>@(p.Id is null ? "Novo paciente" : p.Nome) @if (p.Id is not null) { <span class="codigo" style="font-size: 16px">@p.Codigo</span> }</h1>
+                @if (p.Id is not null)
+                {
+                    <div class="subtitulo">@Idade · @(string.IsNullOrWhiteSpace(p.Telefone) ? "sem telefone" : p.Telefone) · @(historico.Count == 1 ? "1 exame" : $"{historico.Count} exames") na clínica@(p.Ativo ? "" : " · DESATIVADO")</div>
+                }
+            </div>
+            <div class="linha" style="gap: 8px">
+                @if (p.Id is not null && Usuario.Pode(Permissoes.PacDesativar))
+                {
+                    <BotaoAtivo Ativo="p.Ativo" Nome="@p.Nome" AoAlternar="Alternar" />
+                }
+                @if (p.Id is not null && Usuario.Pode(Permissoes.AgMarcar)) { <a class="btn" href="agenda" style="display: inline-flex; align-items: center; text-decoration: none">+ Marcar novo exame</a> }
+            </div>
+        </div>
+
+        <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+        <div class="colunas">
+            @if (p.Id is not null)
+            {
+                <section class="col-larga pilha" style="gap: 10px">
+                    <h2 style="font-size: 18px">Todos os exames <span class="help">· clique para ver o laudo</span></h2>
+                    @foreach (var e in historico)
+                    {
+                        <button type="button" class="ficha-exame" disabled="@e.Futuro" @onclick="() => laudoExame = e.AtendimentoExameId">
+                            <span><strong>@e.Exame</strong><small>@e.DataHora.ToString("dd/MM/yyyy HH:mm") · @e.AtendimentoCodigo · @StatusAtendimento.Rotulo(e.Status)</small></span>
+                            <span class="st @(e.LaudoId is null ? "st-cinza" : "st-verde")">@(e.Futuro ? "marcado" : e.LaudoStatus is null ? "sem laudo" : RotuloLaudo(e.LaudoStatus))</span>
+                        </button>
+                    }
+                    @if (historico.Count == 0) { <div class="help">Nenhum exame ainda.</div> }
+                </section>
+            }
+            <aside class="cartao col-estreita pilha" style="gap: 10px">
+                <h2 style="font-size: 18px">Dados do paciente</h2>
+                @if (Usuario.Pode(Permissoes.PacCadastrar) && p.Ativo)
+                {
+                    <div><label for="p-nome">Nome completo</label><input id="p-nome" @bind="p.Nome" /></div>
+                    <div class="grid-2c">
+                        <div><label for="p-nasc">Nascimento</label><input id="p-nasc" @bind="p.Nascimento" placeholder="dd/mm/aaaa" /></div>
+                        <div><label for="p-cpf">CPF</label><input id="p-cpf" @bind="p.Cpf" placeholder="000.000.000-00" /></div>
+                        <div><label for="p-tel">WhatsApp / telefone</label><input id="p-tel" @bind="p.Telefone" inputmode="tel" /></div>
+                        <div><label for="p-email">E-mail</label><input id="p-email" type="email" @bind="p.Email" /></div>
+                    </div>
+                    <label class="caixa"><input type="checkbox" checked="@p.Whatsapp" @onchange="e => p.Whatsapp = e.Value is true" /> Este número recebe WhatsApp</label>
+                    <div style="font-weight: 700; margin-top: 4px">Endereço (pode completar depois)</div>
+                    <div class="grid-2c">
+                        <div><label for="p-cep">CEP</label><input id="p-cep" @bind="p.Cep" /></div>
+                        <div><label for="p-rua">Rua</label><input id="p-rua" @bind="p.Logradouro" /></div>
+                        <div><label for="p-num">Número</label><input id="p-num" @bind="p.Numero" /></div>
+                        <div><label for="p-comp">Complemento</label><input id="p-comp" @bind="p.Complemento" /></div>
+                        <div><label for="p-bairro">Bairro</label><input id="p-bairro" @bind="p.Bairro" /></div>
+                        <div><label for="p-cidade">Cidade</label><input id="p-cidade" @bind="p.Cidade" /></div>
+                        <div><label for="p-uf">UF</label><input id="p-uf" @bind="p.Uf" maxlength="2" /></div>
+                    </div>
+                    <div><label for="p-obs">Observações</label><textarea id="p-obs" rows="3" @bind="p.Observacoes"></textarea></div>
+                    <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">@(p.Id is null ? "Cadastrar paciente" : "Salvar dados")</button>
+                }
+                else
+                {
+                    <dl class="dl-ficha">
+                        <dt>CPF</dt><dd>@(p.Cpf ?? "—")</dd>
+                        <dt>Nascimento</dt><dd>@(string.IsNullOrWhiteSpace(p.Nascimento) ? "—" : p.Nascimento)</dd>
+                        <dt>WhatsApp</dt><dd>@(p.Telefone ?? "—")</dd>
+                        <dt>E-mail</dt><dd>@(p.Email ?? "—")</dd>
+                        <dt>Cidade</dt><dd>@(p.Cidade ?? "—")</dd>
+                    </dl>
+                }
+            </aside>
+        </div>
+    }
+</div>
+
+@if (laudoExame is { } ae)
+{
+    <LaudoGuardadoModal AtendimentoExameId="ae" PacienteNome="@p?.Nome" AoFechar="() => laudoExame = null" />
+}
+
+@code {
+    [Parameter] public long? Id { get; set; }
+
+    private PacienteEdicao? p;
+    private List<ExameHistorico> historico = [];
+    private long? laudoExame;
+
+    private string Idade => Pessoas.TentarLerData(p?.Nascimento, out var n) ? $"{Pessoas.Idade(n, DateOnly.FromDateTime(DateTime.Today))} anos" : "idade não informada";
+
+    private static string RotuloLaudo(string s) => s switch
+    {
+        "rascunho" => "laudo em andamento",
+        "pronto" => "laudo pronto",
+        "com_medica" => "com a médica",
+        "assinado" => "assinado",
+        "entregue" => "entregue",
+        _ => s,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        OuvirTempoReal("pacientes", "atendimentos", "laudos");
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (p is not null && p.Id != Id) await Executar(CarregarAsync);
+    }
+
+    protected override async Task CarregarAsync()
+    {
+        if (!Usuario.Pode(Permissoes.PacVer)) return;
+        if (Id is null)
+        {
+            p ??= new PacienteEdicao();
+            historico = [];
+            return;
+        }
+        var r = await PacientesRepositorio.ObterAsync(Banco, Id.Value);
+        if (r is null) { Nav.NavigateTo("pacientes"); return; }
+        (p, historico) = (r.Value.Dados, r.Value.Historico);
+    }
+
+    private Task Salvar()
+    {
+        var novo = p!.Id is null;
+        return Executar(async () =>
+        {
+            var id = await PacientesRepositorio.SalvarAsync(Banco, p);
+            if (novo) { Nav.NavigateTo($"pacientes/{id}"); return; }
+            await CarregarAsync();
+        }, novo ? "Paciente cadastrado." : "Dados salvos.");
+    }
+
+    private Task Alternar(bool ativo)
+    {
+        var atual = p!;
+        int nova = 0;
+        return Executar(async () =>
+        {
+            nova = await PacientesRepositorio.AlternarAtivoAsync(Banco, atual.Id!.Value, atual.VersaoLinha, ativo);
+            await CarregarAsync();
+        }, ativo ? $"{atual.Nome} ativado de novo." : $"{atual.Nome} desativado. O histórico e os laudos continuam guardados.",
+        ativo ? null : async () =>
+        {
+            await PacientesRepositorio.AlternarAtivoAsync(Banco, atual.Id!.Value, nova, true);
+            await CarregarAsync();
+        });
+    }
+}

@@ -1,0 +1,425 @@
+@page "/whatsapp"
+@* Atendimento pelo WhatsApp — Fase 6 (permissão wa_atender).
+   Três colunas: conversas | conversa aberta (com envio por mensagem padronizada ou texto livre) | mensagens padronizadas.
+   As mensagens padronizadas têm variáveis automáticas ({paciente}, {data}…) e campos para preencher na hora ({c1}, {c2}…).
+   Enviar põe na fila e manda na hora; o Carteiro (a cada 30 s) envia o que ficou, cria as automáticas e busca as respostas. *@
+@inherits PaginaBase
+@inject Carteiro Carteiro
+@using Econcenter.Dados.WhatsApp
+
+<div class="pagina" style="gap: 14px">
+    <div class="topo">
+        <div>
+            <h1>WhatsApp</h1>
+            <div class="subtitulo">Conversas com os pacientes e mensagens padronizadas.</div>
+        </div>
+        @if (PodeAtender)
+        {
+            <div class="linha">
+                @if (Carteiro.UltimoEm is { } em) { <span class="help" style="margin: 0">atualizado às @em.ToString("HH:mm:ss")</span> }
+                <button type="button" class="btn2" disabled="@Ocupado" @onclick="AtualizarAgora">Atualizar</button>
+            </div>
+        }
+    </div>
+
+    @if (!PodeAtender)
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        @if (!configurado)
+        {
+            <div class="alerta-fixo" role="status">
+                O WhatsApp ainda não está ligado: as mensagens ficam na fila até configurar.
+                @if (Usuario.Pode(Permissoes.CfgSensiveis)) { <a href="integracoes">Configurar em Integrações</a> } else { <span>Peça à administradora para configurar em Integrações.</span> }
+            </div>
+        }
+        else if (Carteiro.Ultimo?.Problema is { } prob)
+        {
+            <div class="alerta-fixo" role="status">@prob</div>
+        }
+        <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+        <div class="wa-painel">
+            @* ---------------- conversas ---------------- *@
+            <section class="cartao wa-coluna" aria-label="Conversas">
+                <div class="linha" style="justify-content: space-between">
+                    <h2 style="font-size: 17px">Conversas</h2>
+                    <button type="button" class="lnk lnk-ok" @onclick="() => (novaConversa, buscaPaciente, achados) = (!novaConversa, string.Empty, [])">+ Nova conversa</button>
+                </div>
+                @if (novaConversa)
+                {
+                    <div class="pilha" style="gap: 6px; background: #F4F7F7; border-radius: 10px; padding: 10px">
+                        <label for="wa-np">Paciente ou número</label>
+                        <input id="wa-np" type="search" value="@buscaPaciente" @oninput="BuscarPaciente" placeholder="Nome, PAC-000123 ou (84) 9…" />
+                        @foreach (var (id, nome, codigo, tel) in achados)
+                        {
+                            <button type="button" class="item-lista" @onclick="() => AbrirNumero(tel, id)">
+                                <strong>@nome</strong> <span class="help" style="margin: 0">@codigo · @Core.Dominio.WhatsApp.Mostrar(Core.Dominio.WhatsApp.Numero(tel))</span>
+                            </button>
+                        }
+                        @if (Core.Dominio.WhatsApp.Numero(buscaPaciente) is { } num)
+                        {
+                            <button type="button" class="btn2" @onclick="() => AbrirNumero(num, null)">Conversar com @Core.Dominio.WhatsApp.Mostrar(num)</button>
+                        }
+                    </div>
+                }
+                <input type="search" aria-label="Buscar conversa" value="@busca" @oninput="Buscar" placeholder="Buscar nome ou número" />
+                <div class="wa-lista">
+                    @foreach (var c in conversas)
+                    {
+                        <button type="button" class="wa-conversa @(c.Telefone == aberta ? "on" : "")" @onclick="() => AbrirNumero(c.Telefone, c.PacienteId)">
+                            <span class="linha" style="justify-content: space-between; flex-wrap: nowrap">
+                                <strong class="wa-nome">@c.Nome</strong>
+                                <span class="help" style="margin: 0; white-space: nowrap">@QuandoCurto(c.UltimaEm)</span>
+                            </span>
+                            <span class="linha" style="justify-content: space-between; flex-wrap: nowrap; gap: 6px">
+                                <span class="wa-previa">@(c.UltimaDirecao == "saida" ? "Você: " : "")@c.UltimaTexto</span>
+                                @if (c.NaoLidas > 0) { <span class="wa-badge" aria-label="@c.NaoLidas não lidas">@c.NaoLidas</span> }
+                            </span>
+                            @if (c.PediuRemarcar) { <span class="chip chip-alerta" style="font-size: 11.5px; padding: 1px 8px">pediu para remarcar</span> }
+                            @if (c.ComFalha) { <span class="chip chip-urgencia" style="font-size: 11.5px; padding: 1px 8px">envio com falha</span> }
+                        </button>
+                    }
+                    @if (conversas.Count == 0) { <div class="help">Nenhuma conversa ainda. Use "+ Nova conversa".</div> }
+                </div>
+            </section>
+
+            @* ---------------- conversa aberta ---------------- *@
+            <section class="cartao wa-coluna wa-chat" aria-label="Conversa">
+                @if (aberta is null)
+                {
+                    <div class="help" style="margin: auto; text-align: center; font-size: 15px">Escolha uma conversa à esquerda<br />ou comece uma nova.</div>
+                }
+                else
+                {
+                    <div class="linha" style="justify-content: space-between; border-bottom: 1px solid #EEF2F2; padding-bottom: 8px">
+                        <div>
+                            <strong style="font-size: 16px">@NomeAberta</strong>
+                            <div class="help" style="margin: 0">@Core.Dominio.WhatsApp.Mostrar(aberta)@(pacienteAberto is { } pa ? $" · {pa.Codigo}" : " · sem cadastro")</div>
+                        </div>
+                        @if (pacienteAberto is { } pac) { <a class="lnk lnk-ok" href="pacientes/@pac.Id">Abrir cadastro</a> }
+                    </div>
+                    <div class="wa-mensagens" id="wa-msgs">
+                        @foreach (var m in mensagens)
+                        {
+                            <div class="wa-bolha @(m.Entrada ? "entrada" : "saida")">
+                                @if (m.ArquivoNome is not null) { <div class="wa-arquivo">📄 @m.ArquivoNome</div> }
+                                <div class="quebra" style="white-space: pre-wrap">@m.Conteudo</div>
+                                <div class="wa-rodape">
+                                    @if (!m.Entrada && (m.Modelo ?? m.Autor) is not null) { <span>@(m.Modelo ?? "")@(m.Modelo is not null && m.Autor is not null ? " · " : "")@m.Autor · </span> }
+                                    @if (m.Tipo is "confirmacao" or "lembrete" or "resultado" or "falta" && !m.Entrada) { <span>automática · </span> }
+                                    <span>@m.CriadoEm.ToString("dd/MM HH:mm")</span>
+                                    @if (!m.Entrada) { <span class="wa-status @m.Status" title="@RotuloStatus(m.Status)">@IconeStatus(m.Status)</span> }
+                                    @if (m.Resposta == "1") { <span class="chip chip-ok" style="font-size: 11px; padding: 0 6px">confirmou</span> }
+                                    @if (m.Resposta == "2") { <span class="chip chip-alerta" style="font-size: 11px; padding: 0 6px">quer remarcar</span> }
+                                </div>
+                                @if (m.Status == "falhou")
+                                {
+                                    <div class="wa-erro">@m.Erro <button type="button" class="lnk lnk-ok pq" @onclick="() => Reenviar(m)">Tentar de novo</button></div>
+                                }
+                            </div>
+                        }
+                        @if (mensagens.Count == 0) { <div class="help" style="text-align: center">Nenhuma mensagem com este número ainda.</div> }
+                    </div>
+
+                    <div class="wa-compor">
+                        @if (usando is not null)
+                        {
+                            <div class="linha" style="justify-content: space-between">
+                                <strong>@usando.Nome</strong>
+                                <button type="button" class="lnk lnk-neutro" @onclick="() => usando = null">× Texto livre</button>
+                            </div>
+                            @if (usando.CamposDoTexto.Count > 0)
+                            {
+                                <div class="grid3">
+                                    @foreach (var c in usando.CamposDoTexto)
+                                    {
+                                        var chave = c.Chave;
+                                        <div><label for="wa-@chave">@c.Rotulo <span class="help" style="display: inline">{@chave}</span></label>
+                                            <input id="wa-@chave" value="@valoresCampos.GetValueOrDefault(chave)" @oninput="e => valoresCampos[chave] = e.Value?.ToString() ?? string.Empty" /></div>
+                                    }
+                                </div>
+                            }
+                            <div class="wa-previa-envio quebra">@TextoPronto</div>
+                            @if (Faltando.Count > 0) { <div class="help" style="color: #A1350B; margin: 0">Falta preencher: @string.Join(", ", Faltando.Select(f => "{" + f + "}"))@(Faltando.Any(f => !f.StartsWith('c')) ? " (o paciente não tem atendimento marcado ou falta dado no cadastro)" : "")</div> }
+                        }
+                        else
+                        {
+                            <textarea aria-label="Mensagem" rows="3" maxlength="4000" @bind="textoLivre" @bind:event="oninput" placeholder="Escreva a mensagem… ou escolha uma mensagem padronizada à direita"></textarea>
+                        }
+                        <div class="linha" style="justify-content: flex-end">
+                            <button type="button" class="btn" disabled="@(Ocupado || !PodeEnviar)" @onclick="Enviar">Enviar</button>
+                        </div>
+                    </div>
+                }
+            </section>
+
+            @* ---------------- mensagens padronizadas ---------------- *@
+            <section class="cartao wa-coluna" aria-label="Mensagens padronizadas">
+                <div class="linha" style="justify-content: space-between">
+                    <h2 style="font-size: 17px">Mensagens padronizadas</h2>
+                    @if (editando is null) { <button type="button" class="lnk lnk-ok" @onclick="NovoModelo">+ Nova</button> }
+                </div>
+                @if (editando is not null)
+                {
+                    <div class="pilha" style="gap: 10px">
+                        <div><label for="mm-nome">Nome</label><input id="mm-nome" @bind="editando.Nome" placeholder="Ex.: Valor do exame" /></div>
+                        <div>
+                            <label for="mm-texto">Texto</label>
+                            <textarea id="mm-texto" rows="7" maxlength="2000" @bind="editando.Texto" @bind:event="oninput" placeholder="Olá, {paciente}! O exame de {c1} custa R$ {c2}."></textarea>
+                            <div class="linha" style="gap: 4px; margin-top: 4px">
+                                <button type="button" class="chip-modelo" @onclick="InserirCampo">+ campo {c@(TextoMensagem.Campos(editando.Texto).Count + 1)}</button>
+                                @foreach (var (k, d) in TextoMensagem.Variaveis)
+                                {
+                                    <button type="button" class="chip-modelo" title="@d" @onclick="() => InserirVariavel(k)">{@k}</button>
+                                }
+                            </div>
+                        </div>
+                        @foreach (var c in TextoMensagem.Campos(editando.Texto))
+                        {
+                            var chave = c;
+                            <div><label for="mm-r-@chave">Nome do campo {@chave} (aparece na hora de enviar)</label>
+                                <input id="mm-r-@chave" value="@editando.Rotulos.GetValueOrDefault(chave)" placeholder="Ex.: Valor" @oninput="e => editando.Rotulos[chave] = e.Value?.ToString() ?? string.Empty" /></div>
+                        }
+                        <div>
+                            <label for="mm-auto">Enviar sozinha</label>
+                            <select id="mm-auto" @bind="editando.Automatico">
+                                <option value="">Não (só quando alguém escolher)</option>
+                                @foreach (var (v, t, _) in MensagemAutomatica.Todas) { <option value="@v">@t</option> }
+                            </select>
+                            <div class="help">Ligue ou desligue cada envio automático em Integrações.</div>
+                        </div>
+                        @if (provedor == Core.Dominio.WhatsApp.Meta)
+                        {
+                            <div><label for="mm-meta">Nome do modelo aprovado na Meta</label><input id="mm-meta" @bind="editando.ModeloMeta" placeholder="ex.: confirmacao_exame" />
+                                <div class="help">Na API oficial, mensagem para quem não falou com a clínica nas últimas 24 h precisa de modelo aprovado. As variáveis vão na ordem do texto.</div></div>
+                        }
+                        <div class="linha">
+                            <button type="button" class="btn" disabled="@Ocupado" @onclick="SalvarModelo">Salvar</button>
+                            <button type="button" class="btn2" @onclick="() => editando = null">Cancelar</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="wa-lista">
+                        @foreach (var m in modelos)
+                        {
+                            <div class="wa-modelo @(usando?.Id == m.Id ? "on" : "")">
+                                <div class="linha" style="justify-content: space-between; flex-wrap: nowrap">
+                                    <strong>@m.Nome</strong>
+                                    @if (m.Automatico is not null) { <span class="chip chip-ok" style="font-size: 11px; padding: 1px 8px" title="Enviada sozinha">auto · @MensagemAutomatica.Titulo(m.Automatico)</span> }
+                                </div>
+                                <div class="wa-previa" style="white-space: normal">@Curto(m.Texto, 110)</div>
+                                <div class="linha" style="gap: 2px">
+                                    @if (aberta is not null) { <button type="button" class="lnk lnk-ok pq" @onclick="() => Usar(m)">Usar</button> }
+                                    <button type="button" class="lnk lnk-neutro pq" @onclick="() => EditarModelo(m)">Editar</button>
+                                    <BotaoAtivo Ativo="true" Nome="@m.Nome" AoAlternar="a => DesativarModelo(m)" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="help">Use {c1}, {c2}… para o que muda a cada envio (valor, data, exame). As variáveis entre chaves, como {paciente} e {data}, são preenchidas sozinhas com o próximo atendimento do paciente.</div>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Conversa> conversas = [];
+    private List<MensagemConversa> mensagens = [];
+    private List<ModeloMensagem> modelos = [];
+    private string busca = "";
+    private string? aberta;
+    private (long Id, string Nome, string Codigo)? pacienteAberto;
+    private Dictionary<string, string?> variaveis = [];
+    private ModeloMensagem? usando;
+    private Dictionary<string, string> valoresCampos = [];
+    private string textoLivre = "";
+    private ModeloMensagemEdicao? editando;
+    private bool configurado;
+    private string provedor = "";
+    private bool novaConversa;
+    private string buscaPaciente = "";
+    private List<(long, string, string, string)> achados = [];
+    private CancellationTokenSource? digitando;
+
+    private bool PodeAtender => Usuario.Pode(Permissoes.WaAtender);
+    private string NomeAberta => pacienteAberto?.Nome ?? conversas.FirstOrDefault(c => c.Telefone == aberta)?.Nome ?? Core.Dominio.WhatsApp.Mostrar(aberta);
+
+    private Dictionary<string, string?> Valores
+    {
+        get
+        {
+            var v = new Dictionary<string, string?>(variaveis);
+            foreach (var (k, x) in valoresCampos) v[k] = x;
+            return v;
+        }
+    }
+
+    private string TextoPronto => usando is null ? textoLivre : TextoMensagem.Preencher(usando.Texto, Valores);
+
+    /// <summary>O que falta: campos {cN} vazios (menos os marcados como opcionais) e variáveis sem valor.</summary>
+    private List<string> Faltando => usando is null ? []
+        : TextoMensagem.Faltando(usando.Texto, Valores)
+            .Where(f => !(f.StartsWith('c') && usando.CamposDoTexto.FirstOrDefault(c => c.Chave == f)?.Rotulo.Contains("opcional", StringComparison.OrdinalIgnoreCase) == true))
+            .ToList();
+
+    private bool PodeEnviar => aberta is not null && (usando is null ? !string.IsNullOrWhiteSpace(textoLivre) : Faltando.Count == 0);
+
+    protected override async Task OnInitializedAsync()
+    {
+        OuvirTempoReal("mensagens", "modelos_mensagem", "integracoes");
+        Carteiro.AoMudar += AoCarteiro;
+        await base.OnInitializedAsync();
+    }
+
+    private void AoCarteiro() => InvokeAsync(StateHasChanged);
+
+    public override void Dispose()
+    {
+        Carteiro.AoMudar -= AoCarteiro;
+        base.Dispose();
+    }
+
+    protected override async Task CarregarAsync()
+    {
+        if (!PodeAtender) return;
+        var (cfg, _, _) = await WhatsAppRepositorio.ConfigAsync(Banco);
+        (configurado, provedor) = (cfg.Habilitado && cfg.Falta() is null, cfg.Provedor);
+        conversas = await WhatsAppRepositorio.ConversasAsync(Banco, busca);
+        modelos = await WhatsAppRepositorio.ModelosAsync(Banco);
+        if (aberta is not null)
+        {
+            mensagens = await WhatsAppRepositorio.MensagensAsync(Banco, aberta);
+            if (mensagens.Any(m => m.Entrada)) await WhatsAppRepositorio.MarcarLidasAsync(Banco, aberta);
+        }
+    }
+
+    private Task AtualizarAgora() => Executar(async () =>
+    {
+        await Carteiro.RodarAsync(Banco);
+        await CarregarAsync();
+    });
+
+    private async Task Buscar(ChangeEventArgs e)
+    {
+        busca = e.Value?.ToString() ?? "";
+        if (!await Esperar()) return;
+        await Executar(CarregarAsync);
+    }
+
+    private async Task BuscarPaciente(ChangeEventArgs e)
+    {
+        buscaPaciente = e.Value?.ToString() ?? "";
+        if (!await Esperar()) return;
+        await Executar(async () => achados = await WhatsAppRepositorio.BuscarPacientesAsync(Banco, buscaPaciente));
+    }
+
+    private async Task<bool> Esperar()
+    {
+        digitando?.Cancel();
+        var cts = digitando = new CancellationTokenSource();
+        try { await Task.Delay(300, cts.Token); return true; } catch (TaskCanceledException) { return false; }
+    }
+
+    private async Task AbrirNumero(string telefone, long? pacienteId)
+    {
+        if (Core.Dominio.WhatsApp.Numero(telefone) is not { } n) { Aviso = new("Número de WhatsApp inválido.", TipoAviso.Alerta); return; }
+        (aberta, novaConversa, usando, textoLivre, valoresCampos) = (n, false, null, "", []);
+        await Executar(async () =>
+        {
+            pacienteAberto = pacienteId is { } id
+                ? (await WhatsAppRepositorio.PacienteDoTelefoneAsync(Banco, n)) is { } p && p.Id == id ? p : await PacientePorId(id)
+                : await WhatsAppRepositorio.PacienteDoTelefoneAsync(Banco, n);
+            variaveis = await WhatsAppRepositorio.VariaveisAsync(Banco, pacienteAberto?.Id, null);
+            await CarregarAsync();
+        });
+    }
+
+    private async Task<(long, string, string)?> PacientePorId(long id) =>
+        await PacientesRepositorio.ObterAsync(Banco, id) is { } p ? (id, p.Dados.Nome, p.Dados.Codigo) : null;
+
+    private void Usar(ModeloMensagem m) => (usando, valoresCampos, editando) = (m, [], null);
+
+    private Task Enviar()
+    {
+        var tel = aberta!;
+        var texto = TextoPronto;
+        var modelo = usando;
+        return Executar(async () =>
+        {
+            var id = await WhatsAppRepositorio.EnfileirarAsync(Banco, tel, texto, "manual", pacienteAberto?.Id, null, modelo?.Id);
+            (usando, textoLivre, valoresCampos) = (null, "", []);
+            var (ok, erro) = await Mensageiro.EnviarAgoraAsync(Banco, id);
+            await CarregarAsync();
+            if (!ok) Aviso = new(erro ?? "A mensagem ficou na fila e sai no próximo envio.", TipoAviso.Alerta);
+        });
+    }
+
+    private Task Reenviar(MensagemConversa m) => Executar(async () =>
+    {
+        await WhatsAppRepositorio.ReenviarAsync(Banco, m.Id);
+        var (ok, erro) = await Mensageiro.EnviarAgoraAsync(Banco, m.Id);
+        await CarregarAsync();
+        Aviso = ok ? new("Mensagem enviada.") : new(erro ?? "Continua na fila.", TipoAviso.Alerta);
+    });
+
+    // ---------- mensagens padronizadas ----------
+    private void NovoModelo() => (editando, Aviso) = (new ModeloMensagemEdicao(), null);
+    private void EditarModelo(ModeloMensagem m) => (editando, Aviso) = (WhatsAppRepositorio.ParaEdicao(m), null);
+
+    private void InserirVariavel(string chave) => editando!.Texto += "{" + chave + "}";
+
+    private void InserirCampo()
+    {
+        var n = TextoMensagem.Campos(editando!.Texto).Count + 1;
+        editando.Texto += $"{{c{n}}}";
+    }
+
+    private Task SalvarModelo()
+    {
+        var e = editando!;
+        return Executar(async () =>
+        {
+            await WhatsAppRepositorio.SalvarModeloAsync(Banco, e);
+            editando = null;
+            await CarregarAsync();
+        }, $"Mensagem \"{e.Nome.Trim()}\" salva.");
+    }
+
+    private Task DesativarModelo(ModeloMensagem m)
+    {
+        var nova = 0;
+        return Executar(async () =>
+        {
+            nova = await WhatsAppRepositorio.AlternarModeloAsync(Banco, m.Id, m.VersaoLinha, false);
+            if (usando?.Id == m.Id) usando = null;
+            await CarregarAsync();
+        }, $"Mensagem \"{m.Nome}\" desativada.", async () =>
+        {
+            await WhatsAppRepositorio.AlternarModeloAsync(Banco, m.Id, nova, true);
+            await CarregarAsync();
+        });
+    }
+
+    // ---------- apresentação ----------
+    private static string Curto(string? s, int n) => s is null ? "" : s.Length > n ? s[..n] + "…" : s;
+
+    private static string QuandoCurto(DateTime d) =>
+        d.Date == DateTime.Today ? d.ToString("HH:mm") : d.Date == DateTime.Today.AddDays(-1) ? "ontem" : d.ToString("dd/MM");
+
+    private static string IconeStatus(string s) => s switch
+    {
+        "pendente" or "enviando" => "🕓", "enviada" => "✓", "entregue" or "respondida" => "✓✓", "lida" => "✓✓", "falhou" => "⚠", _ => "",
+    };
+
+    private static string RotuloStatus(string s) => s switch
+    {
+        "pendente" => "Na fila", "enviando" => "Enviando", "enviada" => "Enviada", "entregue" => "Entregue", "lida" => "Lida",
+        "respondida" => "Respondida", "falhou" => "Não foi enviada", _ => s,
+    };
+}

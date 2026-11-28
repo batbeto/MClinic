@@ -1,0 +1,182 @@
+@page "/medicos"
+@* Médicos que encaminham — referência: docs/prototipo/Medicos.dc.html (permissão med_cad).
+   Parceiros e possíveis parceiros, contagem de pacientes encaminhados (vem da Agenda),
+   botão WhatsApp embaixo do telefone (nunca escondido atrás do painel) e ações da linha empilhadas. *@
+@inherits PaginaBase
+
+<div class="pagina" style="gap: 18px">
+    <div class="topo">
+        <div>
+            <h1>Médicos que encaminham</h1>
+            <div class="subtitulo">@NParceiros parceiros · @NPossiveis possíveis parceiros para contatar</div>
+        </div>
+        @if (PodeEditar) { <button type="button" class="btn" @onclick="Novo">+ Novo médico</button> }
+    </div>
+
+    @if (!PodeEditar)
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+        <section class="cartao grid2" style="padding: 16px 20px; grid-template-columns: 2fr 1fr">
+            <div><label for="mq">Buscar por nome, clínica, telefone ou código</label><input id="mq" type="search" value="@busca" @oninput="Buscar" placeholder="Ex.: Dra. Lívia, Clínica São José, MED-000042" /></div>
+            <div>
+                <label for="mf">Mostrar</label>
+                <select id="mf" @bind="filtro" @bind:after="Recarregar">
+                    <option value="">Todos</option>
+                    <option value="@SituacaoMedico.Parceiro">Só parceiros</option>
+                    <option value="@SituacaoMedico.Possivel">Só possíveis parceiros</option>
+                    <option value="__off">Desativados</option>
+                </select>
+            </div>
+        </section>
+
+        <div class="colunas" style="gap: 20px">
+            <section class="cartao lista col-larga">
+                <div class="tabela-rolagem">
+                    <table>
+                        <thead><tr><th>Código</th><th>Médico</th><th>Contato</th><th>Clínica</th><th>Encaminhou</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var m in medicos.OrderByDescending(x => x.Pacientes).ThenBy(x => x.Nome))
+                            {
+                                <tr class="@(m.Ativo ? "" : "desativado") @(editando?.Id == m.Id ? "editando" : "")">
+                                    <td class="codigo">@m.Codigo</td>
+                                    <td>
+                                        <div style="font-weight: 600">@m.Nome</div>
+                                        <span class="chip @(m.Situacao == SituacaoMedico.Parceiro ? "sit-parceiro" : "sit-possivel")" style="margin-top: 4px; font-size: 12px; padding: 2px 8px">@SituacaoMedico.Rotulo(m.Situacao)</span>
+                                    </td>
+                                    <td style="font-size: 14px; white-space: nowrap">
+                                        @(m.Telefone ?? "—")
+                                        @if (!string.IsNullOrWhiteSpace(m.Email)) { <div class="help" style="margin: 0">@m.Email</div> }
+                                        @if (Pessoas.LinkWhatsapp(m.Telefone) is { } zap)
+                                        {
+                                            <div><a class="btn-zap" href="@zap" target="_blank" rel="noopener" aria-label="Abrir WhatsApp de @m.Nome">WhatsApp</a></div>
+                                        }
+                                    </td>
+                                    <td style="font-size: 14px">@(m.Clinica ?? "—")</td>
+                                    <td style="white-space: nowrap"><strong>@m.Pacientes</strong> @(m.Pacientes == 1 ? "paciente" : "pacientes")<div class="help" style="margin: 0">@(m.Ultimo is { } u ? $"último {u:dd/MM/yyyy}" : "ainda não encaminhou")</div></td>
+                                    <td class="acoes">
+                                        <div class="acoes-pilha">
+                                            @if (m.Ativo) { <button type="button" class="lnk lnk-ok" @onclick="() => Editar(m)">Editar</button> }
+                                            <BotaoAtivo Ativo="m.Ativo" Nome="@m.Nome" AoAlternar="a => Alternar(m, a)" />
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (medicos.Count == 0) { <div class="help" style="padding: 16px">Nenhum médico encontrado.</div> }
+            </section>
+
+            <aside class="cartao col-estreita pilha" style="gap: 12px">
+                @if (editando is null)
+                {
+                    <h2 style="font-size: 18px">Para que serve</h2>
+                    <p class="help" style="font-size: 15px; line-height: 1.5; margin: 0">Guarde aqui os médicos que mandam pacientes e os que você quer conquistar. Na agenda, a recepção escolhe quem encaminhou cada paciente, e a contagem ao lado se atualiza sozinha.</p>
+                    <p class="help" style="font-size: 15px; line-height: 1.5; margin: 0">O botão WhatsApp abre a conversa com o médico pelo número cadastrado.</p>
+                }
+                else
+                {
+                    <h2 style="font-size: 18px">@(editando.Id is null ? "Novo médico" : "Editar médico")</h2>
+                    <div><label for="m-nome">Nome</label><input id="m-nome" @bind="editando.Nome" placeholder="Ex.: Dra. Lívia Medeiros" /></div>
+                    <div><label for="m-tel">Telefone / WhatsApp</label><input id="m-tel" @bind="editando.Telefone" inputmode="tel" placeholder="(84) 9 0000-0000" /></div>
+                    <div><label for="m-email">E-mail</label><input id="m-email" type="email" @bind="editando.Email" placeholder="opcional" /></div>
+                    <div class="grid2" style="grid-template-columns: 2fr 1fr">
+                        <div><label for="m-crm">CRM</label><input id="m-crm" @bind="editando.Crm" inputmode="numeric" placeholder="opcional" /></div>
+                        <div><label for="m-uf">UF</label><input id="m-uf" @bind="editando.CrmUf" maxlength="2" placeholder="RN" style="text-transform: uppercase" /></div>
+                    </div>
+                    <div class="help" style="margin-top: -6px">CRM e UF vão na guia do convênio (SP/SADT).</div>
+                    <div><label for="m-cli">Clínica ou local de trabalho</label><input id="m-cli" @bind="editando.Clinica" placeholder="Ex.: Clínica São José, Caicó" /></div>
+                    <div>
+                        <label for="m-sit">Situação</label>
+                        <select id="m-sit" @bind="editando.Situacao">
+                            <option value="@SituacaoMedico.Parceiro">Parceiro</option>
+                            <option value="@SituacaoMedico.Possivel">Possível parceiro</option>
+                        </select>
+                    </div>
+                    <div class="linha">
+                        <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar</button>
+                        <button type="button" class="btn2" @onclick="() => editando = null">Cancelar</button>
+                    </div>
+                }
+            </aside>
+        </div>
+        <div class="help">Nada é apagado: médico desativado some das listas, mas o histórico de encaminhamentos continua.</div>
+    }
+</div>
+
+@code {
+    private List<MedicoLista> medicos = [];
+    private List<MedicoLista> todosAtivos = [];
+    private string busca = "", filtro = "";
+    private MedicoEdicao? editando;
+    private CancellationTokenSource? digitando;
+
+    private bool PodeEditar => Usuario.Pode(Permissoes.MedCadastro);
+    private int NParceiros => todosAtivos.Count(m => m.Situacao == SituacaoMedico.Parceiro);
+    private int NPossiveis => todosAtivos.Count(m => m.Situacao == SituacaoMedico.Possivel);
+
+    protected override async Task OnInitializedAsync()
+    {
+        OuvirTempoReal("medicos", "atendimentos");
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task CarregarAsync()
+    {
+        if (!PodeEditar) return;
+        todosAtivos = await MedicosRepositorio.ListarAsync(Banco, null, null, false);
+        var off = filtro == "__off";
+        medicos = await MedicosRepositorio.ListarAsync(Banco, busca, off || filtro == "" ? null : filtro, off);
+    }
+
+    private Task Recarregar() => Executar(CarregarAsync);
+
+    private async Task Buscar(ChangeEventArgs e)
+    {
+        busca = e.Value?.ToString() ?? "";
+        digitando?.Cancel();
+        var cts = digitando = new CancellationTokenSource();
+        try { await Task.Delay(300, cts.Token); } catch (TaskCanceledException) { return; }
+        await Recarregar();
+    }
+
+    private void Novo() => (editando, Aviso) = (new MedicoEdicao { Situacao = SituacaoMedico.Possivel }, null);
+
+    private void Editar(MedicoLista m) => (editando, Aviso) = (new MedicoEdicao
+    {
+        Id = m.Id, VersaoLinha = m.VersaoLinha, Nome = m.Nome, Telefone = m.Telefone, Email = m.Email, Clinica = m.Clinica, Situacao = m.Situacao, Crm = m.Crm, CrmUf = m.CrmUf,
+    }, null);
+
+    private Task Salvar()
+    {
+        var m = editando!;
+        var novo = m.Id is null;
+        long id = 0;
+        return Executar(async () =>
+        {
+            id = await MedicosRepositorio.SalvarAsync(Banco, m);
+            editando = null;
+            await CarregarAsync();
+            if (novo) Aviso = new($"{m.Nome.Trim()} cadastrado com o código {Codigos.Formatar(Codigos.Medico, id)}.");
+        }, novo ? null : $"{m.Nome.Trim()} atualizado.");
+    }
+
+    private Task Alternar(MedicoLista m, bool ativo)
+    {
+        int nova = 0;
+        return Executar(async () =>
+        {
+            nova = await MedicosRepositorio.AlternarAtivoAsync(Banco, m.Id, m.VersaoLinha, ativo);
+            await CarregarAsync();
+        }, ativo ? $"{m.Nome} ativado de novo." : $"{m.Nome} desativado. Some das listas, mas o histórico de encaminhamentos continua.",
+        ativo ? null : async () =>
+        {
+            await MedicosRepositorio.AlternarAtivoAsync(Banco, m.Id, nova, true);
+            await CarregarAsync();
+        });
+    }
+}

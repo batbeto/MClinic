@@ -1,0 +1,59 @@
+/* Fase 6: painel de atendimento do WhatsApp */
+.wa-painel { display: grid; grid-template-columns: minmax(240px, 300px) minmax(360px, 1fr) minmax(260px, 340px); gap: 14px; align-items: stretch; height: calc(100vh - 190px); min-height: 520px; }
+@media (max-width: 1150px) { .wa-painel { grid-template-columns: 1fr; height: auto; } }
+.wa-coluna { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px; }
+.wa-lista { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+.wa-conversa { text-align: left; font-family: inherit; color: var(--texto); cursor: pointer; padding: 9px 10px; border-radius: 10px; background: #fff; border: 1px solid #DDE5E4; display: flex; flex-direction: column; gap: 3px; min-height: 44px; }
+.wa-conversa.on { background: #F1F8F7; border: 2px solid var(--primaria); }
+.wa-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-previa { font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.wa-badge { flex: none; min-width: 20px; height: 20px; border-radius: 999px; background: #1E8E4E; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+.wa-chat { padding-bottom: 10px; }
+.wa-mensagens { flex: 1 1 auto; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #EFEAE2; border-radius: 10px; }
+.wa-bolha { max-width: 78%; padding: 8px 10px; border-radius: 10px; font-size: 14.5px; line-height: 1.4; box-shadow: 0 1px 1px rgba(0,0,0,.08); }
+.wa-bolha.saida { align-self: flex-end; background: #D9FDD3; border-top-right-radius: 3px; }
+.wa-bolha.entrada { align-self: flex-start; background: #fff; border-top-left-radius: 3px; }
+.wa-rodape { font-size: 11.5px; color: #667781; margin-top: 4px; display: flex; gap: 4px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.wa-status.lida { color: #53BDEB; font-weight: 700; }
+.wa-status.falhou { color: #A1350B; }
+.wa-erro { font-size: 12.5px; color: #A1350B; margin-top: 4px; }
+.wa-arquivo { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.wa-compor { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #EEF2F2; padding-top: 10px; }
+.wa-previa-envio { background: #F4F7F7; border-radius: 8px; padding: 8px 10px; font-size: 14px; white-space: pre-wrap; max-height: 160px; overflow-y: auto; }
+.wa-modelo { border: 1px solid #DDE5E4; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.wa-modelo.on { border: 2px solid var(--primaria); background: #F1F8F7; }
+.opcao-linha { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid #EEF2F2; }
+
+/* Login: imagem de fundo (Configurações › Aparência) e crédito de quem construiu o sistema */
+.login { position: relative; flex-direction: column; gap: 16px; }
+.login.com-fundo { background-size: cover; background-position: center; background-repeat: no-repeat; }
+.login.com-fundo::before { content: ""; position: absolute; inset: 0; background: rgba(15, 30, 30, .35); }
+.login > * { position: relative; }
+.login.com-fundo .cartao { box-shadow: 0 10px 40px rgba(0, 0, 0, .3); }
+.credito-login { font-size: 12px; color: var(--suave); text-align: center; }
+.login.com-fundo .credito-login { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.credito-menu { font-size: 11px; color: rgba(255, 255, 255, .55); margin-top: 8px; line-height: 1.4; }
+.fundo-previa { width: 320px; height: 180px; border-radius: 10px; border: 1px dashed #9CC5C3; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: var(--suave); background-color: #F4F7F7; }
+
+/* Instalador do Cliente (protótipo InstaladorCliente) */
+.instalador { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; background: #fff; }
+.instalador aside { background: #F0F5FB; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; }
+.instalador aside .titulo { font-size: 18px; font-weight: 700; color: #1E3A5F; padding: 0 6px; }
+.instalador aside .sub { font-size: 13px; color: var(--suave); padding: 0 6px 14px; }
+.instalador .passo { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 6px; font-size: 14px; }
+.instalador .passo span { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: none; background: #DDE5E4; color: #1E3A5F; }
+.instalador .passo.on { background: #E6EEF8; color: #1E3A5F; font-weight: 700; }
+.instalador .passo.on span { background: #1E3A5F; color: #fff; }
+.instalador .passo.feito span { background: #7FB4F0; }
+.instalador main { padding: 32px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+.instalador h1 { font-size: 24px; margin: 0; }
+.instalador .servidor { text-align: left; font-family: inherit; color: var(--texto); cursor: pointer; padding: 14px 16px; border-radius: 8px; background: #fff; border: 1px solid #DDE5E4; display: flex; flex-direction: column; gap: 4px; }
+.instalador .servidor.on { background: #F0F5FB; border: 2px solid #1E3A5F; }
+.instalador .servidor span { font-size: 13px; color: var(--suave); }
+.instalador .checagens { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.instalador .checagens li { display: flex; gap: 10px; align-items: flex-start; }
+.instalador .checagens li span { width: 20px; flex: none; font-weight: 700; }
+.instalador .checagens li.ok span { color: #0B5554; }
+.instalador .checagens li.erro { color: #A1350B; }
+.instalador .checagens li.aviso { color: #7A3A06; }
+.instalador .rodape-inst { display: flex; justify-content: flex-end; gap: 10px; margin-top: auto; padding-top: 20px; }

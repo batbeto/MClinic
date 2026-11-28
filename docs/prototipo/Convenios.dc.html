@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Convênios e guias</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#F4F7F7}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+.nav a{display:block;padding:12px 14px;border-radius:8px;color:#D6E8E7;text-decoration:none;font-size:15px;font-weight:500}
+.nav a:hover{background:#1A504E;color:#fff}
+.nav a.on{background:#E3F1F0;color:#0F3B3A;font-weight:600}
+.card{background:#fff;border:1px solid #DDE5E4;border-radius:12px;padding:20px;box-sizing:border-box}
+.btn{padding:11px 16px;border-radius:8px;background:#0B6B6A;color:#fff;font-weight:600;font-size:14px;border:0;cursor:pointer;font-family:inherit;min-height:44px}
+.btn2{padding:10px 14px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;font-weight:600;font-size:14px;background:#fff;cursor:pointer;font-family:inherit;min-height:44px}
+.lnk{background:none;border:0;padding:6px 8px;font:600 13px Inter,sans-serif;color:#0B6B6A;cursor:pointer;min-height:36px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12.5px;color:#4F6463;font-weight:600;padding:9px 10px;border-bottom:1px solid #DDE5E4;white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid #EEF2F2;vertical-align:middle}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input,select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #B9CCCB;border-radius:8px;font-size:15px;font-family:inherit;color:#12302F;background:#fff}
+.k{font-size:12px;color:#4F6463}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1300px; background: #F4F7F7">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #0F3B3A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D6E8E7; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a class="on" href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D6E8E7; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div>
+<h1 style="margin: 0; font-size: 28px">Convênios e guias</h1>
+<div style="font-size: 15px; color: #4F6463; margin-top: 4px">Planos de saúde, guias SP/SADT no padrão TISS, lotes de cobrança e glosas.</div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #DDE5E4" role="tablist" aria-label="Seções de convênios">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+<sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="background: #E3F1F0; color: #0B5554; border-radius: 8px; padding: 10px 14px; font-weight: 600; font-size: 14px">{{msg}}</div></sc-if>
+
+<sc-if value="{{tConv}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section class="card" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 18px">Convênios aceitos</h2><button type="button" class="lnk" onClick="{{newConv}}">+ Novo</button></div>
+<sc-for list="{{convs}}" as="c" hint-placeholder-count="3">
+<button type="button" onClick="{{c.pick}}" style="{{c.style}}"><span style="display: block; font-weight: 700">{{c.nome}}</span><span style="display: block; font-size: 12.5px; color: #4F6463">{{c.code}} · paga em {{c.prazo}} dias · {{c.n}} guias abertas</span></button>
+</sc-for>
+</section>
+<section class="card" style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap"><h2 style="margin: 0; font-size: 18px">{{cv.nome}} <span style="font-size: 13px; color: #0B6B6A">{{cv.code}}</span> <span style="font-size: 12px; color: #6B7B7A">{{cvState}}</span></h2><button type="button" class="btn2" onClick="{{toggleCv}}">{{cvTog}}</button></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<div><label for="cv-ans">Registro ANS da operadora</label><input id="cv-ans" placeholder="nº de 6 dígitos"></div>
+<div><label for="cv-prest">Código da clínica na operadora</label><input id="cv-prest" placeholder="código do prestador"></div>
+<div><label for="cv-prazo">Prazo de pagamento (dias)</label><input id="cv-prazo" value="{{cv.prazo}}"></div>
+<div><label for="cv-envio">Como enviar as guias</label><select id="cv-envio"><option>Arquivo XML no portal da operadora</option><option>Webservice TISS (automático)</option><option>Digitação no portal da operadora</option></select></div>
+<div><label for="cv-aut">Precisa de autorização prévia?</label><select id="cv-aut"><option>Sim, senha antes do exame</option><option>Não</option></select></div>
+<div><label for="cv-tiss">Versão do padrão TISS</label><input id="cv-tiss" placeholder="a versão exigida pela operadora"></div>
+</div>
+<div>
+<div style="font-weight: 700; margin-bottom: 6px">Tabela de preços deste convênio</div>
+<div style="overflow-x: auto"><table>
+<thead><tr><th>Exame</th><th>Código TUSS</th><th style="text-align: right">Valor pago</th></tr></thead>
+<tbody>
+<tr><td>Abdome total</td><td>40901122</td><td style="text-align: right">R$ 140,00</td></tr>
+<tr><td>Mamas e regiões axilares</td><td>40901114</td><td style="text-align: right">R$ 120,00</td></tr>
+<tr><td>Transvaginal</td><td>40901300</td><td style="text-align: right">R$ 130,00</td></tr>
+<tr><td>Tireoide</td><td><span class="k">[confirmar na tabela TUSS]</span></td><td style="text-align: right">R$ 140,00</td></tr>
+<tr><td>Obstétrica morfológica 2º trimestre</td><td><span class="k">[confirmar na tabela TUSS]</span></td><td style="text-align: right">R$ 220,00</td></tr>
+</tbody></table></div>
+<div class="k" style="margin-top: 6px">Valores de exemplo. Cada convênio tem a sua tabela; o código TUSS vai em cada guia.</div>
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{tGuias}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+<div style="width: 220px"><label for="g-st">Situação</label><select id="g-st" value="{{gf}}" onChange="{{onGf}}"><option value="">Todas</option><option>Aguardando autorização</option><option>Autorizada</option><option>Realizada</option><option>No lote</option><option>Paga</option><option>Glosada</option></select></div>
+<div style="width: 180px"><label for="g-cv">Convênio</label><select id="g-cv"><option>Todos</option><option>Unimed</option><option>Cassi</option></select></div>
+<button type="button" class="btn" onClick="{{openGuia}}" style="margin-left: auto">+ Nova guia SP/SADT</button>
+</div>
+<sc-if value="{{guiaForm}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 12px; border-color: #9CC5C3">
+<h2 style="margin: 0; font-size: 17px">Nova guia SP/SADT</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<div><label for="ng-pac">Paciente</label><input id="ng-pac" value="Maria das Graças Silva · PAC-000318"></div>
+<div><label for="ng-cv">Convênio</label><select id="ng-cv"><option>Unimed</option><option>Cassi</option></select></div>
+<div><label for="ng-cart">Nº da carteirinha</label><input id="ng-cart" placeholder="número do cartão do plano"></div>
+<div><label for="ng-val">Validade da carteirinha</label><input id="ng-val" type="date"></div>
+<div><label for="ng-med">Médico solicitante</label><select id="ng-med"><option>Dra. Lívia Medeiros · MED-000042</option><option>Dr. Fábio Dantas · MED-000017</option></select></div>
+<div><label for="ng-ex">Exame (TUSS)</label><select id="ng-ex"><option>Abdome total · 40901122</option><option>Mamas e regiões axilares · 40901114</option><option>Transvaginal · 40901300</option></select></div>
+<div><label for="ng-guia">Nº da guia na operadora</label><input id="ng-guia" placeholder="se a operadora já deu"></div>
+<div><label for="ng-senha">Senha de autorização</label><input id="ng-senha" placeholder="quando o convênio exige"></div>
+</div>
+<div style="display: flex; gap: 10px"><button type="button" class="btn" onClick="{{saveGuia}}">Salvar guia</button><button type="button" class="btn2" onClick="{{closeGuia}}">Cancelar</button></div>
+</section>
+</sc-if>
+<section class="card" style="padding: 8px 8px 4px">
+<div style="overflow-x: auto"><table>
+<thead><tr><th>Guia</th><th>Paciente</th><th>Convênio</th><th>Exame · TUSS</th><th>Senha</th><th>Situação</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{guias}}" as="g" hint-placeholder-count="6">
+<tr>
+<td style="font-weight: 700; color: #0B6B6A; white-space: nowrap">{{g.code}}<div class="k">{{g.data}}</div></td>
+<td>{{g.pac}}<div class="k">carteirinha {{g.cart}}</div></td>
+<td>{{g.conv}}</td>
+<td>{{g.exame}}<div class="k">{{g.tuss}}</div></td>
+<td style="white-space: nowrap">{{g.senha}}</td>
+<td><span style="{{g.chip}}">{{g.sit}}</span></td>
+<td style="text-align: right; white-space: nowrap"><sc-if value="{{g.hasNext}}" hint-placeholder-val="{{ true }}"><button type="button" class="lnk" onClick="{{g.next}}">{{g.nextLabel}}</button></sc-if></td>
+</tr>
+</sc-for>
+</tbody></table></div>
+</section>
+<div class="k">Caminho da guia: aguardando autorização → autorizada → realizada → no lote → paga (ou glosada). As guias nascem sozinhas quando a recepção marca um exame por convênio.</div>
+</sc-if>
+
+<sc-if value="{{tLotes}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="padding: 8px 8px 4px">
+<div style="overflow-x: auto"><table>
+<thead><tr><th>Lote</th><th>Convênio</th><th>Competência</th><th>Guias</th><th style="text-align: right">Valor</th><th>Situação</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{lotes}}" as="l" hint-placeholder-count="4">
+<tr>
+<td style="font-weight: 700; color: #0B6B6A">{{l.code}}</td>
+<td>{{l.conv}}</td><td>{{l.comp}}</td><td>{{l.n}}</td>
+<td style="text-align: right; white-space: nowrap">R$ {{l.valor}}</td>
+<td><span style="{{l.chip}}">{{l.sit}}</span><div class="k">{{l.info}}</div></td>
+<td style="text-align: right; white-space: nowrap"><sc-if value="{{l.aberto}}" hint-placeholder-val="{{ false }}"><button type="button" class="lnk" onClick="{{l.xml}}">Gerar XML TISS</button><button type="button" class="lnk" onClick="{{l.send}}">Enviar</button></sc-if></td>
+</tr>
+</sc-for>
+</tbody></table></div>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px">Glosas para resolver</h2>
+<sc-for list="{{glosas}}" as="gl" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #F1D3B3; background: #FFF8F0; border-radius: 10px">
+<div><div style="font-weight: 600">{{gl.guia}} · {{gl.pac}} · R$ {{gl.valor}}</div><div style="font-size: 13px; color: #7A3A06">Motivo da operadora: {{gl.motivo}}</div></div>
+<button type="button" class="btn2" onClick="{{gl.recurso}}">{{gl.label}}</button>
+</div>
+</sc-for>
+</section>
+</sc-if>
+<div class="k">Nomes, números de guia, senhas e valores são exemplos.</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { tab: 'guias', cvOff: {}, conv: 0, gf: '', form: false, msg: '', rec: {},
+      guias: [
+        { code: 'GP-000321', data: '26/11/2026', pac: 'Maria das Graças Silva', cart: '0 123 4567 8901', conv: 'Unimed', exame: 'Abdome total', tuss: '40901122', senha: '8841207', sit: 'Realizada' },
+        { code: 'GP-000322', data: '26/11/2026', pac: 'Maria das Graças Silva', cart: '0 123 4567 8901', conv: 'Unimed', exame: 'Mamas e regiões axilares', tuss: '40901114', senha: '8841208', sit: 'Realizada' },
+        { code: 'GP-000323', data: '27/11/2026', pac: 'Francisca Batista', cart: '0 987 6543 2100', conv: 'Unimed', exame: 'Transvaginal', tuss: '40901300', senha: '—', sit: 'Aguardando autorização' },
+        { code: 'GP-000318', data: '24/11/2026', pac: 'Luzia Azevedo', cart: '7 7001 2233', conv: 'Cassi', exame: 'Mamas e regiões axilares', tuss: '40901114', senha: '55120', sit: 'Autorizada' },
+        { code: 'GP-000290', data: '15/10/2026', pac: 'Antônio Cirilo Neto', cart: '0 555 1212 3434', conv: 'Unimed', exame: 'Abdome total', tuss: '40901122', senha: '8710033', sit: 'Paga' },
+        { code: 'GP-000287', data: '14/10/2026', pac: 'Damiana Oliveira', cart: '0 444 9898 1010', conv: 'Unimed', exame: 'Transvaginal', tuss: '40901300', senha: '8709921', sit: 'Glosada' }
+      ] };
+  }
+  renderVals() {
+    const s = this.state;
+    const tab = (id, label) => ({ label, on: s.tab === id, pick: () => this.setState({ tab: id, msg: '' }), style: 'padding:12px 16px;background:none;border:0;border-bottom:3px solid ' + (s.tab === id ? '#0B6B6A' : 'transparent') + ';font:600 15px Inter,sans-serif;color:' + (s.tab === id ? '#0F3B3A' : '#4F6463') + ';cursor:pointer;min-height:44px' });
+    const chips = { 'Aguardando autorização': 'background:#FDF1E3;color:#7A3A06', 'Autorizada': 'background:#EAF0FB;color:#2B4C86', 'Realizada': 'background:#E3F1F0;color:#0B5554', 'No lote': 'background:#EFEDFF;color:#4B3B9A', 'Paga': 'background:#EEF2F2;color:#3F5352', 'Glosada': 'background:#FBE3E3;color:#8E1B1B' };
+    const flow = { 'Aguardando autorização': ['Registrar senha', 'Autorizada'], 'Autorizada': ['Marcar realizada', 'Realizada'], 'Realizada': ['Pôr no lote', 'No lote'] };
+    const chip = t => 'display:inline-block;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;' + (chips[t] || chips['Realizada']);
+    const CV = [{ nome: 'Unimed', code: 'CV-000000', prazo: '30', n: 3 }, { nome: 'Cassi', code: 'CV-000001', prazo: '45', n: 1 }];
+    const guias = s.guias.filter(g => !s.gf || g.sit === s.gf).map(g => {
+      const f = flow[g.sit];
+      return { ...g, chip: chip(g.sit), hasNext: !!f, nextLabel: f ? f[0] : '', next: () => this.setState({ guias: this.state.guias.map(x => x.code === g.code ? { ...x, sit: f[1], senha: f[1] === 'Autorizada' && x.senha === '—' ? '8841299' : x.senha } : x), msg: 'Guia ' + g.code + ': ' + f[1].toLowerCase() + '.' }) };
+    });
+    const L = [
+      { code: 'LT-000011', conv: 'Unimed', comp: 'novembro/2026', n: '24', valor: '3.360,00', sit: 'Aberto', info: 'fecha em 30/11' },
+      { code: 'LT-000010', conv: 'Unimed', comp: 'outubro/2026', n: '27', valor: '3.780,00', sit: 'Pago com glosa', info: 'protocolo 884512 · glosa R$ 130,00' },
+      { code: 'LT-000009', conv: 'Cassi', comp: 'outubro/2026', n: '6', valor: '840,00', sit: 'Enviado', info: 'protocolo 20261031-77 · previsão 15/12' }
+    ];
+    const lchip = { 'Aberto': 'background:#EAF0FB;color:#2B4C86', 'Enviado': 'background:#EFEDFF;color:#4B3B9A', 'Pago com glosa': 'background:#FDF1E3;color:#7A3A06' };
+    return {
+      tabs: [tab('convenios', 'Convênios'), tab('guias', 'Guias'), tab('lotes', 'Faturamento e glosas')],
+      tConv: s.tab === 'convenios', tGuias: s.tab === 'guias', tLotes: s.tab === 'lotes',
+      hasMsg: !!s.msg, msg: s.msg,
+      convs: CV.map((c, i) => ({ ...c, pick: () => this.setState({ conv: i }), style: 'text-align:left;font-family:inherit;color:#12302F;cursor:pointer;padding:10px 12px;border-radius:10px;min-height:44px;' + (i === s.conv ? 'background:#F1F8F7;border:2px solid #0B6B6A' : 'background:#fff;border:1px solid #DDE5E4') })),
+      cvState: s.cvOff[s.conv] ? 'DESATIVADO' : '', cvTog: s.cvOff[s.conv] ? 'Ativar convênio' : 'Desativar convênio',
+      toggleCv: () => this.setState({ cvOff: { ...s.cvOff, [s.conv]: !s.cvOff[s.conv] }, msg: s.cvOff[s.conv] ? 'Convênio ativado de novo.' : 'Convênio desativado: não aparece mais para marcar, mas guias e lotes antigos continuam.' }),
+      cv: CV[s.conv], newConv: () => this.setState({ msg: 'No sistema de verdade, abre o cadastro de um convênio novo.' }),
+      gf: s.gf, onGf: e => this.setState({ gf: e.target.value }), guias,
+      guiaForm: s.form, openGuia: () => this.setState({ form: true }), closeGuia: () => this.setState({ form: false }),
+      saveGuia: () => this.setState({ form: false, msg: 'Guia GP-000324 criada. Situação: aguardando autorização.', guias: [{ code: 'GP-000324', data: '26/11/2026', pac: 'Maria das Graças Silva', cart: '0 123 4567 8901', conv: 'Unimed', exame: 'Abdome total', tuss: '40901122', senha: '—', sit: 'Aguardando autorização' }, ...s.guias] }),
+      lotes: L.map(l => ({ ...l, chip: chip(l.sit).replace(/background:[^;]+;color:[^;]+/, lchip[l.sit]), aberto: l.sit === 'Aberto',
+        xml: () => this.setState({ msg: 'Arquivo XML TISS do lote ' + l.code + ' gerado (' + l.n + ' guias). Pronto para enviar à operadora.' }),
+        send: () => this.setState({ msg: 'Lote ' + l.code + ' enviado. O protocolo da operadora fica guardado aqui.' }) })),
+      glosas: [{ guia: 'GP-000287', pac: 'Damiana Oliveira', valor: '130,00', motivo: 'senha de autorização vencida', id: 'a' }].map(g => ({ ...g, label: s.rec[g.id] ? 'Recurso enviado' : 'Fazer recurso', recurso: () => this.setState({ rec: { ...s.rec, [g.id]: true }, msg: 'Recurso da guia ' + g.guia + ' registrado. Ele vai no próximo envio à operadora.' }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

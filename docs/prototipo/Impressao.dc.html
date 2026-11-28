@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Prévia de impressão do laudo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#5E6B6B}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+.btn{padding:12px 18px;border-radius:8px;background:#0B6B6A;color:#fff;font-weight:600;font-size:15px;border:0;cursor:pointer;font-family:inherit;min-height:44px}
+.btn2{display:inline-block;padding:11px 16px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;font-weight:600;font-size:15px;background:#fff;cursor:pointer;font-family:inherit;text-decoration:none}
+label{font-size:14px;font-weight:600}
+select,input{padding:10px 12px;border:1px solid #B9CCCB;border-radius:8px;font-size:15px;font-family:inherit;color:#12302F;background:#fff}
+.pg{font-size:13px;font-weight:600;color:#E4ECEB;margin:0 0 8px}
+</style>
+</helmet>
+<div style="min-height: 1400px; background: #5E6B6B; display: flex; flex-direction: column">
+<div style="background: #fff; border-bottom: 1px solid #DDE5E4; padding: 14px 28px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+<a class="btn2" href="Laudo.dc.html">← Voltar ao laudo</a>
+<div><div style="font-weight: 700; font-size: 17px">Prévia de impressão</div><div style="font-size: 13px; color: #4F6463">Maria das Graças Silva · AT-000451 · 3 exames neste atendimento</div></div>
+</div>
+<button type="button" class="btn" onClick="{{print}}">{{printLabel}}</button>
+</div>
+<div style="background: #fff; border-bottom: 1px solid #DDE5E4; padding: 12px 28px; display: flex; flex-wrap: wrap; gap: 18px; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px">Laudo
+<select value="{{exame}}" onChange="{{onExame}}" aria-label="Laudo">
+<option value="Abdome total">Abdome total · LD-001203</option>
+<option value="Tireoide">Tireoide · LD-001204</option>
+<option value="Mamas e regiões axilares">Mamas e regiões axilares · LD-001205</option>
+</select></label>
+
+<label style="display: flex; align-items: center; gap: 8px"><input type="checkbox" checked="{{all}}" onChange="{{toggleAll}}" style="width: 20px; height: 20px"> Imprimir os 3 laudos do atendimento</label>
+<label style="display: flex; align-items: center; gap: 8px">Cópias <select aria-label="Número de cópias"><option>1</option><option>2</option></select></label>
+<span style="font-size: 13px; color: #4F6463">Papel A4 · as imagens saem pela impressora do aparelho</span>
+<button type="button" class="btn2">Baixar PDF</button>
+</div>
+<sc-if value="{{printed}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #E3F1F0; color: #0B5554; font-weight: 600; font-size: 14px; padding: 10px 28px">{{printedText}}</div>
+</sc-if>
+<div style="padding: 28px 16px 48px; display: flex; flex-direction: column; align-items: center; gap: 28px; overflow-x: auto">
+<div>
+<p class="pg">Laudo · {{exame}}</p>
+<div style="box-shadow: 0 2px 8px rgba(0,0,0,0.3)"><dc-import name="LaudoPagina1" exame="{{exame}}" hint-size="794px,1123px"></dc-import></div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1400}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { exame: 'Abdome total', all: true, printed: false }; }
+  renderVals() {
+    const s = this.state;
+    return {
+      exame: s.exame, all: s.all, printed: s.printed,
+      printLabel: s.all ? 'Imprimir os 3 laudos' : 'Imprimir este laudo',
+      printedText: 'No sistema de verdade, abre a impressora com ' + (s.all ? 'os 3 laudos do atendimento.' : 'este laudo.') + ' As imagens continuam saindo pelo aparelho.',
+      onExame: (e) => this.setState({ exame: e.target.value, printed: false }),
+      toggleAll: () => this.setState({ all: !s.all, printed: false }),
+      print: () => this.setState({ printed: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

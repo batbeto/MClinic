@@ -1,0 +1,152 @@
+@* Edita o config.ini deste computador. Usado no login (com a senha técnica) e em Configurações → Conexão (admin).
+   A senha do banco nunca aparece: deixar em branco mantém a atual; ao salvar ela é cifrada (DPAPI). Nunca mostra IP. *@
+@inject Sessao Sessao
+
+<div class="grid2">
+    @if (Completo)
+    {
+        <div><label for="k-pc">Nome deste computador</label><input id="k-pc" @bind="estacao" /></div>
+    }
+    <div><label for="k-srv">Nome do servidor</label><input id="k-srv" @bind="servidor" /></div>
+    <div><label for="k-port">Porta</label><input id="k-port" @bind="porta" inputmode="numeric" /></div>
+    <div><label for="k-db">Banco</label><input id="k-db" @bind="banco" /></div>
+    <div><label for="k-user">Usuário do banco</label><input id="k-user" @bind="usuario" /></div>
+    <div>
+        <label for="k-pw">Senha do banco</label>
+        <input id="k-pw" type="password" @bind="senha" placeholder="em branco = manter a atual" autocomplete="new-password" />
+        <div class="help">Fica criptografada no config.ini.</div>
+    </div>
+    @if (Completo)
+    {
+        <div><label for="k-files">Pasta dos laudos (PDF)</label><input id="k-files" @bind="pasta" /></div>
+        <div>
+            <label for="k-ssl">Conexão segura (SSL)</label>
+            <select id="k-ssl" @bind="ssl">
+                <option value="Preferir">Usar se o servidor tiver</option>
+                <option value="Exigir">Sim, exigir</option>
+                <option value="Desligado">Não</option>
+            </select>
+        </div>
+    }
+</div>
+
+@if (teste is not null)
+{
+    <div class="borda">
+        <strong>Teste de conexão</strong>
+        @foreach (var e in teste.Etapas)
+        {
+            <div class="etapa @(e.Ok ? "" : "falhou")"><b>@(e.Ok ? "✓" : "✕")</b>@e.Titulo</div>
+        }
+        @if (teste.Falha is { } f)
+        {
+            <div class="help"><strong>@f.Codigo</strong> · @f.Detalhe</div>
+            <div class="help">O que fazer: @f.ComoResolver</div>
+        }
+    </div>
+}
+
+<div class="linha">
+    <button type="button" class="btn2" disabled="@ocupado" @onclick="Testar">@(ocupado ? "Testando…" : "Testar conexão")</button>
+    <button type="button" class="btn" disabled="@ocupado" @onclick="Salvar">Salvar no config.ini deste computador</button>
+</div>
+
+@if (Completo)
+{
+    <div class="linha">
+        <input aria-label="Nome do outro computador" @bind="outroPc" placeholder="Nome do outro computador (ex.: RECEPCAO-02)" style="max-width: 320px" />
+        <button type="button" class="btn2" disabled="@ocupado" @onclick="Gerar">Gerar config.ini para outro computador</button>
+    </div>
+}
+
+@if (mensagem is not null)
+{
+    <div class="@(erro ? "alerta-fixo" : "aviso aviso-ok")" role="@(erro ? "alert" : "status")">@mensagem</div>
+}
+
+@code {
+    /// <summary>true em Configurações (todos os campos); false no login (só o essencial).</summary>
+    [Parameter] public bool Completo { get; set; }
+    /// <summary>Chamado depois de salvar com sucesso.</summary>
+    [Parameter] public EventCallback AoSalvar { get; set; }
+
+    private string estacao = "", servidor = "", porta = "", banco = "", usuario = "", senha = "", pasta = "", ssl = "Preferir", outroPc = "";
+    private ConfigIni? original;
+    private ResultadoTeste? teste;
+    private string? mensagem;
+    private bool erro, ocupado;
+
+    protected override void OnInitialized()
+    {
+        original = Sessao.LerConfigParaEditar() ?? new ConfigIni();
+        (estacao, servidor, porta, banco, usuario, pasta, ssl) = (original.EstacaoNome, original.ServidorNome,
+            original.Porta.ToString(), original.Banco, original.Usuario, original.PastaArquivos, original.Ssl);
+    }
+
+    private ConfigIni? Montar()
+    {
+        if (string.IsNullOrWhiteSpace(servidor) || string.IsNullOrWhiteSpace(banco) || string.IsNullOrWhiteSpace(usuario))
+            return Falhar("Preencha servidor, banco e usuário.");
+        if (!int.TryParse(porta, out var p) || p is <= 0 or > 65535)
+            return Falhar("A porta é um número de 1 a 65535 (o padrão do PostgreSQL é 5432).");
+        if (Completo && string.IsNullOrWhiteSpace(estacao)) return Falhar("Preencha o nome deste computador.");
+        return original! with
+        {
+            EstacaoNome = Completo ? estacao.Trim().ToUpperInvariant() : original!.EstacaoNome,
+            ServidorNome = servidor.Trim(), Porta = p, Banco = banco.Trim(), Usuario = usuario.Trim(),
+            PastaArquivos = Completo ? pasta.Trim() : original!.PastaArquivos, Ssl = ssl,
+        };
+    }
+
+    private ConfigIni? Falhar(string m)
+    {
+        (mensagem, erro) = (m, true);
+        return null;
+    }
+
+    private async Task Testar()
+    {
+        if (Montar() is not { } cfg) return;
+        (ocupado, mensagem, teste) = (true, null, null);
+        try
+        {
+            teste = await Sessao.TestarConfigAsync(cfg, senha);
+            (mensagem, erro) = teste.Ok ? ("Conexão OK.", false) : (null, false);
+        }
+        finally { ocupado = false; }
+    }
+
+    private async Task Salvar()
+    {
+        if (Montar() is not { } cfg) return;
+        ocupado = true;
+        try
+        {
+            await Sessao.SalvarConfigAsync(cfg, senha);
+            original = Sessao.LerConfigParaEditar();
+            senha = "";
+            (mensagem, erro) = ("config.ini deste computador salvo. A nova conexão já está valendo.", false);
+            await AoSalvar.InvokeAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            (mensagem, erro) = ("Não foi possível gravar o config.ini. Abra o sistema como administrador do Windows e tente de novo.", true);
+        }
+        finally { ocupado = false; }
+    }
+
+    private void Gerar()
+    {
+        if (Montar() is not { } cfg) return;
+        if (string.IsNullOrWhiteSpace(outroPc)) { Falhar("Digite o nome do outro computador."); return; }
+        try
+        {
+            var arquivo = Sessao.GerarConfigParaOutro(cfg, senha, outroPc);
+            (mensagem, erro) = ($"config.ini gerado em {arquivo}. Copie para o outro computador e apague daqui depois.", false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            (mensagem, erro) = ("Não foi possível gerar o arquivo. Confira se a pasta pode ser gravada.", true);
+        }
+    }
+}

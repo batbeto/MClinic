@@ -1,0 +1,60 @@
+@* Pop-up com o texto do laudo guardado de um exame (sem imagens: elas saem impressas pelo aparelho). *@
+@inject Sessao Sessao
+@inject NavigationManager Nav
+
+<div class="modal-fundo" @onclick="AoFechar">
+    <div class="laudo-modal" role="dialog" aria-modal="true" aria-label="Laudo guardado do exame" @onclick:stopPropagation="true">
+        <div class="linha" style="justify-content: space-between; align-items: flex-start">
+            <div>
+                <div class="help" style="margin: 0">@PacienteNome</div>
+                <h2>@(laudo?.Exame ?? "Laudo")</h2>
+                @if (laudo is not null) { <div class="help" style="margin: 0">@laudo.DataHora.ToString("dd/MM/yyyy HH:mm")@(laudo.LaudoCodigo is null ? "" : $" · {laudo.LaudoCodigo}")</div> }
+            </div>
+            <button type="button" class="fechar-x" aria-label="Fechar" @onclick="AoFechar">×</button>
+        </div>
+        @if (carregando) { <p>Carregando…</p> }
+        else if (laudo?.Texto is { Length: > 0 } texto)
+        {
+            <div class="laudo-texto quebra">@texto</div>
+            <div class="help" style="margin: 0">Texto guardado do laudo (as imagens ficam impressas pelo aparelho).</div>
+            @if (Sessao.Usuario?.Pode(Permissoes.LdPreencher) == true)
+            {
+                <div class="linha">
+                    <button type="button" class="btn2" @onclick="AbrirEmLaudos">Abrir em Laudos</button>
+                    <span class="help" style="margin: 0">Para rever, imprimir de novo ou, se achar um erro, reabrir para retificar.</span>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="alerta-fixo">O laudo deste exame ainda não foi feito.</div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public long AtendimentoExameId { get; set; }
+    [Parameter] public string? PacienteNome { get; set; }
+    [Parameter] public EventCallback AoFechar { get; set; }
+
+    private LaudoGuardado? laudo;
+    private bool carregando = true;
+
+    private async Task AbrirEmLaudos()
+    {
+        try
+        {
+            if (await LaudoRepositorio.AtendimentoDoExameAsync(Sessao.Banco!, AtendimentoExameId) is { } at)
+                Nav.NavigateTo($"laudos?atendimento={at}");
+        }
+        catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        carregando = true;
+        try { laudo = await PacientesRepositorio.LaudoAsync(Sessao.Banco!, AtendimentoExameId); }
+        catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { laudo = null; }
+        finally { carregando = false; }
+    }
+}

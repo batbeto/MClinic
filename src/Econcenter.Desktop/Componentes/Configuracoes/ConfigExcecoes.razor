@@ -1,0 +1,107 @@
+@* Configurações → Exceções e urgências (cfg_horario). Vale só para aquela data. Nada é apagado: Desativar / Ativar. *@
+@inherits PaginaBase
+
+<Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+<section class="cartao pilha" style="gap: 16px">
+    <div class="topo">
+        <div><h2>Exceções: urgências, plantões e folgas</h2><div class="help">Abra um dia extra (fim de semana, plantão) ou feche um dia (feriado, folga). Vale só para aquela data.</div></div>
+        <MostrarDesativados Valor="todas" ValorChanged="MudarTodas" Texto="Mostrar antigas e desativadas" />
+    </div>
+
+    @if (lista.Count == 0)
+    {
+        <div class="help">Nenhuma exceção daqui para a frente.</div>
+    }
+    @foreach (var x in lista)
+    {
+        <div class="excecao @(x.Ativo ? "" : "desativado")">
+            <div class="linha" style="gap: 12px">
+                <span class="chip @Chip(x.Tipo)">@TiposExcecao.Rotulo(x.Tipo)@(x.Ativo ? "" : " · desativada")</span>
+                <span style="font-weight: 600">@x.Data.ToString("dd/MM/yyyy") (@GradeSemanal.NomeCurto((int)x.Data.DayOfWeek))</span>
+                <span class="help" style="margin: 0; font-size: 14px">@(x.Tipo == TiposExcecao.Fechado ? "dia todo" : $"{x.Inicio:HH\\:mm} às {x.Fim:HH\\:mm}") · @(x.Motivo ?? "—")</span>
+            </div>
+            <BotaoAtivo Ativo="x.Ativo" Nome="@($"a exceção de {x.Data:dd/MM}")" AoAlternar="a => Alternar(x, a)" />
+        </div>
+    }
+
+    <form class="form-cinza" @onsubmit="Adicionar" @onsubmit:preventDefault>
+        <div><label for="ex-data">Data</label><input id="ex-data" type="date" @bind="nova.Data" /></div>
+        <div>
+            <label for="ex-tipo">Tipo</label>
+            <select id="ex-tipo" @bind="nova.Tipo">
+                @foreach (var (v, r) in TiposExcecao.Todos) { <option value="@v">@r</option> }
+            </select>
+        </div>
+        @if (nova.Tipo != TiposExcecao.Fechado)
+        {
+            <div>
+                <label for="ex-ini">Das</label>
+                <select id="ex-ini" @bind="nova.Inicio">@foreach (var t in Horas) { <option value="@t">@t</option> }</select>
+            </div>
+            <div>
+                <label for="ex-fim">Até</label>
+                <select id="ex-fim" @bind="nova.Fim">@foreach (var t in Horas) { <option value="@t">@t</option> }</select>
+            </div>
+        }
+        <div><label for="ex-obs">Observação</label><input id="ex-obs" @bind="nova.Motivo" placeholder="Ex.: plantão de sábado" /></div>
+        <button class="btn" disabled="@Ocupado">Adicionar</button>
+    </form>
+    <div class="help">Mesmo fora do horário, a recepção pode fazer um <strong>Encaixe de urgência</strong> direto na Agenda.</div>
+</section>
+
+@code {
+    private static readonly string[] Horas = GradeSemanal.HorariosDisponiveis().Select(t => t.ToString("HH:mm")).ToArray();
+
+    private sealed class Nova
+    {
+        public DateOnly? Data { get; set; }
+        public string Tipo { get; set; } = TiposExcecao.Urgencia;
+        public string Inicio { get; set; } = "08:00";
+        public string Fim { get; set; } = "12:00";
+        public string? Motivo { get; set; }
+    }
+
+    private List<ExcecaoAgenda> lista = [];
+    private Nova nova = new();
+    private bool todas;
+
+    protected override async Task CarregarAsync() =>
+        lista = await ExcecoesRepositorio.ListarAsync(Banco, todas ? null : DateOnly.FromDateTime(DateTime.Today), todas);
+
+    private async Task MudarTodas(bool v)
+    {
+        todas = v;
+        await Executar(CarregarAsync);
+    }
+
+    private static string Chip(string tipo) => tipo switch
+    {
+        TiposExcecao.Urgencia => "chip-urgencia",
+        TiposExcecao.DiaExtra => "chip-ok",
+        _ => "",
+    };
+
+    private Task Adicionar() => Executar(async () =>
+    {
+        await ExcecoesRepositorio.InserirAsync(Banco, nova.Data, nova.Tipo,
+            TimeOnly.ParseExact(nova.Inicio, "HH:mm"), TimeOnly.ParseExact(nova.Fim, "HH:mm"), nova.Motivo);
+        nova = new() { Tipo = nova.Tipo, Inicio = nova.Inicio, Fim = nova.Fim };
+        await CarregarAsync();
+    }, "Exceção adicionada.");
+
+    private Task Alternar(ExcecaoAgenda x, bool ativo) => Executar(async () =>
+    {
+        var v = await Linhas.AlternarAtivoAsync(Banco, "excecoes_agenda", x.Id, x.VersaoLinha, ativo);
+        await CarregarAsync();
+        if (!ativo) desfazer = () => Reativar(x.Id, v);
+    }, ativo ? "Exceção ativada de novo." : $"Exceção de {x.Data:dd/MM} desativada.", ativo ? null : () => desfazer!());
+
+    private Func<Task>? desfazer;
+
+    private async Task Reativar(long id, int versao)
+    {
+        await Linhas.AlternarAtivoAsync(Banco, "excecoes_agenda", id, versao, true);
+        await CarregarAsync();
+    }
+}

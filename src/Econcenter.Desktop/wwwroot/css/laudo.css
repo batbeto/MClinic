@@ -1,0 +1,25 @@
+/* Fase 3: tela de laudo (protótipo Laudo.dc.html) */
+.barra { height: 8px; border-radius: 999px; background: #E3EAE9; overflow: hidden; }
+.barra > div { height: 100%; border-radius: 999px; background: var(--primaria); }
+.estrutura-laudo.desligada { opacity: .6; }
+.laudo-linha { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-top: 1px solid #EEF2F2; }
+.laudo-linha:first-of-type { border-top: 0; }
+.laudo-linha > input[type=checkbox] { margin-top: 4px; }
+.laudo-linha.desligada .texto-linha { color: #8E9A99; text-decoration: line-through; }
+.laudo-linha.consideracao { background: #FAF8FF; border-radius: 6px; padding: 6px 8px; }
+.texto-linha { font-size: 15px; line-height: 1.8; }
+.rotulo-consideracao { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #4B3B9A; }
+.fnum, .ftxt, .fsel { display: inline-block; width: 74px; min-height: 30px; padding: 2px 6px; border: 1.5px solid var(--primaria); background: #F1F8F7; font-weight: 600; text-align: center; border-radius: 6px; margin: 0 2px; }
+.ftxt { width: 150px; text-align: left; }
+.fsel { width: auto; }
+.sugestao { font-size: 12px; color: #7A3A06; margin-left: 6px; }
+.chip-sugestao { background: #FFF4E8; border: 1px solid #E8B98A; border-radius: 999px; padding: 6px 12px; font: 600 13px Inter, "Segoe UI", sans-serif; color: #7A3A06; cursor: pointer; min-height: 36px; }
+.previa-texto .pv-titulo { font-weight: 750; font-size: 15px; }
+.previa-texto .pv-tecnica { font-size: 12px; color: #6B7877; margin-bottom: 6px; }
+.previa-texto .pv-tituloestrutura, .previa-texto .pv-tituloconclusao { font-weight: 700; font-size: 11px; margin-top: 10px; letter-spacing: .12em; color: #0F3B3A; }
+.previa-texto .pv-linha, .previa-texto .pv-consideracao { font-size: 13px; line-height: 1.45; }
+.previa-texto .pv-consideracao { background: #F5F1FF; border-radius: 4px; padding: 2px 4px; }
+.previa-texto .pv-conclusao { font-size: 13px; line-height: 1.45; font-weight: 600; }
+.previa-texto .pv-rodape { font-size: 12px; color: var(--suave); margin-top: 8px; }
+.previa-texto .pv-vazio { color: #A1350B; }
+.segmentos button:disabled { opacity: .6; cursor: default; }

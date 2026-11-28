@@ -1,0 +1,18 @@
+@* Mensagem do topo da tela. Ok = verde, Alerta = laranja (o que fazer), Erro = vermelho. Com "Desfazer" quando der. *@
+@if (Valor is not null)
+{
+    <div class="aviso aviso-@Valor.Tipo.ToString().ToLowerInvariant()" role="@(Valor.Tipo == TipoAviso.Ok ? "status" : "alert")">
+        <span>@Valor.Texto</span>
+        @if (Valor.Desfazer is not null)
+        {
+            <button type="button" class="lnk lnk-ok" @onclick="AoDesfazer">Desfazer</button>
+        }
+        <button type="button" class="fechar" aria-label="Fechar aviso" @onclick="AoFechar">×</button>
+    </div>
+}
+
+@code {
+    [Parameter] public AvisoTela? Valor { get; set; }
+    [Parameter] public EventCallback AoDesfazer { get; set; }
+    [Parameter] public EventCallback AoFechar { get; set; }
+}

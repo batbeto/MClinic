@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Instalador do Cliente</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+label{display:block;font-size:13.5px;font-weight:600;margin-bottom:5px}
+input,select{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #B9CCCB;border-radius:6px;font-size:14px;font-family:inherit;color:#12302F;background:#fff}
+</style>
+</helmet>
+<div style="width: 980px; height: 700px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; color: #12302F; background: #fff; border: 1px solid #9AA8A7; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 36px; flex: none; background: #F3F3F3; border-bottom: 1px solid #DDDDDD; display: flex; align-items: center; justify-content: space-between; padding-left: 12px; font-size: 13px">
+<span>Instalador do Cliente</span>
+<span style="display: flex"><span style="width: 46px; text-align: center">–</span><span style="width: 46px; text-align: center">□</span><span style="width: 46px; text-align: center">✕</span></span>
+</div>
+<div style="flex: 1; display: flex; min-height: 0">
+<aside style="width: 250px; flex: none; background: #1E3A5F; color: #D9E4F2; padding: 24px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<div style="color: #fff; font-weight: 700; font-size: 17px; margin-bottom: 4px">Aplicativo da clínica</div>
+<div style="font-size: 12.5px; color: #A9BFDB; margin-bottom: 14px">Rode em cada computador que vai usar o sistema: recepção, médica, laudo.</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5"><div style="{{n.style}}"><span style="{{n.dot}}">{{n.num}}</span>{{n.label}}</div></sc-for>
+</aside>
+<main style="flex: 1; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+
+<sc-if value="{{s0}}" hint-placeholder-val="{{ true }}">
+<h1 style="margin: 0; font-size: 22px">Instalar o sistema neste computador</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #3F5352">O aplicativo vai usar o banco de dados que já está no computador principal (SERVIDOR). Nada de banco é instalado aqui.</p>
+<div><label for="pc">Nome deste computador no sistema</label><input id="pc" value="{{pc}}" onChange="{{onPc}}"><div style="font-size: 12.5px; color: #4F6463; margin-top: 4px">Já vem com o nome do Windows. Aparece no login e no registro de quem fez cada coisa.</div></div>
+<div><label for="uso">Este computador fica em</label><select id="uso"><option>Recepção</option><option>Sala de exame</option><option>Laudo</option><option>Administração</option></select></div>
+</sc-if>
+
+<sc-if value="{{s1}}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 22px">Encontrar o servidor</h1>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{srvs}}" as="sv" hint-placeholder-count="1">
+<button type="button" onClick="{{sv.pick}}" style="{{sv.style}}"><span style="display: block; font-weight: 700; font-size: 15px">{{sv.nome}}</span><span style="display: block; font-size: 13.5px; color: #4F6463">{{sv.desc}}</span></button>
+</sc-for>
+</div>
+<div style="font-size: 14px; color: #3F5352">Não apareceu? <button type="button" onClick="{{importIni}}" style="background: none; border: 0; padding: 0; color: #0B6B6A; font: 600 14px Inter, sans-serif; cursor: pointer; text-decoration: underline">Usar um config.ini do pendrive</button></div>
+<sc-if value="{{imported}}" hint-placeholder-val="{{ false }}"><div style="background: #E3F1F0; color: #0B4746; border-radius: 8px; padding: 10px 12px; font-size: 14px">config.ini importado: servidor SERVIDOR, banco econcenter.</div></sc-if>
+</sc-if>
+
+<sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 22px">Testar a conexão com o banco</h1>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="4"><div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: #E3F1F0; color: #0B5554; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">✓</span>{{c}}</div></sc-for>
+</div>
+<div style="background: #F4F7F7; border-radius: 8px; padding: 10px 12px; font-size: 13.5px; color: #3F5352">Se algo falhar aqui, a mesma mensagem de erro aparece na tela de login, com o que fazer.</div>
+</sc-if>
+
+<sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 22px">{{runTitle}}</h1>
+<div style="height: 8px; border-radius: 999px; background: #E3EAE9; overflow: hidden"><div style="{{bar}}"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{tasks}}" as="t" hint-placeholder-count="6"><div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="{{t.icon}}">{{t.mark}}</span><span style="{{t.txt}}">{{t.label}}</span></div></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 22px">Pronto para usar</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #3F5352">O sistema está instalado no <strong>{{pc}}</strong> e ligado ao banco do <strong>SERVIDOR</strong>. O atalho está na área de trabalho. As próximas versões se atualizam sozinhas ao abrir o programa.</p>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0; font-size: 14px"><input type="checkbox" checked style="width: 18px; height: 18px"> Abrir o sistema agora</label>
+</sc-if>
+
+<div style="margin-top: auto; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid #E3E9E8; padding-top: 14px">
+<button type="button" onClick="{{back}}" disabled="{{noBack}}" style="padding: 9px 18px; border-radius: 6px; border: 1px solid #B9CCCB; background: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; color: #12302F">Voltar</button>
+<button type="button" onClick="{{next}}" style="padding: 9px 22px; border-radius: 6px; border: 0; background: #1E3A5F; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">{{nextLabel}}</button>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":980,"height":700}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0, pc: 'RECEPCAO-01', picked: true, imported: false, done: 0 }; }
+  renderVals() {
+    const s = this.state;
+    const names = ['Este computador', 'Servidor', 'Teste de conexão', 'Instalação', 'Pronto'];
+    const TASKS = ['Copiar o aplicativo (já inclui o .NET, nada mais a instalar)', 'Gravar o config.ini em C:\\ProgramData\\Econcenter', 'Proteger a senha do banco dentro do config.ini', 'Registrar este computador no banco', 'Criar atalho na área de trabalho e no menu Iniciar', 'Ligar a atualização automática'];
+    const go = d => this.setState({ step: Math.max(0, Math.min(4, s.step + d)), done: 0 });
+    return {
+      s0: s.step === 0, s1: s.step === 1, s2: s.step === 2, s3: s.step === 3, s4: s.step === 4,
+      pc: s.pc, onPc: e => this.setState({ pc: e.target.value.toUpperCase() }),
+      nav: names.map((label, i) => ({ num: String(i + 1), label, style: 'display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:6px;font-size:14px;' + (i === s.step ? 'background:#E6EEF8;color:#1E3A5F;font-weight:700' : ''),
+        dot: 'width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;' + (i < s.step ? 'background:#7FB4F0;color:#1E3A5F' : i === s.step ? 'background:#1E3A5F;color:#fff;box-shadow:0 0 0 2px #E6EEF8' : 'background:rgba(255,255,255,0.15);color:#D9E4F2') })),
+      srvs: [{ nome: 'SERVIDOR', desc: 'Banco econcenter · estrutura versão 13 · encontrado na rede da clínica', pick: () => this.setState({ picked: true }),
+        style: 'text-align:left;font-family:inherit;color:#12302F;cursor:pointer;padding:14px 16px;border-radius:8px;' + (s.picked ? 'background:#F0F5FB;border:2px solid #1E3A5F' : 'background:#fff;border:1px solid #DDE5E4') }],
+      imported: s.imported, importIni: () => this.setState({ imported: true, picked: true }),
+      checks: ['Servidor SERVIDOR encontrado', 'Banco de dados respondendo (11 ms)', 'Acesso ao banco econcenter liberado', 'Estrutura na versão certa (13)', 'Pasta dos laudos \\\\SERVIDOR\\Econcenter acessível'],
+      runTitle: s.done >= TASKS.length ? 'Instalado' : 'Instalando… (' + s.done + ' de ' + TASKS.length + ')',
+      bar: 'height:100%;background:#1E3A5F;border-radius:999px;width:' + Math.round(s.done / TASKS.length * 100) + '%',
+      tasks: TASKS.map((label, i) => ({ label, mark: i < s.done ? '✓' : i === s.done ? '…' : '',
+        icon: 'flex:none;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;' + (i < s.done ? 'background:#E6EEF8;color:#1E3A5F' : i === s.done ? 'background:#FDF1E3;color:#7A3A06' : 'background:#EEF2F2'),
+        txt: i < s.done ? '' : i === s.done ? 'font-weight:600' : 'color:#8A9796' })),
+      noBack: s.step === 0 || s.step >= 3, back: () => go(-1),
+      nextLabel: s.step === 4 ? 'Concluir' : s.step === 3 ? (s.done >= TASKS.length ? 'Avançar' : 'Executar próximo passo') : s.step === 2 ? 'Instalar' : 'Avançar',
+      next: () => { if (s.step === 3 && s.done < TASKS.length) { this.setState({ done: s.done + 1 }); return; } if (s.step === 4) { this.setState({ step: 0, done: 0 }); return; } go(1); }
+    };
+  }
+}
+</script>
+</body>
+</html>

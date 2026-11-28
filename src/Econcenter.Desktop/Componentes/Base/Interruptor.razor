@@ -1,0 +1,13 @@
+@* Chave liga/desliga (role="switch"), alvo de 48×28 dentro de um botão de 44px. *@
+<button type="button" role="switch" aria-checked="@(Valor ? "true" : "false")" aria-label="@Rotulo"
+        class="interruptor @(Valor ? "ligado" : "")" @onclick="Alternar">
+    <span></span>
+</button>
+
+@code {
+    [Parameter] public bool Valor { get; set; }
+    [Parameter] public EventCallback<bool> ValorChanged { get; set; }
+    [Parameter, EditorRequired] public string Rotulo { get; set; } = "";
+
+    private Task Alternar() => ValorChanged.InvokeAsync(!Valor);
+}

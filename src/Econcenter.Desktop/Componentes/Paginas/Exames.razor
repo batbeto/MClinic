@@ -1,0 +1,150 @@
+@page "/exames"
+@* Exames e laudos — referência: docs/prototipo/Exames.dc.html (permissão ex_cad).
+   Três abas: "Exames e modelos", "Estruturas e palavras-chave" e "Conclusões".
+   Editar abre em pop-up por cima da lista (nunca abre sozinho ao entrar na tela). *@
+@inherits PaginaBase
+@using Econcenter.Desktop.Componentes.Exames
+
+<div class="pagina" style="gap: 16px">
+    <div class="topo">
+        <div>
+            <h1>Exames e laudos</h1>
+            <div class="subtitulo">Exames com seus modelos de laudo, e o catálogo de estruturas com as palavras-chave da médica.</div>
+        </div>
+        @if (PodeEditar && aba == "exames") { <button type="button" class="btn" @onclick="Novo">+ Novo exame</button> }
+    </div>
+
+    @if (!PodeEditar)
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <Abas Itens="Itens" Atual="@aba" AtualChanged="MudarAba" Rotulo="Áreas" />
+
+        @switch (aba)
+        {
+            case "exames":
+                <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+                <section class="cartao lista">
+                    <div class="linha" style="padding: 8px 12px; gap: 12px">
+                        <input aria-label="Buscar exame" @bind="busca" @bind:event="oninput" placeholder="Buscar exame…" style="max-width: 320px" />
+                        <MostrarDesativados Valor="mostrarDesativados" ValorChanged="MudarFiltro" />
+                    </div>
+                    <div class="tabela-rolagem">
+                        <table>
+                            <thead><tr><th>Código</th><th>Exame</th><th>Duração</th><th>Preço</th><th>Modelos de laudo</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var x in Filtrados)
+                                {
+                                    <tr class="@(x.Ativo ? "" : "desativado")">
+                                        <td class="codigo">@x.Codigo</td>
+                                        <td style="font-weight: 600">
+                                            @x.Nome
+                                            @if (!x.Ativo) { <span class="rotulo-linha">DESATIVADO</span> }
+                                            else if (x.SemPreco) { <span class="rotulo-preco">@(x.Avulso ? "ADICIONADO NO BALCÃO" : "NOVO, VEIO DOS MODELOS DA MÉDICA") · defina o preço</span> }
+                                        </td>
+                                        <td style="white-space: nowrap">@x.DuracaoMin min</td>
+                                        <td style="white-space: nowrap">@(x.SemPreco ? "a definir" : $"R$ {Dinheiro.Formatar(x.Preco)}")</td>
+                                        <td>
+                                            <div class="linha" style="gap: 4px">
+                                                @foreach (var (m, i) in x.Modelos.Select((m, i) => (m, i)).Take(6))
+                                                {
+                                                    <button type="button" class="chip-modelo @(m.Padrao ? "padrao" : "")" @onclick="() => Editar(x, i)">@(m.Padrao ? "★ " : "")@m.Nome</button>
+                                                }
+                                                @if (x.Modelos.Count > 6) { <button type="button" class="chip-modelo mais" @onclick="() => Editar(x, 6)">+@(x.Modelos.Count - 6)</button> }
+                                            </div>
+                                        </td>
+                                        <td class="acoes">
+                                            @if (x.Ativo) { <button type="button" class="btn2" aria-label="Editar @x.Nome" @onclick="() => Editar(x, 0)">Editar</button> }
+                                            <BotaoAtivo Ativo="x.Ativo" Nome="@x.Nome" AoAlternar="a => Alternar(x, a)" />
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                break;
+            case "estruturas": <CatalogoEstruturas Abrir="abrirEstrutura" />; break;
+            case "conclusoes": <BibliotecaConclusoes />; break;
+        }
+    }
+</div>
+
+@if (edicao is not null)
+{
+    <ExamePopup Exame="edicao" ModeloInicial="modeloInicial" Catalogo="catalogo" AoSalvar="Salvo" AoFechar="() => edicao = null" AoIrCatalogo="IrCatalogo" />
+}
+
+@code {
+    private static readonly List<(string, string)> Itens =
+        [("exames", "Exames e modelos"), ("estruturas", "Estruturas e palavras-chave"), ("conclusoes", "Conclusões")];
+
+    private string aba = "exames", busca = "";
+    private bool mostrarDesativados;
+    private List<ExameLista> exames = [];
+    private List<EstruturaCatalogo> catalogo = [];
+    private ExameEdicao? edicao;
+    private int modeloInicial;
+    private long? abrirEstrutura;
+
+    private bool PodeEditar => Usuario.Pode(Permissoes.ExCadastro);
+
+    private IEnumerable<ExameLista> Filtrados => exames.Where(x => busca.Trim().Length == 0
+        || x.Nome.Contains(busca.Trim(), StringComparison.CurrentCultureIgnoreCase) || x.Codigo.Contains(busca.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task CarregarAsync()
+    {
+        if (!PodeEditar) return;
+        exames = await ExamesRepositorio.ListarAsync(Banco, mostrarDesativados);
+    }
+
+    private void MudarAba(string a) => (aba, Aviso, abrirEstrutura) = (a, null, a == "estruturas" ? abrirEstrutura : null);
+
+    private async Task MudarFiltro(bool v)
+    {
+        mostrarDesativados = v;
+        await Executar(CarregarAsync);
+    }
+
+    private Task Novo() => Executar(async () =>
+    {
+        catalogo = await CatalogoRepositorio.ListarAsync(Banco, false);
+        (edicao, modeloInicial, Aviso) = (ExameEdicao.Novo(), 0, null);
+    });
+
+    private Task Editar(ExameLista x, int modelo) => Executar(async () =>
+    {
+        catalogo = await CatalogoRepositorio.ListarAsync(Banco, false);
+        edicao = await ExamesRepositorio.ObterAsync(Banco, x.Id);
+        (modeloInicial, Aviso) = (modelo, null);
+    });
+
+    private async Task Salvo(string mensagem)
+    {
+        edicao = null;
+        await Executar(CarregarAsync, mensagem);
+    }
+
+    private void IrCatalogo(long estruturaId)
+    {
+        (edicao, aba, abrirEstrutura) = (null, "estruturas", estruturaId);
+        Aviso = new("Você saiu do exame sem salvar. Abra de novo quando terminar no catálogo.", TipoAviso.Alerta);
+    }
+
+    private Task Alternar(ExameLista x, bool ativo)
+    {
+        int nova = 0;
+        return Executar(async () =>
+        {
+            nova = await Linhas.AlternarAtivoAsync(Banco, "exames", x.Id, x.VersaoLinha, ativo);
+            await CarregarAsync();
+        }, ativo ? $"Exame \"{x.Nome}\" ativado de novo." : $"Exame \"{x.Nome}\" desativado. O histórico continua.",
+        ativo ? null : async () =>
+        {
+            await Linhas.AlternarAtivoAsync(Banco, "exames", x.Id, nova, true);
+            await CarregarAsync();
+        });
+    }
+}

@@ -1,0 +1,136 @@
+@* Configurações › Formas de pagamento (permissão cfg_pagto). Referência: docs/prototipo/Configuracoes.dc.html.
+   Adicionar, editar, ativar/desativar (disponível na Agenda), mudar a ordem e remover (ativo false) com Desfazer. *@
+@inherits PaginaBase
+
+<section class="cartao pilha" style="gap: 14px">
+    <div><h2>Formas de pagamento</h2><div class="help">Aparecem na Agenda quando a recepção registra que o paciente pagou. O "Recebido hoje" do Início soma por forma de pagamento. Convênio não entra aqui: é cobrado depois.</div></div>
+    <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+    <div class="pilha" style="gap: 6px">
+        @for (var n = 0; n < formas.Count; n++)
+        {
+            var i = n;
+            var f = formas[i];
+            <div class="excecao @(f.Disponivel ? "" : "desativado")">
+                @if (editando == f.Id)
+                {
+                    <span class="linha" style="flex: 1; align-items: flex-end">
+                        <span style="flex: 1"><label for="fp-ed" style="margin: 0 0 4px">Nome</label><input id="fp-ed" @bind="nomeEdicao" maxlength="40" /></span>
+                        <button type="button" class="btn" disabled="@Ocupado" @onclick="() => Renomear(f)">Salvar</button>
+                        <button type="button" class="btn2" @onclick="() => editando = null">Cancelar</button>
+                    </span>
+                }
+                else if (removendo == f.Id)
+                {
+                    <span class="confirma" role="alert" style="flex: 1; padding: 6px 10px">
+                        Remover "@f.Nome"? Pagamentos já registrados com ela continuam no histórico.
+                        <button type="button" class="lnk" @onclick="() => Remover(f)">Sim, remover</button>
+                        <button type="button" class="lnk lnk-neutro" @onclick="() => removendo = null">Não</button>
+                    </span>
+                }
+                else
+                {
+                    <span>
+                        <strong>@f.Nome</strong>
+                        <span class="help" style="margin: 0 0 0 8px">@(f.Disponivel ? "aparece na Agenda" : "desativada: não aparece na Agenda") · @(f.Usos == 1 ? "1 pagamento" : $"{f.Usos} pagamentos")</span>
+                    </span>
+                    <span class="linha" style="gap: 4px">
+                        <button type="button" class="lnk lnk-cinza pq" disabled="@(i == 0)" aria-label="Subir @f.Nome" title="Subir" @onclick="() => Mover(f, -1)">↑</button>
+                        <button type="button" class="lnk lnk-cinza pq" disabled="@(i == formas.Count - 1)" aria-label="Descer @f.Nome" title="Descer" @onclick="() => Mover(f, 1)">↓</button>
+                        <button type="button" class="btn2" @onclick="() => (editando, nomeEdicao, removendo) = (f.Id, f.Nome, null)">Editar</button>
+                        <button type="button" class="btn2" @onclick="() => Disponivel(f)">@(f.Disponivel ? "Desativar" : "Ativar")</button>
+                        <button type="button" class="lnk" aria-label="Remover @f.Nome" @onclick="() => (removendo, editando) = (f.Id, null)">Remover</button>
+                    </span>
+                }
+            </div>
+        }
+        @if (formas.Count == 0) { <div class="help">Nenhuma forma cadastrada. Sem forma disponível, a Agenda não consegue registrar pagamento.</div> }
+    </div>
+
+    <form class="form-cinza" @onsubmit="Adicionar" @onsubmit:preventDefault>
+        <div style="grid-column: span 3"><label for="fp-novo">Nova forma de pagamento</label><input id="fp-novo" @bind="nova" maxlength="40" placeholder="Ex.: Transferência, Boleto, Cartão parcelado" /></div>
+        <button class="btn" disabled="@Ocupado">Adicionar</button>
+    </form>
+    <div class="help">"Desativar" esconde a forma na Agenda sem removê-la. Remover também não apaga nada do banco: ela só sai da lista.</div>
+</section>
+
+@code {
+    private List<FormaPagamento> formas = [];
+    private long? editando, removendo;
+    private string nomeEdicao = "", nova = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        OuvirTempoReal("formas_pagamento");
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task CarregarAsync() => formas = await FormasPagamentoRepositorio.ListarAsync(Banco);
+
+    private Task Adicionar()
+    {
+        var n = nova.Trim();
+        long id = 0;
+        return Executar(async () =>
+        {
+            id = await FormasPagamentoRepositorio.AdicionarAsync(Banco, n);
+            nova = "";
+            await CarregarAsync();
+        }, $"Forma \"{n}\" adicionada. Já aparece na Agenda.", async () =>
+        {
+            await Linhas.AlternarAtivoAsync(Banco, "formas_pagamento", id, 1, false);
+            await CarregarAsync();
+        });
+    }
+
+    private Task Renomear(FormaPagamento f)
+    {
+        var novo = nomeEdicao;
+        int v = 0;
+        return Executar(async () =>
+        {
+            v = await FormasPagamentoRepositorio.RenomearAsync(Banco, f.Id, f.VersaoLinha, novo);
+            editando = null;
+            await CarregarAsync();
+        }, $"\"{f.Nome}\" agora se chama \"{novo.Trim()}\".", async () =>
+        {
+            await FormasPagamentoRepositorio.RenomearAsync(Banco, f.Id, v, f.Nome);
+            await CarregarAsync();
+        });
+    }
+
+    private Task Disponivel(FormaPagamento f)
+    {
+        int v = 0;
+        return Executar(async () =>
+        {
+            v = await FormasPagamentoRepositorio.DisponivelAsync(Banco, f.Id, f.VersaoLinha, !f.Disponivel);
+            await CarregarAsync();
+        }, f.Disponivel ? $"\"{f.Nome}\" desativada: não aparece mais na Agenda." : $"\"{f.Nome}\" ativada: volta a aparecer na Agenda.", async () =>
+        {
+            await FormasPagamentoRepositorio.DisponivelAsync(Banco, f.Id, v, f.Disponivel);
+            await CarregarAsync();
+        });
+    }
+
+    private Task Remover(FormaPagamento f)
+    {
+        int v = 0;
+        return Executar(async () =>
+        {
+            v = await FormasPagamentoRepositorio.RemoverAsync(Banco, f, remover: true);
+            removendo = null;
+            await CarregarAsync();
+        }, $"\"{f.Nome}\" removida. Pagamentos já registrados continuam no histórico.", async () =>
+        {
+            await FormasPagamentoRepositorio.RemoverAsync(Banco, f with { VersaoLinha = v }, remover: false);
+            await CarregarAsync();
+        });
+    }
+
+    private Task Mover(FormaPagamento f, int passo) => Executar(async () =>
+    {
+        await FormasPagamentoRepositorio.MoverAsync(Banco, f.Id, passo);
+        await CarregarAsync();
+    });
+}

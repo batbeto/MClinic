@@ -1,0 +1,25 @@
+@* Consideração fora das estruturas (início do laudo / antes da conclusão): máx. 600 caracteres, com contador. *@
+@using Econcenter.Core.Laudo
+
+<div class="cartao linha" style="align-items: flex-start; flex-wrap: nowrap; gap: 10px; background: #FAF8FF">
+    <div style="flex: 1">
+        <div class="rotulo-consideracao">@Rotulo</div>
+        <textarea aria-label="@Rotulo" rows="2" maxlength="@(TextoLaudo.LimiteCaracteres)" disabled="@SoLeitura" @bind="C.Texto" @bind:event="oninput" @bind:after="AoMudar.InvokeAsync"
+                  placeholder="Ex.: Exame realizado com paciente em jejum inadequado."></textarea>
+        <div class="contador">@TextoLaudo.Contador(C.Texto)</div>
+    </div>
+    @if (!SoLeitura) { <button type="button" class="lnk pq" @onclick="Remover">Remover</button> }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public LinhaLaudoEdicao C { get; set; } = default!;
+    [Parameter] public string Rotulo { get; set; } = "CONSIDERAÇÃO";
+    [Parameter] public bool SoLeitura { get; set; }
+    [Parameter] public EventCallback AoMudar { get; set; }
+
+    private Task Remover()
+    {
+        C.Removida = true;
+        return AoMudar.InvokeAsync();
+    }
+}

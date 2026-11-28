@@ -1,0 +1,61 @@
+@inherits LayoutComponentBase
+@inject Sessao Sessao
+@inject MarcaClinica Marca
+@implements IDisposable
+
+<div class="layout">
+    <nav class="nav" aria-label="Menu principal" style="background: @Marca.CorMenu">
+        @* Marca genérica até a clínica configurar (Configurações → Clínica e profissional) *@
+        <div class="marca">
+            <div class="logo" aria-hidden="true" style="@(Marca.LogoDataUrl is null ? "" : "border: 0; background: #fff")">
+                @if (Marca.LogoDataUrl is { } logo) { <img src="@logo" alt="" /> } else { <text>LOGO</text> }
+            </div>
+            <div class="nome">@Marca.Nome</div>
+        </div>
+        @foreach (var item in Itens.Where(i => i.Visivel(Sessao.Usuario!)))
+        {
+            <NavLink href="@item.Href" Match="@(item.Href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@item.Texto</NavLink>
+        }
+        <div class="rodape"><strong style="color: #fff">@Sessao.Usuario!.Nome</strong><br />@Sessao.Usuario.PerfilNome · @Sessao.Usuario.Estacao
+            <div class="credito-menu" title="@Desenvolvedor.Credito">Sistema por @Desenvolvedor.Nome<br />CNPJ @Desenvolvedor.Cnpj</div></div>
+    </nav>
+    <main class="conteudo">@Body</main>
+</div>
+
+@code {
+    private sealed record Item(string Href, string Texto, Func<UsuarioLogado, bool> Visivel);
+
+    private static Item P(string href, string texto, string? permissao) =>
+        new(href, texto, u => permissao is null || u.Pode(permissao));
+
+    // Mesma ordem do protótipo. Itens sem permissão somem do menu.
+    private static readonly Item[] Itens =
+    [
+        P("", "Início", null),
+        P("agenda", "Agenda", Permissoes.AgVer),
+        P("laudos", "Laudos", Permissoes.LdPreencher),
+        P("whatsapp", "WhatsApp", Permissoes.WaAtender),
+        P("pacientes", "Pacientes", Permissoes.PacVer),
+        P("medicos", "Médicos", Permissoes.MedCadastro),
+        P("exames", "Exames", Permissoes.ExCadastro),
+        new("convenios", "Convênios", Permissoes.VeConvenios),
+        new("financeiro", "Financeiro", Permissoes.VeFinanceiro),
+        P("integracoes", "Integrações", Permissoes.CfgSensiveis),
+        new("configuracoes", "Configurações", Permissoes.VeConfiguracoes),
+        P("usuarios", "Usuários", Permissoes.CfgUsuarios),
+    ];
+
+    protected override void OnInitialized()
+    {
+        Marca.AoMudar += Atualizar;
+        Sessao.AoMudar += Atualizar;
+    }
+
+    private void Atualizar() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Marca.AoMudar -= Atualizar;
+        Sessao.AoMudar -= Atualizar;
+    }
+}

@@ -1,24 +1,23 @@
 <Project>
   <!--
-    Versões centralizadas dos pacotes NuGet.
-    Estão em faixa flutuante (10.*) porque o kit foi montado sem acesso ao NuGet.
-    No 1º "dotnet restore" no Windows, rode "dotnet list package" e fixe as versões
-    exatas aqui (peça ao Claude Code: "fixe as versões do Directory.Packages.props").
+    Versões centralizadas e FIXAS dos pacotes NuGet (fixadas na Fase 1, 26/11/2026,
+    a partir do 1º "dotnet restore" no Windows). Para atualizar, mude aqui e rode os testes.
   -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
   </PropertyGroup>
   <ItemGroup>
     <!-- Banco -->
-    <PackageVersion Include="Npgsql" Version="10.*" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.*" />
+    <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <!-- Desktop: WPF + Blazor Hybrid -->
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Wpf" Version="10.*" />
-    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.*" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Wpf" Version="10.0.130" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <!-- Assinatura digital do laudo (CMS / PAdES), Fase 6 -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Laudo em PDF e imagens DICOM (fases 2 e 3) -->
-    <PackageVersion Include="QuestPDF" Version="2025.*" />
-    <PackageVersion Include="fo-dicom" Version="5.*" />
+    <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+    <PackageVersion Include="fo-dicom" Version="5.2.6" />
     <!-- Testes -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />

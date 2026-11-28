@@ -1,0 +1,115 @@
+@* Configurações → Clínica e profissional (permissão cfg_clinica). A prévia do laudo muda enquanto digita. *@
+@inherits PaginaBase
+@inject MarcaClinica Marca
+
+<Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+@if (d is not null)
+{
+    <div class="colunas">
+        <div class="col-larga pilha" style="gap: 20px">
+            <section class="cartao pilha">
+                <div><h2>Dados da clínica</h2><div class="help">Aparecem no cabeçalho do laudo e nas mensagens.</div></div>
+                <div class="grid2">
+                    <div><label for="c-nome">Nome da clínica</label><input id="c-nome" @bind="d.Nome" @bind:event="oninput" /></div>
+                    <div><label for="c-slogan">Frase abaixo do nome</label><input id="c-slogan" @bind="d.Slogan" @bind:event="oninput" /></div>
+                    <div><label for="c-razao">Razão social</label><input id="c-razao" @bind="d.RazaoSocial" /></div>
+                    <div><label for="c-cnpj">CNPJ</label><input id="c-cnpj" @bind="d.Cnpj" @bind:event="oninput" /></div>
+                    <div><label for="c-im">Inscrição municipal</label><input id="c-im" @bind="d.InscricaoMunicipal" placeholder="nº na Prefeitura" /></div>
+                    <div><label for="c-tel">Telefone</label><input id="c-tel" @bind="d.Telefone" @bind:event="oninput" /></div>
+                    <div><label for="c-zap">WhatsApp</label><input id="c-zap" @bind="d.Whatsapp" @bind:event="oninput" /></div>
+                    <div><label for="c-email">E-mail</label><input id="c-email" type="email" @bind="d.Email" /></div>
+                    <div><label for="c-site">Site ou Instagram</label><input id="c-site" @bind="d.Site" placeholder="opcional" /></div>
+                </div>
+                <div style="font-weight: 700; margin-top: 4px">Endereço</div>
+                <div class="grid2">
+                    <div><label for="c-cep">CEP</label><input id="c-cep" @bind="d.Cep" @bind:event="oninput" /></div>
+                    <div><label for="c-rua">Rua / Avenida</label><input id="c-rua" @bind="d.Logradouro" @bind:event="oninput" /></div>
+                    <div><label for="c-num">Número</label><input id="c-num" @bind="d.Numero" @bind:event="oninput" /></div>
+                    <div><label for="c-comp">Complemento</label><input id="c-comp" @bind="d.Complemento" @bind:event="oninput" placeholder="sala, andar" /></div>
+                    <div><label for="c-bairro">Bairro</label><input id="c-bairro" @bind="d.Bairro" @bind:event="oninput" /></div>
+                    <div><label for="c-cidade">Cidade</label><input id="c-cidade" @bind="d.Cidade" @bind:event="oninput" /></div>
+                    <div><label for="c-uf">UF</label><input id="c-uf" @bind="d.Uf" @bind:event="oninput" maxlength="2" placeholder="RN" /></div>
+                </div>
+            </section>
+
+            <section class="cartao pilha">
+                <div><h2>Logomarca</h2><div class="help">PNG ou JPG de até 1 MB, de preferência com fundo transparente. Vai no laudo impresso e no PDF.</div></div>
+                <div class="linha" style="gap: 18px">
+                    <div class="logo-caixa">
+                        @if (logo is not null) { <img src="@logo.DataUrl" alt="Logo da clínica" /> } else { <span>LOGO</span> }
+                    </div>
+                    <div class="pilha" style="gap: 8px">
+                        <label for="c-logo" style="margin: 0">Enviar logo</label>
+                        <InputFile id="c-logo" accept="image/png,image/jpeg" OnChange="EscolherLogo" />
+                        @if (logo is not null)
+                        {
+                            <button type="button" class="btn2" @onclick="TirarLogo">Voltar ao espaço genérico</button>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <section class="cartao pilha">
+                <div><h2>Profissional responsável</h2><div class="help">Nome e registro que saem na assinatura de todos os laudos.</div></div>
+                <div class="grid2">
+                    <div><label for="p-nome">Nome como sai no laudo</label><input id="p-nome" @bind="d.ProfissionalNome" @bind:event="oninput" /></div>
+                    <div><label for="p-crm">CRM</label><input id="p-crm" @bind="d.ProfissionalCrm" @bind:event="oninput" /></div>
+                    <div><label for="p-uf">UF do CRM</label><input id="p-uf" @bind="d.ProfissionalUf" @bind:event="oninput" maxlength="2" placeholder="RN" /></div>
+                    <div><label for="p-esp">Especialidade / título</label><input id="p-esp" @bind="d.ProfissionalEspecialidade" @bind:event="oninput" /></div>
+                    <div><label for="p-rqe">RQE (se tiver)</label><input id="p-rqe" @bind="d.ProfissionalRqe" @bind:event="oninput" placeholder="opcional" /></div>
+                    <div><label for="p-email">E-mail</label><input id="p-email" type="email" @bind="d.ProfissionalEmail" /></div>
+                </div>
+            </section>
+
+            <div class="linha direita">
+                <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar dados da clínica</button>
+            </div>
+        </div>
+
+        <aside class="col-estreita pilha lateral-fixa" style="gap: 10px">
+            <div style="font-weight: 700">Prévia do laudo</div>
+            <div class="help" style="margin: 0">Muda na hora enquanto você digita.</div>
+            <PreviaLaudo Dados="d" Logo="@logo?.DataUrl" />
+        </aside>
+    </div>
+}
+
+@code {
+    private DadosClinica? d;
+    private LogoClinica? logo;
+    private bool logoMudou;
+
+    protected override async Task CarregarAsync()
+    {
+        (d, logo) = await ClinicaRepositorio.ObterAsync(Banco);
+        logoMudou = false;
+    }
+
+    private async Task EscolherLogo(InputFileChangeEventArgs e)
+    {
+        var f = e.File;
+        if (f.ContentType is not ("image/png" or "image/jpeg"))
+        {
+            Aviso = new("Escolha uma imagem PNG ou JPG.", TipoAviso.Alerta);
+            return;
+        }
+        if (f.Size > LogoClinica.TamanhoMaximo)
+        {
+            Aviso = new("A imagem passa de 1 MB. Diminua o tamanho e tente de novo.", TipoAviso.Alerta);
+            return;
+        }
+        using var ms = new MemoryStream();
+        await f.OpenReadStream(LogoClinica.TamanhoMaximo).CopyToAsync(ms);
+        (logo, logoMudou, Aviso) = (new LogoClinica(ms.ToArray(), f.ContentType), true, null);
+    }
+
+    private void TirarLogo() => (logo, logoMudou) = (null, true);
+
+    private Task Salvar() => Executar(async () =>
+    {
+        d!.VersaoLinha = await ClinicaRepositorio.SalvarAsync(Banco, d, logoMudou, logo);
+        logoMudou = false;
+        Marca.Aplicar(d, logo);
+    }, "Dados salvos. Os próximos laudos já saem assim.");
+}

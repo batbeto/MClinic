@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Integrações</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#F4F7F7}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+.nav a{display:block;padding:12px 14px;border-radius:8px;color:#D6E8E7;text-decoration:none;font-size:15px;font-weight:500}
+.nav a:hover{background:#1A504E;color:#fff}
+.nav a.on{background:#E3F1F0;color:#0F3B3A;font-weight:600}
+.card{background:#fff;border:1px solid #DDE5E4;border-radius:12px;padding:24px;box-sizing:border-box}
+.btn{padding:12px 18px;border-radius:8px;background:#0B6B6A;color:#fff;font-weight:600;font-size:15px;border:0;cursor:pointer;font-family:inherit;min-height:44px}
+.btn2{padding:11px 16px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;font-weight:600;font-size:15px;background:#fff;cursor:pointer;font-family:inherit;min-height:44px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid #EEF2F2}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input,select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #B9CCCB;border-radius:8px;font-size:15px;font-family:inherit;color:#12302F;background:#fff}
+input[readonly]{background:#F4F7F7;color:#3F5352;font-family:ui-monospace,monospace;font-size:13px}
+.help{font-size:13px;color:#4F6463;margin-top:5px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 2500px; background: #F4F7F7">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #0F3B3A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D6E8E7; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a class="on" href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D6E8E7; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div>
+<h1 style="margin: 0; font-size: 28px">Integrações <span style="font-size: 13px; vertical-align: middle; padding: 5px 12px; border-radius: 999px; background: #FDF1E3; color: #7A3A06; font-weight: 700">Área do administrador</span></h1>
+<div style="font-size: 15px; color: #4F6463; margin-top: 4px">Coloque aqui as chaves de cada ferramenta. Elas ficam guardadas de forma protegida e só a administradora vê.</div>
+</div>
+
+<section class="card" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1E8E4E" stroke-width="1.8" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"></path><path d="M9 8.5c0 3 2.5 6.5 6.5 6.5l1-1.5-2-1-1 1c-1-.4-2.6-2-3-3l1-1-1-2z"></path></svg>
+<h2 style="margin: 0; font-size: 20px">WhatsApp</h2>
+</div>
+<span style="{{waStatusStyle}}">{{waStatus}}</span>
+</div>
+<div>
+<div style="font-size: 14px; font-weight: 600; margin-bottom: 8px">Qual ferramenta você usa</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap" role="radiogroup" aria-label="Ferramenta de WhatsApp">
+<sc-for list="{{providers}}" as="p" hint-placeholder-count="3">
+<button type="button" role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{isUaz}}" hint-placeholder-val="{{ true }}">
+<div class="grid2">
+<div><label for="uz-url">URL do servidor</label><input id="uz-url" placeholder="https://suaempresa.uazapi.com"><div class="help">O endereço do seu servidor UAZAPI.</div></div>
+<div><label for="uz-inst">Nome da instância</label><input id="uz-inst" placeholder="econcenter"></div>
+<div><label for="uz-tok">Token da instância</label><input id="uz-tok" type="password" placeholder="••••••••••••"><div class="help">Usado para enviar as mensagens.</div></div>
+<div><label for="uz-adm">Admin token (opcional)</label><input id="uz-adm" type="password" placeholder="••••••••••••"><div class="help">Só para criar ou gerenciar instâncias.</div></div>
+</div>
+</sc-if>
+<sc-if value="{{isZapi}}" hint-placeholder-val="{{ false }}">
+<div class="grid2">
+<div><label for="z-id">ID da instância (Instance ID)</label><input id="z-id" placeholder="3C4A…"><div class="help">Painel Z-API › Instâncias.</div></div>
+<div><label for="z-tok">Token da instância</label><input id="z-tok" type="password" placeholder="••••••••••••"></div>
+<div><label for="z-ct">Client-Token (token de segurança da conta)</label><input id="z-ct" type="password" placeholder="••••••••••••"><div class="help">Painel Z-API › Segurança.</div></div>
+<div><label for="z-base">Endereço da API</label><input id="z-base" readonly value="https://api.z-api.io"></div>
+</div>
+</sc-if>
+<sc-if value="{{isMeta}}" hint-placeholder-val="{{ false }}">
+<div class="grid2">
+<div><label for="m-pn">ID do número de telefone (Phone Number ID)</label><input id="m-pn" placeholder="1098…"></div>
+<div><label for="m-waba">ID da conta WhatsApp Business (WABA ID)</label><input id="m-waba" placeholder="2341…"></div>
+<div><label for="m-tok">Token de acesso permanente</label><input id="m-tok" type="password" placeholder="••••••••••••"><div class="help">Gerado no Meta Business, usuário do sistema.</div></div>
+<div><label for="m-sec">Chave secreta do app (App Secret)</label><input id="m-sec" type="password" placeholder="••••••••••••"><div class="help">Para conferir que os avisos vêm da Meta.</div></div>
+<div><label for="m-ver">Token de verificação do webhook</label><input id="m-ver" placeholder="uma palavra secreta sua"></div>
+<div><label for="m-tpl">Modelos aprovados (nome de cada um)</label><input id="m-tpl" placeholder="confirmacao_exame, lembrete_vespera, resultado_pronto"><div class="help">Na API oficial, mensagens enviadas pela clínica usam modelos aprovados pela Meta.</div></div>
+</div>
+</sc-if>
+
+<div class="grid2">
+<div><label for="wa-hook">Endereço para receber respostas (webhook)</label><input id="wa-hook" readonly value="{{hookUrl}}"><div class="help">Copie e cole no painel da ferramenta. É por ele que chegam as respostas 1 e 2 dos pacientes.</div></div>
+<div><label for="wa-num">Número da clínica</label><input id="wa-num" placeholder="(84) 9 0000-0000"></div>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; padding: 16px; background: #F4F7F7; border-radius: 10px">
+<div style="flex: 1 1 220px"><label for="wa-test">Enviar mensagem de teste para</label><input id="wa-test" placeholder="(84) 9 0000-0000"></div>
+<button type="button" class="btn2" onClick="{{testWa}}">Enviar teste</button>
+<button type="button" class="btn" onClick="{{saveWa}}">Salvar configuração</button>
+</div>
+<sc-if value="{{waMsgOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="font-size: 14px; font-weight: 600; color: #0B5554">{{waMsg}}</div></sc-if>
+<div>
+<h3 style="margin: 4px 0 0; font-size: 16px">Mensagens automáticas</h3>
+<sc-for list="{{wa}}" as="w" hint-placeholder-count="4">
+<div class="opt">
+<div><div style="font-weight: 600; font-size: 15px">{{w.title}}</div><div style="font-size: 14px; color: #4F6463">{{w.desc}}</div></div>
+<button type="button" role="switch" aria-checked="{{w.on}}" aria-label="{{w.title}}" onClick="{{w.toggle}}" style="{{w.trackStyle}}"><span style="{{w.knobStyle}}"></span></button>
+</div>
+</sc-for>
+<div class="help" style="margin-top: 10px">O preparo de cada exame vem do <a href="Exames.dc.html">Cadastro de exames</a>.</div>
+</div>
+</section>
+
+<section class="card" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2B6CB0" stroke-width="1.8" aria-hidden="true"><path d="M8.5 3h7l6 10.5-3.5 6h-12L2.5 13.5z"></path><path d="M8.5 3l6.5 11.5M15.5 3L9 14.5M2.5 13.5h19"></path></svg>
+<h2 style="margin: 0; font-size: 20px">Google Drive</h2>
+</div>
+<span style="{{gdStatusStyle}}">{{gdStatus}}</span>
+</div>
+<div>
+<div style="font-size: 14px; font-weight: 600; margin-bottom: 8px">Como conectar</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap" role="radiogroup" aria-label="Forma de conexão do Google Drive">
+<sc-for list="{{methods}}" as="p" hint-placeholder-count="2">
+<button type="button" role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{isOauth}}" hint-placeholder-val="{{ true }}">
+<div class="grid2">
+<div><label for="g-cid">ID do cliente OAuth (Client ID)</label><input id="g-cid" placeholder="1234-abc.apps.googleusercontent.com"><div class="help">Google Cloud Console › APIs e serviços › Credenciais.</div></div>
+<div><label for="g-sec">Chave secreta do cliente (Client Secret)</label><input id="g-sec" type="password" placeholder="••••••••••••"></div>
+<div><label for="g-red">URI de redirecionamento autorizado</label><input id="g-red" readonly value="https://app.econcenter.com.br/integracoes/google/retorno"><div class="help">Cole este endereço nas credenciais do Google.</div></div>
+<div><label for="g-folder">ID da pasta principal no Drive</label><input id="g-folder" placeholder="1AbC…xyz"><div class="help">Está no fim do link da pasta: drive.google.com/drive/folders/<strong>ID</strong></div></div>
+</div>
+<div><button type="button" class="btn" onClick="{{connectGoogle}}">Entrar com a conta Google e autorizar</button><div class="help">Abre a tela do Google para autorizar o acesso ao Drive. Depois disso a conexão se renova sozinha.</div></div>
+</sc-if>
+<sc-if value="{{isSa}}" hint-placeholder-val="{{ false }}">
+<div class="grid2">
+<div><label for="g-sa">E-mail da conta de serviço</label><input id="g-sa" placeholder="backup@seu-projeto.iam.gserviceaccount.com"></div>
+<div><label for="g-json">Arquivo de chave (JSON)</label><input id="g-json" type="file" accept=".json"><div class="help">Baixado em Google Cloud Console › Contas de serviço › Chaves.</div></div>
+<div><label for="g-folder2">ID da pasta principal no Drive</label><input id="g-folder2" placeholder="1AbC…xyz"><div class="help">Compartilhe essa pasta com o e-mail da conta de serviço, como Editor.</div></div>
+</div>
+</sc-if>
+<div class="grid2">
+<div><label for="g-pattern">Como organizar as pastas</label><select id="g-pattern"><option>Paciente / Data e exame</option><option>Ano / Mês / Paciente</option><option>Exame / Ano / Paciente</option></select><div class="help">Ex.: Econcenter / Pacientes / Joana Medeiros / 2026-11-26 Obstétrica morfológica 2º trimestre</div></div>
+<div><label for="g-when">Quando copiar</label><select id="g-when"><option>Logo depois de cada exame</option><option>Uma vez por dia, às 20h</option></select></div>
+</div>
+<div>
+<sc-for list="{{gd}}" as="w" hint-placeholder-count="3">
+<div class="opt">
+<div><div style="font-weight: 600; font-size: 15px">{{w.title}}</div><div style="font-size: 14px; color: #4F6463">{{w.desc}}</div></div>
+<button type="button" role="switch" aria-checked="{{w.on}}" aria-label="{{w.title}}" onClick="{{w.toggle}}" style="{{w.trackStyle}}"><span style="{{w.knobStyle}}"></span></button>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end">
+<button type="button" class="btn2" onClick="{{testGd}}">Testar conexão</button>
+<button type="button" class="btn" onClick="{{saveGd}}">Salvar configuração</button>
+</div>
+<sc-if value="{{gdMsgOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="font-size: 14px; font-weight: 600; color: #0B5554">{{gdMsg}}</div></sc-if>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0F3B3A" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"></ellipse><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"></path><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path></svg>
+<h2 style="margin: 0; font-size: 20px">Banco de dados e cópias de segurança</h2>
+</div>
+<span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;background:#E3F1F0;color:#0B5554">Funcionando</span>
+</div>
+<div class="grid2">
+<div><label for="db-host">Servidor do banco</label><input id="db-host" value="SERVIDOR" readonly><div class="help">Definido no config.ini de cada computador. Para mudar ou testar: <a href="Configuracoes.dc.html">Configurações › Conexão com o banco</a>.</div></div>
+<div><label for="db-name">Banco</label><input id="db-name" value="econcenter" readonly></div>
+<div><label for="db-st">Situação da conexão</label><input id="db-st" value="Conectado · estrutura versão 13" readonly></div>
+<div><label for="db-files">Pasta dos arquivos (laudos em PDF)</label><input id="db-files" value="\\SERVIDOR\Econcenter\Arquivos"><div class="help">Pasta compartilhada no servidor, vista por todos os computadores. Sincronizada com o Google Drive pelo app Google Drive para computador.</div></div>
+</div>
+<div class="grid2">
+<div><label for="bk-freq">Cópia do banco para o Google Drive</label><select id="bk-freq"><option>A cada 4 horas e no fim do dia</option><option>A cada 1 hora</option><option>Uma vez por dia, às 20h</option></select></div>
+<div><label for="bk-keep">Guardar</label><select id="bk-keep"><option>30 cópias diárias e 12 mensais</option><option>60 cópias diárias e 24 mensais</option></select></div>
+<div><label for="bk-key">Senha de criptografia das cópias</label><input id="bk-key" type="password" placeholder="••••••••••••"><div class="help">Sem ela não dá para abrir a cópia. Guarde em lugar seguro.</div></div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px; background: #F4F7F7; border-radius: 10px">
+<div style="font-size: 14px" role="status"><strong>Última cópia no Drive:</strong> {{lastBackup}} · econcenter_2026-11-26.backup · 84 MB</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<button type="button" class="btn2">Restaurar uma cópia</button>
+<button type="button" class="btn" onClick="{{backupNow}}">Fazer cópia agora</button>
+</div>
+</div>
+<div class="help">O banco em uso nunca fica dentro da pasta do Drive: só as cópias vão para lá, para não correr risco de corromper os dados.</div>
+</section>
+<div style="font-size: 13px; color: #4F6463">Tela de exemplo: os campos mostram o que o sistema vai pedir. Nenhuma chave digitada aqui é enviada.</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2500}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { prov: 'uaz', meth: 'oauth', on: { conf: true, lemb: true, res: true, falta: true, laudo: true, img: true, fin: false }, waMsg: '', gdMsg: '', waOk: false, gdOk: false, lastBackup: 'hoje, 12:00' };
+  }
+  renderVals() {
+    const s = this.state;
+    const seg = (on) => 'padding:11px 16px;border-radius:8px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px;' + (on ? 'background:#0F3B3A;color:#fff;border:1px solid #0F3B3A' : 'background:#fff;color:#12302F;border:1px solid #B9CCCB');
+    const badge = (ok) => 'display:inline-block;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;' + (ok ? 'background:#E3F1F0;color:#0B5554' : 'background:#FDF1E3;color:#7A3A06');
+    const providers = [['uaz', 'UAZAPI'], ['zapi', 'Z-API'], ['meta', 'API oficial (Meta)']].map(([id, label]) => ({ label, on: s.prov === id, style: seg(s.prov === id), pick: () => this.setState({ prov: id, waMsg: '' }) }));
+    const methods = [['oauth', 'Conta Google (OAuth)'], ['sa', 'Conta de serviço']].map(([id, label]) => ({ label, on: s.meth === id, style: seg(s.meth === id), pick: () => this.setState({ meth: id, gdMsg: '' }) }));
+    const make = (list) => list.map(([id, title, desc]) => {
+      const on = !!s.on[id];
+      return {
+        title, desc, on,
+        toggle: () => this.setState({ on: { ...this.state.on, [id]: !on } }),
+        trackStyle: 'flex:none;width:52px;height:30px;border-radius:999px;border:0;padding:3px;cursor:pointer;display:flex;justify-content:' + (on ? 'flex-end' : 'flex-start') + ';background:' + (on ? '#0B6B6A' : '#B9CCCB'),
+        knobStyle: 'display:block;width:24px;height:24px;border-radius:50%;background:#fff'
+      };
+    });
+    const hooks = { uaz: 'uazapi', zapi: 'zapi', meta: 'meta' };
+    return {
+      providers, methods,
+      isUaz: s.prov === 'uaz', isZapi: s.prov === 'zapi', isMeta: s.prov === 'meta',
+      isOauth: s.meth === 'oauth', isSa: s.meth === 'sa',
+      hookUrl: 'https://app.econcenter.com.br/webhooks/whatsapp/' + hooks[s.prov],
+      waStatus: s.waOk ? 'Configurado' : 'Não configurado', waStatusStyle: badge(s.waOk),
+      gdStatus: s.gdOk ? 'Configurado' : 'Não configurado', gdStatusStyle: badge(s.gdOk),
+      wa: make([
+        ['conf', 'Confirmação ao marcar', 'Dia, hora, endereço e o preparo do exame.'],
+        ['lemb', 'Lembrete na véspera', 'Com as opções 1 para confirmar e 2 para remarcar.'],
+        ['res', 'Resultado pronto', 'Link com o laudo, após a assinatura do médico.'],
+        ['falta', 'Paciente faltou', 'Oferece um novo horário.']
+      ]),
+      gd: make([
+        ['laudo', 'Copiar laudos assinados (PDF)', 'Assim que o médico assina.'],
+        ['fin', 'Copiar relatório financeiro do mês', 'Planilha no dia 1º de cada mês.']
+      ]),
+      waMsgOn: !!s.waMsg, waMsg: s.waMsg, gdMsgOn: !!s.gdMsg, gdMsg: s.gdMsg,
+      testWa: () => this.setState({ waMsg: 'No sistema de verdade, aqui chega a mensagem de teste no número informado.' }),
+      saveWa: () => this.setState({ waOk: true, waMsg: 'Configuração do WhatsApp salva.' }),
+      connectGoogle: () => this.setState({ gdMsg: 'No sistema de verdade, abre a tela de autorização do Google.' }),
+      testGd: () => this.setState({ gdMsg: 'No sistema de verdade, o sistema cria um arquivo de teste na pasta e confirma.' }),
+      lastBackup: s.lastBackup,
+      backupNow: () => this.setState({ lastBackup: 'agora mesmo' }),
+      saveGd: () => this.setState({ gdOk: true, gdMsg: 'Configuração do Google Drive salva.' })
+    };
+  }
+}
+</script>
+</body>
+</html>

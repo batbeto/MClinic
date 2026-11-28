@@ -16,10 +16,16 @@ config.ini, perfis, regras de cada tela).
 - `docs/ROADMAP.md` — fases, o que está pronto e o que vem a seguir.
 - `installer/` — scripts Inno Setup.
 
+## Ambiente de desenvolvimento (PC do Adalberto)
+- PostgreSQL 16 do projeto na **porta 5433** (a 5432 já é usada por outro PostgreSQL desta máquina — não mexer nele).
+- Ao rodar o Implantador aqui, usar `--porta 5433`; o config.ini gerado já sai com Porta=5433.
+- Na clínica, o SERVIDOR pode usar 5432 (padrão). Nunca fixar porta no código: sempre ler do config.ini.
+
 ## Comandos
 - Compilar: `dotnet build Econcenter.sln`
-- Testes: `dotnet test`
-- Banco local de teste: `dotnet run --project src/Econcenter.Implantador`
+- Testes: `dotnet test` (os de integração usam o banco `econcenter_teste`; sem ele, são pulados)
+- Banco local de teste: `dotnet run --project src/Econcenter.Implantador -- --host localhost --porta 5433`
+- Os dois bancos de desenvolvimento de uma vez (`econcenter` + `econcenter_teste`): `powershell -ExecutionPolicy Bypass -File tools/implantar-dev.ps1`
 - App: `dotnet run --project src/Econcenter.Desktop`
 
 ## Combinados

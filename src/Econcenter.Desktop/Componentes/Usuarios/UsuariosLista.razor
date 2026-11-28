@@ -1,0 +1,184 @@
+@* Usuários → aba Usuários. Senha provisória aparece uma única vez para o administrador repassar. *@
+@inherits PaginaBase
+
+<Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
+
+@if (senhaMostrada is { } sm)
+{
+    <div class="aviso aviso-ok" role="status">
+        <span>Senha provisória de <strong>@sm.Nome</strong>: <span class="senha-mostrada">@sm.Senha</span><br />
+            Passe para a pessoa. Ela troca na próxima entrada. Esta senha não aparece de novo.</span>
+        <button type="button" class="btn2" @onclick="() => senhaMostrada = null">Anotei</button>
+    </div>
+}
+
+<div class="colunas" style="gap: 20px">
+    <section class="cartao lista col-larga">
+        <div class="linha" style="justify-content: space-between; padding: 8px 10px">
+            <MostrarDesativados Valor="mostrarDesativados" ValorChanged="MudarFiltro" />
+            <button type="button" class="btn" @onclick="Novo">+ Novo usuário</button>
+        </div>
+        <div class="tabela-rolagem">
+            <table>
+                <thead><tr><th>Código</th><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in usuarios)
+                    {
+                        <tr class="@(u.Ativo ? "" : "desativado") @(editando?.Id == u.Id ? "editando" : "")">
+                            <td class="codigo">@u.Codigo</td>
+                            <td style="font-weight: 600">
+                                @u.Nome
+                                @if (!u.Ativo) { <span class="rotulo-linha">DESATIVADO</span> }
+                                else if (u.Bloqueado) { <span class="rotulo-linha" style="color: #A1350B">BLOQUEADO · use Nova senha</span> }
+                                else if (u.TrocarSenha) { <span class="rotulo-linha">troca a senha na próxima entrada</span> }
+                            </td>
+                            <td>@u.Login</td>
+                            <td><span class="chip @(u.PerfilId <= 3 ? $"chip-p{u.PerfilId}" : "")">@u.PerfilNome</span></td>
+                            <td class="help" style="font-size: 13px">@Data(u.UltimoAcesso)@(u.UltimaEstacao is null ? "" : $" · {u.UltimaEstacao}")</td>
+                            <td class="acoes">
+                                @if (u.Ativo)
+                                {
+                                    <button type="button" class="lnk lnk-ok" @onclick="() => Editar(u)">Editar</button>
+                                    <button type="button" class="lnk lnk-ok" @onclick="() => NovaSenha(u)">Nova senha</button>
+                                }
+                                <BotaoAtivo Ativo="u.Ativo" Nome="@u.Nome" AoAlternar="a => Alternar(u, a)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <aside class="cartao col-estreita pilha" style="gap: 12px">
+        @if (form is null)
+        {
+            <h2 style="font-size: 17px">Computadores conectados agora</h2>
+            @if (estacoes.Count == 0) { <div class="help">Nenhum computador conectado.</div> }
+            @foreach (var e in estacoes)
+            {
+                <div class="estacao">
+                    <span><i></i><strong>@e.Computador</strong><small>@e.Usuario · @e.Perfil</small></span>
+                    <span class="help" style="margin: 0; text-align: right">@(e.SessaoId == sessaoAtual ? "você" : $"desde {Quando(e.Desde)}")</span>
+                </div>
+            }
+            <div class="help">Todos usam o mesmo banco no computador servidor. O que um marca, os outros veem na hora.</div>
+            <button type="button" class="btn2" @onclick="() => Executar(CarregarAsync)">Atualizar lista</button>
+        }
+        else
+        {
+            <h2 style="font-size: 17px">@(editando is null ? "Novo usuário" : "Editar usuário")</h2>
+            <div><label for="f-nome">Nome</label><input id="f-nome" @bind="form.Nome" /></div>
+            <div><label for="f-login">Usuário para entrar</label><input id="f-login" @bind="form.Login" placeholder="ex.: ana.recepcao" /></div>
+            <div>
+                <label for="f-perfil">Perfil</label>
+                <select id="f-perfil" @bind="form.PerfilId">
+                    @foreach (var p in perfis) { <option value="@p.Id">@p.Nome</option> }
+                </select>
+            </div>
+            @if (editando is null)
+            {
+                <div>
+                    <label for="f-pw">Senha provisória</label>
+                    <input id="f-pw" type="password" @bind="form.Senha" placeholder="mínimo @Sessao.Politica.SenhaMinima caracteres" autocomplete="new-password" />
+                    <div class="help">Na primeira entrada a pessoa troca por uma senha só dela.</div>
+                </div>
+            }
+            <div class="linha">
+                <button type="button" class="btn" disabled="@Ocupado" @onclick="Salvar">Salvar</button>
+                <button type="button" class="btn2" @onclick="Fechar">Cancelar</button>
+            </div>
+        }
+    </aside>
+</div>
+
+@code {
+    private sealed class Form
+    {
+        public string Nome { get; set; } = "";
+        public string Login { get; set; } = "";
+        public long PerfilId { get; set; } = 2;
+        public string Senha { get; set; } = "";
+    }
+
+    private List<UsuarioLista> usuarios = [];
+    private List<Perfil> perfis = [];
+    private List<EstacaoConectada> estacoes = [];
+    private bool mostrarDesativados;
+    private Form? form;
+    private UsuarioLista? editando;
+    private (string Nome, string Senha)? senhaMostrada;
+    private long? sessaoAtual;
+
+    protected override async Task CarregarAsync()
+    {
+        usuarios = await UsuariosRepositorio.ListarAsync(Banco, mostrarDesativados);
+        perfis = await PerfisRepositorio.ListarAsync(Banco, incluirDesativados: false);
+        estacoes = await EstacoesRepositorio.ConectadasAsync(Banco);
+        sessaoAtual = estacoes.FirstOrDefault(e => e.Computador.Equals(Usuario.Estacao, StringComparison.OrdinalIgnoreCase)
+                                                && e.Usuario == Usuario.Nome)?.SessaoId;
+        if (editando is not null) editando = usuarios.FirstOrDefault(u => u.Id == editando.Id);
+    }
+
+    private async Task MudarFiltro(bool v)
+    {
+        mostrarDesativados = v;
+        await Executar(CarregarAsync);
+    }
+
+    private void Novo() => (form, editando, Aviso) = (new Form { PerfilId = perfis.FirstOrDefault(p => p.Id == 2)?.Id ?? perfis[0].Id }, null, null);
+
+    private void Editar(UsuarioLista u) =>
+        (form, editando, Aviso) = (new Form { Nome = u.Nome, Login = u.Login, PerfilId = u.PerfilId }, u, null);
+
+    private void Fechar() => (form, editando) = (null, null);
+
+    private Task Salvar()
+    {
+        var f = form!;
+        var perfilNome = perfis.FirstOrDefault(p => p.Id == f.PerfilId)?.Nome;
+        if (editando is null)
+        {
+            string codigo = "";
+            return Executar(async () =>
+            {
+                codigo = await UsuariosRepositorio.InserirAsync(Banco, f.Nome, f.Login, f.PerfilId, f.Senha, Sessao.Politica.SenhaMinima);
+                Fechar();
+                await CarregarAsync();
+                Aviso = new($"{f.Nome.Trim()} cadastrado(a) como {perfilNome} (código {codigo}).");
+            });
+        }
+        var atual = editando;
+        return Executar(async () =>
+        {
+            await UsuariosRepositorio.AtualizarAsync(Banco, atual, f.Nome, f.Login, f.PerfilId);
+            Fechar();
+            await CarregarAsync();
+        }, $"{f.Nome.Trim()} atualizado(a). O novo perfil vale a partir da próxima tela que a pessoa abrir.");
+    }
+
+    private Task NovaSenha(UsuarioLista u) => Executar(async () =>
+    {
+        var s = RegrasUsuarios.GerarSenhaProvisoria(Math.Max(10, Sessao.Politica.SenhaMinima));
+        await UsuariosRepositorio.DefinirSenhaProvisoriaAsync(Banco, u.Id, u.VersaoLinha, s);
+        await CarregarAsync();
+        senhaMostrada = (u.Nome, s);
+        Aviso = null;
+    });
+
+    private Task Alternar(UsuarioLista u, bool ativo)
+    {
+        int nova = 0;
+        return Executar(async () =>
+        {
+            nova = await UsuariosRepositorio.AlternarAtivoAsync(Banco, u, ativo, Usuario.Id);
+            await CarregarAsync();
+        },
+        ativo ? $"{u.Nome} pode entrar de novo." : $"{u.Nome} não consegue mais entrar. O histórico do que fez continua.",
+        ativo ? null : async () =>
+        {
+            await UsuariosRepositorio.AlternarAtivoAsync(Banco, u with { VersaoLinha = nova }, true, Usuario.Id);
+            await CarregarAsync();
+        });
+    }
+}

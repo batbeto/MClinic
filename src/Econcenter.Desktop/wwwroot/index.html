@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistema da clínica</title>
+    <base href="/" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/fase1.css" />
+    <link rel="stylesheet" href="css/exames.css" />
+    <link rel="stylesheet" href="css/fase2.css" />
+    <link rel="stylesheet" href="css/laudo.css" />
+    <link rel="stylesheet" href="css/financeiro.css" />
+    <link rel="stylesheet" href="css/whatsapp.css" />
+</head>
+<body>
+    <div id="app">Carregando…</div>
+    <div id="blazor-error-ui" style="display:none">Algo deu errado. <a href="" class="reload">Recarregar</a></div>
+    <script>
+        // Posição do cursor num textarea ("+ Inserir campo onde está o cursor") e foco depois de inserir.
+        window.econ = {
+            cursor: function (id) { var e = document.getElementById(id); return e && typeof e.selectionStart === 'number' ? e.selectionStart : -1; },
+            focar: function (id, pos) { var e = document.getElementById(id); if (!e) return; e.focus(); if (pos >= 0) e.setSelectionRange(pos, pos); }
+        };
+    </script>
+    <script src="_framework/blazor.webview.js"></script>
+</body>
+</html>

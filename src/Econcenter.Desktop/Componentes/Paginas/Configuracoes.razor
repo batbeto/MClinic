@@ -1,0 +1,56 @@
+@page "/configuracoes"
+@* Configurações — referência: docs/prototipo/Configuracoes.dc.html.
+   Abas sem permissão somem. Assinatura digital (Fase 6): ICP-Brasil em nuvem ou A1/A3; nota fiscal e imagens ficam fora do sistema. *@
+@inject Sessao Sessao
+@using Econcenter.Desktop.Componentes.Configuracoes
+
+<div class="pagina">
+    <div>
+        <h1>Configurações</h1>
+        <div class="subtitulo">Escolha a aba do que quer ajustar.</div>
+    </div>
+
+    @if (abas.Count == 0)
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <Abas Itens="abas" @bind-Atual="atual" Rotulo="Seções das configurações" />
+        @switch (atual)
+        {
+            case "clinica": <ConfigClinica />; break;
+            case "aparencia": <ConfigAparencia />; break;
+            case "horario": <ConfigHorario />; break;
+            case "excecoes": <ConfigExcecoes />; break;
+            case "pagto": <ConfigFormasPagamento />; break;
+            case "assinatura": <ConfigAssinaturaDigital />; break;
+            case "conexao":
+                <section class="cartao pilha" style="gap: 16px">
+                    <div class="topo">
+                        <div><h2>Conexão com o banco de dados</h2><div class="help">Edita o arquivo config.ini deste computador. Só o administrador vê esta aba.</div></div>
+                        <SeloAdmin />
+                    </div>
+                    <FormConexao Completo="true" />
+                    <div class="help">Se o banco estiver fora do ar e não der para entrar no sistema, o administrador também consegue mudar isto na tela de login, em "Mais informações", com a senha técnica.</div>
+                </section>
+                break;
+        }
+    }
+</div>
+
+@code {
+    private List<(string Id, string Texto)> abas = [];
+    private string atual = "";
+
+    protected override void OnInitialized()
+    {
+        var u = Sessao.Usuario!;
+        if (u.Pode(Permissoes.CfgClinica)) abas.AddRange([("clinica", "Clínica e profissional"), ("aparencia", "Aparência")]);
+        if (u.Pode(Permissoes.CfgHorario)) abas.AddRange([("horario", "Horário de trabalho"), ("excecoes", "Exceções e urgências")]);
+        if (u.Pode(Permissoes.CfgPagamentos)) abas.Add(("pagto", "Formas de pagamento"));
+        if (u.Pode(Permissoes.CfgAssinatura)) abas.Add(("assinatura", "Assinatura"));
+        if (u.EhAdministrador) abas.Add(("conexao", "Conexão com o banco · admin"));
+        atual = abas.Count > 0 ? abas[0].Id : "";
+    }
+}
