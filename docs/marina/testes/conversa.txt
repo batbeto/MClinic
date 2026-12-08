@@ -1,0 +1,63 @@
+Dra.: fígado com esteatose
+   Marina: Em que posso ajudar, Doutora?
+Dra.: Marina
+   Marina: Boa noite, Doutora! Prazer, eu sou a Marina, sua assistente. Estou ouvindo.
+Dra.: boa tarde, Marina
+   Marina: Boa noite, Doutora! Já está de noite, viu? Em que posso ajudar?
+Dra.: abre o José
+   Marina: Doutora, abri Próstata de José Araújo, mas o atendimento ainda não começou. Quer que eu comece agora?
+Dra.: sim
+   Marina: Pronto, Doutora. Comecei o atendimento de José Araújo. Pode falar.
+Dra.: próstata aumentada
+   Marina: Certinho, Doutora. Pedi para trocar em Próstata por “L2 – Próstata de dimensões aumentadas, medindo cerca de ____ por ____ por ____ c…”. Está esperando a sua aprovação no PC.
+Dra.: próximo exame
+   Marina: Pronto, Doutora. Abri Aparelho urinário de José Araújo. Pode falar.
+Dra.: abre a Maria
+   Marina: Pronto, Doutora. Abri Abdome total de Maria Graças. Pode falar.
+Dra.: abrir tireoide
+   Marina: Pronto, Doutora. Abri Tireoide de Maria Graças. Pode falar.
+Dra.: tireoide com algo diferente no lobo
+   Marina: Doutora, não tenho certeza. A frase mais parecida que encontrei em Tireoide foi: “A ecotextura do parênquima tireoidiano é globalmente heterogênea em ambos os lobos e ligeiramente hiperecóica em relação aos músculos region…”. É essa? Diga “sim”, ou “a próxima”.
+      (opções na tela: 4)
+Dra.: a próxima
+   Marina: E esta, Doutora: “Tireoide não identificada, o que é compatível com história de tireoidectomia. CONCLUSÃO: Aspecto ultrassonográfico dentro dos limites da nor…”?
+      (opções na tela: 4)
+Dra.: sim
+   Marina: Certinho, Doutora. Pedi para incluir em Tireoide “Tireoide não identificada, o que é compatível com história de tireoidectomia. CO…”. Está esperando a sua aprovação no PC. E já aprendi esse jeito de falar.
+Dra.: procura frases de vesícula
+   Marina: Encontrei no seu banco, Doutora. Primeira: “Vesícula biliar murcha, forma e posição normais.”. Segunda: “Vesícula biliar não visualizada.”. Terceira: “Vesícula biliar de tamanho, forma e posição normais.”. Qual eu coloco?
+      (opções na tela: 3)
+Dra.: a segunda
+   Marina: Feito, Doutora. Pedi para incluir em Vesícula biliar “Vesícula biliar não visualizada.”. Está esperando a sua aprovação no PC.
+Dra.: quero o fígado brilhando
+   Marina: Doutora, não tenho certeza. A frase mais parecida que encontrei em Fígado foi: “Fígado de tamanho, forma e posição normal.”. É essa? Diga “sim”, ou “a próxima”.
+      (opções na tela: 4)
+Dra.: não
+   Marina: E esta, Doutora: “Fígado de tamanho, forma e posição normais.”?
+      (opções na tela: 4)
+Dra.: não
+   Marina: E esta, Doutora: “Fígado tópico com hipertrofia do lobo esquerdo e atrofia do lobo direito.”?
+      (opções na tela: 4)
+Dra.: não
+   Marina: E esta, Doutora: “Fígado de dimensões nos limites superiores da normalidade, forma e posição normais.”?
+      (opções na tela: 4)
+Dra.: não
+   Marina: Doutora, não achei outra parecida no seu banco. Pode dizer de outro jeito? Se for um texto novo, diga “escreve” e o texto, que eu anoto e a senhora pode me ensinar depois.
+Dra.: quando eu disser fígado brilhante é esteatose leve
+   Marina: Anotado, Doutora! Quando a senhora disser “fígado brilhante”, eu uso “Discreto aumento da ecogenicidade do parênquima hepático, di…” (Fígado).
+Dra.: fígado brilhante
+   Marina: Feito, Doutora. Pedi para incluir em Fígado “Discreto aumento da ecogenicidade do parênquima hepático, difusamente, com leve …”. Está esperando a sua aprovação no PC.
+Dra.: Marina, como está o laudo?
+   Marina: Doutora, não tenho certeza. A frase mais parecida que encontrei em Vesícula biliar foi: “Vesícula biliar não visualizada.”. É essa? Diga “sim”, ou “a próxima”.
+      (opções na tela: 4)
+Dra.: me mostra o resumo
+   Marina: Doutora, o laudo de Maria Graças, Tireoide: Tireoide com mudança esperando a senhora; Vesícula biliar com mudança esperando a senhora; Fígado com mudança esperando a senhora. Conclusão: Exame ultrassonográfico dentro os limites da normalidade. São 3 mudanças esperando a sua aprovação.
+Dra.: fecha o resumo
+   Marina: Certo, Doutora. Fechei o resumo.
+Dra.: quem é o próximo
+   Marina: É Pedro Henrique, para partes moles do braço, às 13h40. Já está aguardando na recepção. Mais alguma coisa, Doutora?
+Dra.: obrigada, Marina
+   Marina: Disponha, Doutora! Estou por aqui.
+
+No PC: 0 sugestões da Marina esperando a sua aprovação. Só entram no laudo quando a Dra. confirmar. | paciente aberto no PC: Maria das Graças Silva · Abdome total
+Marina saiu da frente depois do “obrigada”: true

@@ -1,0 +1,63 @@
+== 3 laudos da Doutora: esteatose leve, conclusão dela, e sempre tira o Retroperitônio ==
+  Dra.: fígado com esteatose grau 1
+    Marina: Prontinho, Doutora. Pedi para incluir em Fígado “Discreto aumento da ecogenicidade do parênquima hepático, difusamente, com leve …”. Está esperando a sua aprovação no PC.
+  Dra.: tira o retroperitônio
+    Marina: Certinho, Doutora. Pedi para tirar Retroperitônio do laudo. Está esperando a sua aprovação no PC.
+  → laudo 1 pronto: a Marina revisou (1 laudos, 1 linhas aprendidas)
+  Dra.: fígado com esteatose grau 1
+    Marina: Prontinho, Doutora. Pedi para incluir em Fígado “Discreto aumento da ecogenicidade do parênquima hepático, difusamente, com leve …”. Está esperando a sua aprovação no PC.
+  Dra.: tira o retroperitônio
+    Marina: Feito, Doutora. Pedi para tirar Retroperitônio do laudo. Está esperando a sua aprovação no PC.
+  → laudo 2 pronto: a Marina revisou (2 laudos, 1 linhas aprendidas)
+  Dra.: fígado com esteatose grau 1
+    Marina: Feito, Doutora. Pedi para incluir em Fígado “Discreto aumento da ecogenicidade do parênquima hepático, difusamente, com leve …”. Está esperando a sua aprovação no PC. Nos seus laudos com essa frase, a senhora costuma concluir: “Esteatose hepática leve. Demais estruturas sem alterações.”. Coloco também?
+  Dra.: tira o retroperitônio
+    Marina: Certinho, Doutora. Pedi para tirar Retroperitônio do laudo. Está esperando a sua aprovação no PC.
+  → laudo 3 pronto: a Marina revisou (3 laudos, 1 linhas aprendidas)
+
+== 4º laudo: a Marina já conhece o jeito da Doutora ==
+  Dra.: abre o paciente teste
+    Marina: Pronto, Doutora. Abri Abdome total de Paciente Teste. A senhora costuma tirar Retroperitônio desse exame. Quer que eu tire?
+  Dra.: sim
+    Marina: Feito, Doutora. Pedi para tirar Retroperitônio. Está esperando a sua aprovação no PC.
+  Dra.: fígado com esteatose grau 1
+    Marina: Pronto, Doutora. Pedi para incluir em Fígado “Discreto aumento da ecogenicidade do parênquima hepático, difusamente, com leve …”. Está esperando a sua aprovação no PC. Nos seus laudos com essa frase, a senhora costuma concluir: “Esteatose hepática leve. Demais estruturas sem alterações.”. Coloco também?
+  Dra.: sim
+    Marina: Adicionado à conclusão: “Esteatose hepática leve. Demais estruturas sem alterações.”. Está esperando a sua aprovação no PC.
+    → conclusão no laudo: Esteatose hepática leve. Demais estruturas sem alterações. | Retroperitônio no laudo? false
+
+== rede: a Doutora escolhe a mesma frase depois de recusar a primeira ==
+  Dra.: tireoide com algo diferente no lobo
+    Marina: Doutora, não tenho certeza. A frase mais parecida que encontrei em Tireoide foi: “A ecotextura do parênquima tireoidiano é globalmente heterogênea em ambos os lobos e ligeiramente hiperecóica em relação aos músculos region…”. É essa? Diga “sim”, ou “a próxima”.
+    (1ª opção oferecida: A ecotextura do parênquima tireoidiano é globalmente heterog…)
+  Dra.: a segunda
+    Marina: Feito, Doutora. Pedi para incluir em Tireoide “Tireoide não identificada, o que é compatível com história de tireoidectomia. CO…”. Está esperando a sua aprovação no PC. E já aprendi esse jeito de falar.
+  Dra.: tireoide com algo diferente no lobo
+    Marina: Pronto, Doutora. Pedi para incluir em Tireoide “Tireoide não identificada, o que é compatível com história de tireoidectomia. CO…”. Está esperando a sua aprovação no PC.
+  Dra.: tireoide com algo diferente no lobo
+    Marina: Certinho, Doutora. Pedi para incluir em Tireoide “Tireoide não identificada, o que é compatível com história de tireoidectomia. CO…”. Está esperando a sua aprovação no PC.
+  Dra.: tireoide com algo diferente no lobo
+    Marina: Prontinho, Doutora. Pedi para incluir em Tireoide “Tireoide não identificada, o que é compatível com história de tireoidectomia. CO…”. Está esperando a sua aprovação no PC.
+    pesos da rede: [0,0,0.15,-0.02,-0.06,0] · treinada 1x
+
+== conversa do dia a dia ==
+  Dra.: como você está
+    Marina: Vou bem, Doutora, na correria boa dos laudos. E a senhora?
+  Dra.: estou cansada
+    Marina: Imagino, Doutora. A senhora trabalhou bastante hoje. E já está tudo finalizado. Hora de descansar!
+  Dra.: que horas são
+    Marina: Agora são 20 horas e 35 minutos, Doutora.
+  Dra.: qual é o seu nome
+    Marina: Eu sou a Marina, Doutora! A sua assistente aqui na clínica de ultrassom. Cuido da agenda, preparo os laudos com os seus textos e vou aprendendo o seu jeito de laudar.
+  Dra.: muito bem, Marina
+    Marina: Fico feliz, Doutora! Estamos fazendo um ótimo trabalho juntas.
+  Dra.: conta uma piada
+    Marina: Por que o ultrassom nunca mente, Doutora? Porque ele sempre mostra a imagem verdadeira! Desculpa, essa foi fraquinha.
+  Dra.: desculpa
+    Marina: Imagina, Doutora! Está tudo certo.
+  Dra.: fala mais devagar
+    Marina: Claro, Doutora. Vou falar mais devagar.
+  Dra.: aprende: comprar pão amanhã
+    Marina: Doutora, eu só guardo textos de laudo, e não reconheci em qual estrutura essa frase entra. Pode repetir com a estrutura no final? Por exemplo: “aprende: … no fígado”.
+
+Resultado: 5 de 5 comportamentos aprendidos certos.

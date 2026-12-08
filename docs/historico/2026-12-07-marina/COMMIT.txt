@@ -1,0 +1,36 @@
+Marina: protótipo da especificação, testes e tarefa pós-aprovação
+
+- Protótipo da especificação funcional (docs/marina/ESPECIFICACAO.md, com mapa por seção):
+  estruturas e linhas numeradas só na tela, comandos por número de linha, ditado livre fora do banco,
+  provisório em amarelo com confirmar/editar/rejeitar, revisão por estrutura, confirmação final só da médica,
+  histórico com estados e origem, restaurar, conflito celular x PC sem sobrescrever, impressão só após confirmar.
+- Celular em 3 abas (Marina, Laudo completo numerado, Histórico); cartões amarelos com número de linha
+  ("confirmar linha 3"); confirmar revisões, confirmar laudo e imprimir por voz, sempre com pergunta.
+- Voz sempre Francisca (nunca Thalita); no app, Francisca pela voz neural da Microsoft (ver TAREFA.md).
+- Tela do laudo: o laudo ocupa a tela e a Marina fica em miniatura discreta no canto superior direito;
+  o que acabou de entrar fica verde por alguns segundos.
+- Botões pequenos no corpo do laudo (+ estrutura, + linha, editar, tirar), sem precisar falar com a Marina;
+  entram direto, ficam no histórico como clique e podem ser desfeitos.
+- Voz: não corta a médica (espera ~1,2 s de silêncio), eco só enquanto a Marina fala, "listar tudo do X",
+  "rejeitar linha" sem número.
+- Página de teste usa as mesmas telas do protótipo (mini-dc.js).
+- Conclusão com botões (+, editar) e pesquisa manual no banco nas caixas de edição, com as regras da tela Laudos.
+- Voz: "editar" e "editar linha N"; "desfaz" volta qualquer ação do laudo, inclusive rejeitar e confirmar.
+- Catálogo de comandos (docs/marina/COMANDOS.md): ler linhas/estrutura/conclusão/laudo/sugestões, listas sem leitura
+  (estruturas, frases, conclusões, busca) com escolha de várias opções, editar/tirar várias linhas, revisar, reabrir.
+- Correções do teste de voz: nome de paciente parecido, "linha um confirmar", código "M 17", pontuação do reconhecimento.
+- Texto livre só com "escreve"; vários comandos de linha na mesma frase; "pare" no fim da frase.
+- Ignora a voz da própria Marina misturada à da Doutora (eco das caixas de som).
+- Plano de desenvolvimento em 13 partes (docs/plano) com STATUS.md e os comandos /proxima-parte e /status-marina.
+- Especificação técnica + avaliação (docs/marina/ESPECIFICACAO-TECNICA.md, AVALIACAO-TECNICA.md); plano ajustado (Parte 05b).
+- Protótipo: caixas de valor como na tela do PC, valores por voz, ligar/desligar a Marina, "escreve" explícito.
+- Mover/trocar linhas e estruturas (botões ↑ ↓ diretos, voz com selo ↕ no lugar novo, para na ponta); celular: só "+" e "‹",
+  arrastar ou "‹" revela ações; fila de pacientes igual ao PC; impressão no celular (fila do PC, celular, PDF) com a folha A4
+  nas mesmas regras do PC.
+- Testes: especificacao.js 322/322, cenarios 35/35, aprendizado 5/5, eco 8/8.
+- Rascunho de banco V013 (antes V008, que conflitava com convênios), testado sobre V001-V012.
+  Não mover para database/migrations antes da aprovação da cliente.
+- Tarefa de desenvolvimento para depois da aprovação: docs/historico/2026-12-07-marina/TAREFA.md.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011BJtotQfhhNwPjCKtiHruH

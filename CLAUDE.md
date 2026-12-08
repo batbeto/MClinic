@@ -5,6 +5,17 @@ Sistema de gestão da clínica de ultrassom Econcenter (Caicó/RN).
 ela tem todas as decisões aprovadas com a cliente (nada se apaga, IDs a partir de 0, códigos PAC-/AT-/LD-…,
 config.ini, perfis, regras de cada tela).
 
+## Biblioteca central (antes de desenvolver qualquer coisa)
+Código reutilizável de todos os projetos em `C:\Users\Adalberto\Projects\biblioteca` (catálogo no `README.md` de lá).
+Antes de criar uma funcionalidade, procure lá: se existir, reutilize ou adapte por parâmetro; se não existir,
+desenvolva de forma genérica e proponha em `CANDIDATOS.md` — só entra na biblioteca com aprovação do Adalberto.
+O Econcenter é a origem da 1ª versão: não reescreva o que já funciona aqui só para usar a biblioteca.
+
+## Marina (assistente de voz) — plano em partes
+O desenvolvimento da Marina está quebrado em partes pequenas, **uma por sessão**: `docs/plano/COMECE-AQUI.md`.
+Para continuar, use o comando **`/proxima-parte`** (ele lê `docs/plano/STATUS.md`, faz uma parte e atualiza o STATUS).
+`/status-marina` mostra onde estamos. Só a Parte 00 pode ser feita antes da aprovação da cliente.
+
 ## Mapa do repositório
 - `src/Econcenter.Core` — regras puras (config.ini, códigos, senhas, permissões, erros de conexão). Sem banco.
 - `src/Econcenter.Dados` — PostgreSQL via Npgsql: `BancoEconcenter`, teste de conexão, `Migrador`, `EscutaMudancas`.

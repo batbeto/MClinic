@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Marina — celular da Dra. (protótipo)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#F4F7F7}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; margin: 0 auto; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #F4F7F7; font-family: Inter, system-ui, sans-serif; color: #12302F">
+
+<sc-if value="{{mzAbaMarina}}" hint-placeholder-val="{{ true }}">
+<div class="mz-nivel" style="flex: 1; min-height: 0; position: relative; overflow: hidden; background: radial-gradient(120% 90% at 50% 25%, #14606a 0%, #0b3540 45%, #061920 100%); color: #fff">
+<div class="mz-aurora"></div>
+<div style="position: relative; height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px 14px; box-sizing: border-box">
+<div style="width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-weight: 700; font-size: 15px">__SAUDACAO__</span><span style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #CFE6E5"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; {{escutaCor}}"></span>Mãos livres · voz ligada</span></div>
+<div style="font-size: 12px; color: rgba(255,255,255,0.75); text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{mzFoco}}</div>
+<div style="position: relative; width: 236px; aspect-ratio: 1; flex: none"><div class="mz-onda"></div><div class="mz-onda o2"></div><div class="mz-onda o3"></div><div class="mz-rosto" style="position: absolute; inset: 6%">__ROSTOG__</div><sc-if value="{{mzFesta}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true">__ESTRELAS__</div></sc-if></div>
+<div style="text-align: center"><div style="font-weight: 700; font-size: 22px">Marina</div><div aria-live="polite" style="font-size: 13.5px; color: #7FF0F5; font-weight: 600">{{mzStatus}}</div></div>
+<sc-if value="{{mzAoVivo}}" hint-placeholder-val="{{ false }}"><div class="mz-ao-vivo" style="text-align: center; font-size: 19px; line-height: 1.35; font-style: italic">“{{mzAoVivoTxt}}”</div></sc-if>
+<div class="mz-fala" aria-live="polite" style="width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.95); color: #1E1A3A; border-radius: 20px 20px 20px 6px; padding: 13px 15px; font-size: 16px; line-height: 1.45; box-shadow: 0 10px 30px rgba(0,0,0,0.25)">{{mzUltima}}</div>
+<sc-if value="{{mzErroOn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="width: 100%; box-sizing: border-box; font-size: 13px; color: #FFE3C7; background: rgba(161,53,11,0.35); border: 1px solid rgba(255,180,120,0.5); border-radius: 10px; padding: 8px 10px">{{mzErro}}</div></sc-if>
+<sc-if value="{{mzConfOn}}" hint-placeholder-val="{{ false }}"><div style="width: 100%; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{mzConf}}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{o.pick}}" style="{{o.style}}"><span style="font-weight: 700; color: #4B3B9A; flex: none">{{o.n}}</span><span><span style="display: block; font-size: 11.5px; font-weight: 700; color: #4B3B9A">{{o.rot}}</span>{{o.texto}}</span></button></sc-for></div></sc-if>
+<sc-if value="{{mzPendOn}}" hint-placeholder-val="{{ false }}"><div style="width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.35); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700">{{mzPendTxt}}</div><div style="display: flex; gap: 8px"><button type="button" onClick="{{mzSim}}" style="flex: 1; padding: 10px; border-radius: 12px; border: 0; background: #3BE3EC; color: #06303A; font: 700 15px Inter, sans-serif; cursor: pointer; min-height: 44px">Sim</button><button type="button" class="mz-vidro" onClick="{{mzNao}}" style="flex: 1; padding: 10px; border-radius: 12px; font: 600 15px Inter, sans-serif; cursor: pointer; min-height: 44px">Não</button></div></div></sc-if>
+<div style="width: 100%; margin-top: auto; display: flex; flex-direction: column; gap: 6px">
+<sc-if value="{{mzTemPacs}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 6px; overflow-x: auto; padding: 2px"><sc-for list="{{mzPacs}}" as="p" hint-placeholder-count="3"><button type="button" onClick="{{p.pick}}" style="{{p.style}}">{{p.nome}}</button></sc-for></div></sc-if>
+<sc-if value="{{mzTemExames}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 6px; overflow-x: auto; padding: 2px"><sc-for list="{{mzExames}}" as="x" hint-placeholder-count="2"><button type="button" onClick="{{x.pick}}" style="{{x.style}}">{{x.nome}}</button></sc-for></div></sc-if>
+<div style="font-size: 12px; color: rgba(255,255,255,0.7); text-align: center">Diga “Marina, …”. O laudo e as mudanças ficam na aba Laudo.</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{mzAbaLaudo}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+<div style="flex: none; background: #0F3B3A; color: #fff; padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 10px; align-items: center"><div style="flex: 1; min-width: 0"><div style="font-weight: 700; font-size: 17px">Laudo</div><div style="font-size: 12.5px; color: #CFE6E5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{mzFoco}}</div></div>
+<button type="button" onClick="{{mzIrMarina}}" aria-label="Abrir a Marina em tela cheia" class="mz-nivel" style="flex: none; position: relative; width: 60px; height: 60px; border: 0; background: none; padding: 0; cursor: pointer"><div class="mz-onda"></div><div class="mz-rosto" style="position: absolute; inset: 4%">__ROSTOM__</div><span aria-hidden="true" style="position: absolute; right: 2px; bottom: 4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #0F3B3A; {{escutaCor}}"></span></button></div>
+<div class="mz-fala" aria-live="polite" style="background: #fff; color: #1E1A3A; border-radius: 14px 4px 14px 14px; padding: 9px 11px; font-size: 13.5px; line-height: 1.4">{{mzUltima}}</div>
+<sc-if value="{{mzAoVivo}}" hint-placeholder-val="{{ false }}"><div class="mz-ao-vivo" style="font-size: 14px; font-style: italic; color: #CFE6E5">“{{mzAoVivoTxt}}”</div></sc-if>
+<sc-if value="{{mzConfOn}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 5px"><sc-for list="{{mzConf}}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{o.pick}}" style="{{o.style}}"><span style="font-weight: 700; color: #4B3B9A; flex: none">{{o.n}}</span><span style="font-size: 12.5px">{{o.texto}}</span></button></sc-for></div></sc-if>
+<sc-if value="{{mzPendOn}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 6px; align-items: center"><span style="flex: 1; font-size: 13px; font-weight: 700">{{mzPendTxt}}</span><button type="button" onClick="{{mzSim}}" style="padding: 7px 14px; border-radius: 10px; border: 0; background: #3BE3EC; color: #06303A; font: 700 13px Inter, sans-serif; cursor: pointer; min-height: 38px">Sim</button><button type="button" onClick="{{mzNao}}" style="padding: 7px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.08); color: #fff; font: 600 13px Inter, sans-serif; cursor: pointer; min-height: 38px">Não</button></div></sc-if>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 12px">
+<sc-if value="{{mzTemL}}" hint-placeholder-val="{{ true }}">__LAUDO__</sc-if>
+<sc-if value="{{mzSemL}}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border-radius: 12px; padding: 14px; font-size: 14px; color: #4F6463">Nenhum laudo aberto. Diga “Marina, abre a Maria”, ou escolha o paciente na aba Marina.</div></sc-if>
+</div>
+<div style="flex: none; display: flex; gap: 6px; padding: 8px 10px; background: #fff; border-top: 1px solid #E3EAE9"><button type="button" onClick="{{mzMic}}" aria-label="{{mzMicTxt}} o microfone" style="{{mzMicStyle}}">🎙</button><input aria-label="Comando para a Marina" value="{{mzTexto}}" onChange="{{mzMudaTexto}}" onKeyDown="{{mzTecla}}" placeholder="fale ou digite para a Marina" style="flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #CFDCDB; border-radius: 10px; font: 14px Inter, sans-serif; min-height: 40px; box-sizing: border-box"><button type="button" onClick="{{mzEnviar}}" style="padding: 8px 12px; border-radius: 10px; border: 0; background: #0B6B6A; color: #fff; font: 700 13px Inter, sans-serif; cursor: pointer; min-height: 40px">Enviar</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{mzAbaHist}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+<div style="flex: none; background: #0F3B3A; color: #fff; padding: 12px 14px"><div style="font-weight: 700; font-size: 17px">Histórico de alterações</div><div style="font-size: 12.5px; color: #CFE6E5">{{mzFoco}} · o mais recente primeiro</div></div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{mzHistTodos}}" as="h" hint-placeholder-count="4"><div style="background: #fff; border-radius: 10px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start"><span style="font: 600 11.5px Inter, sans-serif; color: #5E6E6D; flex: none; width: 38px">{{h.hora}}</span><div style="min-width: 0; display: flex; flex-direction: column; gap: 2px"><div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center"><span style="{{h.estilo}}">{{h.acao}}</span><span style="font-weight: 700; font-size: 13px">{{h.est}}</span><span style="font-size: 11px; color: #5E6E6D">{{h.onde}}</span></div><sc-if value="{{h.temTxt}}" hint-placeholder-val="{{ true }}"><div style="font-size: 12.5px; color: #2E4A49; overflow-wrap: anywhere">{{h.txt}}</div></sc-if></div></div></sc-for>
+<sc-if value="{{mzSemHist}}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border-radius: 12px; padding: 14px; font-size: 14px; color: #4F6463">Ainda não tem alterações neste laudo.</div></sc-if>
+</div>
+</div>
+</sc-if>
+
+<nav aria-label="Telas da Marina" style="flex: none; display: flex; background: #fff; border-top: 1px solid #E3EAE9">
+<button type="button" onClick="{{mzIrMarina}}" style="{{mzTabMarina}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v4"></path></svg>Marina</button>
+<button type="button" onClick="{{mzIrLaudo}}" style="{{mzTabLaudo}}"><span style="position: relative; display: inline-flex"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3h7l5 5v13H7z"></path><path d="M14 3v5h5M10 13h6M10 17h6"></path></svg><sc-if value="{{mzTemMud}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -6px; right: -12px; background: #F2C200; color: #2B2400; border-radius: 999px; padding: 0 6px; font: 700 11px Inter, sans-serif">{{mzNMud}}</span></sc-if></span>Laudo</button>
+<button type="button" onClick="{{mzIrHist}}" style="{{mzTabHist}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Histórico</button>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+__MZ__
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.MOD = __MOD__;
+    this.SEED = __SEED__;
+    this.state = { foco: null, sync: 0 };
+    this.mzA = new MarinaAssistente(this, { onde: 'celular', sempre: true, dados: { MOD: this.MOD, LIB: __LIB__, CONC: __CONC__ }, seed: this.SEED, hoje: 3, dias: __DIAS__,
+      contexto: () => this.contexto(), semLaudo: 'Diga o nome do paciente, Doutora.',
+      pacientes: () => this.lista().map(a => ({ code: a.code, nome: a.name, exames: a.exams, status: a.status })),
+      focar: (code, ex) => { const a = this.lista().find(x => x.code === code); if (!a) return false; this.setState({ foco: { at: code, ex: ex || a.exams[0] } }); return ['Atendendo', 'Laudo'].includes(a.status) ? 'ok' : 'comecar'; },
+      comecar: code => { const l = this.atend().map(x => x.code === code ? { ...x, status: 'Atendendo', log: [...(x.log || []), '26/11 ' + new Date().toTimeString().slice(0, 5) + ' · Marina (celular), a pedido da Dra. → Atendendo'] } : x); MZ.gravar('econ.atend', l); this.setState({ sync: Date.now() }); },
+      onAgenda: () => this.setState({ sync: Date.now() }), mudou: () => this.setState({ sync: Date.now() }) });
+    this.state.mz.palco = true;   // no celular a Marina é a primeira tela, sempre
+    // o que muda no PC aparece aqui na hora (no app: aviso do servidor)
+    try { window.addEventListener('storage', ev => { if (ev.key && ev.key.indexOf('econ.') === 0) { if (ev.key === 'econ.marina.biblioteca' || ev.key === 'econ.marina') this.mzA.montarMotor(); if (ev.key === 'econ.marina.foco') { const f = MZ.ler('econ.marina.foco'); if (f && f.de !== 'celular') this.setState({ foco: { at: f.code, ex: f.ex } }); } this.setState({ sync: Date.now() }); } }); } catch (e) {}
+  }
+  atend() { const v = MZ.ler('econ.atend'); return Array.isArray(v) && v.length ? v : this.SEED; }
+  lista() { const o = { Atendendo: 0, Laudo: 1, Aguardando: 2 }; return this.atend().filter(a => a.day === 3 && a.status in o).sort((a, b) => o[a.status] - o[b.status] || a.time.localeCompare(b.time)); }
+  foco() { const l = this.lista(), f = this.state.foco; let a = f && l.find(x => x.code === f.at); if (!a) a = l.find(x => ['Atendendo', 'Laudo'].includes(x.status)); if (!a) return null; return { a, ex: f && f.at === a.code && a.exams.includes(f.ex) ? f.ex : a.exams[0] }; }
+  contexto() { const f = this.foco(); if (!f || !['Atendendo', 'Laudo'].includes(f.a.status)) return null; const key = f.a.code + '|' + f.ex, pc = (MZ.ler('econ.laudos.pc') || {})[key];
+    return { key, L: pc ? pc.L : MZ.novoLaudoL(this.MOD, f.ex), exame: f.ex, rotulo: MZ.curto(f.a.name) + ' · ' + f.ex, exames: f.a.exams }; }
+  renderVals() {
+    const v = this.mzA.vals(['abre a Maria', 'fígado com esteatose leve', 'próximo exame', 'procura frases de vesícula', 'aprende: fígado com imagem nodular de 1,2 cm', 'quem é o próximo', 'obrigada, Marina']);
+    return { ...v, semPacs: !v.mzTemPacs, semMud: !v.mzTemMud, escutaCor: v.mzOuvindo ? 'background:#1E9E5A;box-shadow:0 0 0 4px rgba(30,158,90,0.2)' : 'background:#B9CCCB' };
+  }
+}
+</script>
+</body>
+</html>

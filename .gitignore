@@ -14,3 +14,7 @@ config.ini
 installer/publish/
 installer/redist/
 installer/config.ini
+
+# Python (scripts do protótipo da Marina)
+__pycache__/
+*.pyc
