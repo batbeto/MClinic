@@ -1,9 +1,11 @@
 @* Uma linha do laudo: caixa "imprimir", texto com os campos {cN} como caixas de valor (número, texto ou escolha),
-   editar o texto, "+ consideração aqui" e remover (só o que foi incluído neste laudo). *@
+   editar o texto, "+ consideração aqui" e remover (só o que foi incluído neste laudo).
+   Marina (Parte 04): número discreto, riscada (sugestão vai tirar/trocar) e verde (acabou de entrar). *@
 @using System.Text.RegularExpressions
 @using Econcenter.Core.Laudo
 
-<div class="laudo-linha @(L.Impressa ? "" : "desligada") @(L.Tipo == TipoLinha.Consideracao ? "consideracao" : "")">
+<div class="laudo-linha @(L.Impressa ? "" : "desligada") @(L.Tipo == TipoLinha.Consideracao ? "consideracao" : "") @(Riscada ? "riscada" : "") @(Verde ? "verde" : "")">
+    @if (Numero is { } num) { <span class="num-linha" title="Linha @num (só na tela; pela voz: “linha @num”)">@num</span> }
     <input type="checkbox" checked="@L.Impressa" disabled="@SoLeitura" aria-label="Imprimir esta linha" title="Desmarque para a linha não sair na impressão"
            @onchange="e => { L.Impressa = e.Value is true; Mudou(); }" />
     <div class="quebra" style="flex: 1; min-width: 0">
@@ -56,6 +58,12 @@
     [Parameter] public bool SoLeitura { get; set; }
     [Parameter] public EventCallback AoMudar { get; set; }
     [Parameter] public EventCallback AoConsiderar { get; set; }
+    /// <summary>Número discreto da linha (Marina; só na tela, nunca no texto nem na folha).</summary>
+    [Parameter] public int? Numero { get; set; }
+    /// <summary>Vai sair ou mudar se a Doutora confirmar a sugestão (fica riscada).</summary>
+    [Parameter] public bool Riscada { get; set; }
+    /// <summary>Acabou de entrar ou mudar (verde por ~12 s).</summary>
+    [Parameter] public bool Verde { get; set; }
 
     private readonly string Id = "ll-" + Guid.NewGuid().ToString("N")[..8];
 

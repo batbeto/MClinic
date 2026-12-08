@@ -1,6 +1,7 @@
 # Parte 04 — Tela Laudos: números e cartões amarelos
 
 > Uma sessão do Claude Code. Comece por `docs/plano/STATUS.md` (notas da parte anterior).
+> **Feita em 08/12/2026** (ver STATUS: arquivos, decisões e testes).
 
 ## Objetivo
 A Doutora vê as sugestões da Marina no laudo e decide.

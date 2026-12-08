@@ -114,3 +114,18 @@ public sealed record PropostaMarina
 
 /// <summary>Um passo do histórico da Marina (imutável).</summary>
 public sealed record PassoMarina(long Id, string Acao, long? PropostaId, string? Estrutura, string? Texto, string Onde, string Forma, DateTime Em);
+
+/// <summary>Um passo do histórico como a tela mostra: quem, quando, onde, como e o antes/depois.</summary>
+public sealed record PassoDetalhado(long Id, string Acao, string? Estrutura, string? Texto, string Onde, string Forma, DateTime Em,
+                                    string? Quem, string? Antes, string? Depois, string? Tipo)
+{
+    public string AcaoTela => Acao switch
+    {
+        "propor" => "Sugeriu", "editar" => "Editou a sugestão", "confirmar" => "Confirmou", "rejeitar" => "Rejeitou", "desfazer" => "Desfez",
+        "reabrir" => "Reabriu", "restaurar" => "Restaurou", "revisar" => "Revisão", "conflito" => "Não mexeu (mudou em outro aparelho)",
+        "finalizar" => "Confirmou o exame", "imprimir" => "Imprimiu", "fila_impressao" => "Fila de impressão", _ => Acao,
+    };
+
+    public string OndeTela => (Onde switch { "celular" => "celular", "agenda" => "Agenda", _ => "PC" })
+                              + (Forma switch { "voz" => " · voz", "clique" => " · botão", _ => " · digitado" });
+}

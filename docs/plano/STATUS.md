@@ -17,7 +17,7 @@
 | 01 Banco V013 | **pronta** | 08/12/2026 | ver `git log` (Marina P01) | V013 em database/migrations; versão 13 |
 | 02 Repositório | **pronta** | 08/12/2026 | ver `git log` (Marina P02) | MarinaRepositorio + AplicadorMarina; 28 testes novos/da Marina |
 | 03 Ponte WebView2 | **pronta** | 08/12/2026 | ver `git log` (Marina P03) | ponte JS↔C#; 13 testes C# novos (232 no total), ponte.js 18, fumaça 12 |
-| 04 Laudo: sugestões | pendente | | | |
+| 04 Laudo: sugestões | **pronta** | 08/12/2026 | ver `git log` (Marina P04) | cartões amarelos na tela Laudos; 7 testes novos |
 | 05 Laudo: botões e pesquisa | pendente | | | |
 | 05b Ordenação | pendente (autorizada) | | | protótipo e biblioteca prontos |
 | 06 Revisão, confirmar, imprimir | pendente | | | |
@@ -29,6 +29,24 @@
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
+**Parte 04 (08/12/2026)**
+- `Dados/Marina/TelaMarina.cs`: monta o que a tela mostra (sem banco, testado): `TelaSugestoes` com números das estruturas/linhas
+  (iguais ao `PosicoesLaudo`, só na tela), `CartaoSugestao` (número da linha que muda ou o próximo livre, descrição, texto, origem
+  "no PC · por voz", lugar Linha/Estrutura/Conclusão/Geral, pode editar, pode ensinar), linhas riscadas, estruturas que saem;
+  `LinhasQueMudaram(antes, depois)` = as verdes.
+- Repositório: `HistoricoDetalhadoAsync` (quem, quando, PC/celular, voz/botão, antes/depois; mais novo primeiro) e `PassoDetalhado`.
+  Sugestão com `LinhaId` e sem `AlvoTexto` agora guarda o texto de antes (para o histórico).
+- Desktop: `Componentes/Laudos/CartaoMarina.razor` (cartão amarelo: ✓ Confirmar, Editar, ✕ Rejeitar, ✓ Confirmar e ensinar),
+  `FaixaMarina.razor` ("N sugestões esperando", "Confirmar todas as sugestões", estruturas novas, histórico), `PedidoSugestao.cs`.
+  `EditorLaudo`/`LinhaLaudo`: números discretos, cartão embaixo da linha/estrutura/conclusão, riscada, verde. CSS em `laudo.css` (`.mz-*`).
+- `Laudos.razor`: com `marina_usar` carrega pendentes + histórico ao abrir o exame, liga a Marina do WebView (`MarinaPonte.VincularAsync`,
+  chave "código do atendimento|exame") e escuta `marina_propostas` no tempo real. Decidir: salva o que estava digitado, chama
+  `MarinaRepositorio` com a versão vista (trava otimista), relê o laudo e marca verdes por ~12 s. Conflito → aviso e lista recarregada.
+  "Confirmar e ensinar" grava a palavra-chave no catálogo (só com `ex_cadastro`).
+- **Falta (próximas partes):** "Laudo pronto" ainda não bloqueia com sugestão em amarelo (Parte 06, `FinalizarAsync`); botões + ✎ ×
+  e pesquisa pela Marina (Parte 05); a Marina falando na tela (Parte 07).
+- **Próxima: Parte 05 (botões e pesquisa).**
+
 **Parte 03 (08/12/2026)**
 - Kit: `MZ.armazem` é o ponto único de troca (`MZ.ler`/`MZ.gravar` passam por ele; `MZ.usarArmazem(a)` troca). No protótipo continua o
   localStorage (322/35/5/8 iguais). Gancho novo no `MarinaAssistente`: `opts.desfazer(key, quem)` → Promise com a frase; com ele,
@@ -50,7 +68,7 @@
   desenvolvimento e roda 12 conferências (amarelo, confirmar → histórico, rejeitar, revisada, botão, desfazer ×2, conflito).
 - Testes: `MarinaTradutorKitTestes` (8, sem banco), `MarinaPonteTestes` (5, banco); `node docs/marina/testes/ponte.js` (18, C# simulado).
   Antes de enviar, rodei aqui kit + ponte.js + C# + PostgreSQL 16 de verdade: ponta a ponta 10/10 e o teste de fumaça 12/12.
-- **Próxima: Parte 04 (Laudo: sugestões)** — usar `MarinaPonte.VincularAsync` na tela Laudos e mostrar os cartões amarelos a partir de
+- (feito na Parte 04) usar `MarinaPonte.VincularAsync` na tela Laudos e mostrar os cartões amarelos a partir de
   `MarinaRepositorio.PendentesAsync` (ou do `econ.marina.propostas` do kit, que já vem do banco).
 
 **Parte 02 (08/12/2026)**

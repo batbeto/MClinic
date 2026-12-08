@@ -3,8 +3,13 @@
    Fila "A laudar hoje" pelos status Aguardando · Atendendo · Laudo (Finalizou sai da fila e fica em "Finalizados hoje", para rever/retificar);
    abrir o paciente só mostra; o botão "Começar atendimento" chama econ.atendimento_avancar(id, 'atendendo'). Um laudo por exame, cada um numa aba.
    Salva sozinho; trava "em edição" entre computadores; pronto/reabrir; espaço na folha; comparar com anteriores;
-   prévia A4 e PDF (QuestPDF); enviar para a médica e assinar. *@
+   prévia A4 e PDF (QuestPDF); enviar para a médica e assinar.
+   Marina (Parte 04, permissão marina_usar): números discretos, cartões amarelos (confirmar / editar / rejeitar / confirmar e ensinar),
+   "N sugestões esperando" + "Confirmar todas", linhas verdes por ~12 s depois de confirmar e o histórico do laudo. *@
 @inherits PaginaBase
+@inject IJSRuntime JS
+@inject MarinaPonte Ponte
+@using Econcenter.Dados.Marina
 @using Econcenter.Core.Laudo
 @using Econcenter.Dados.Impressao
 @using Econcenter.Dados.Entrega
@@ -137,7 +142,12 @@
                 }
                 <div class="colunas" style="gap: 20px">
                     <section class="col-larga">
-                        <EditorLaudo L="laudo" SoLeitura="SoLeitura" Modelos="modelos" Catalogo="catalogo" AoMudar="Mudou" AoTrocarModelo="TrocarModelo" />
+                        @if (MarinaOn)
+                        {
+                            <FaixaMarina Tela="marina" Historico="historicoMz" SoLeitura="SoLeitura" Ocupado="Ocupado" PodeEnsinar="PodeEnsinar" AoPedir="Sugestao" />
+                        }
+                        <EditorLaudo L="laudo" SoLeitura="SoLeitura" Modelos="modelos" Catalogo="catalogo" AoMudar="Mudou" AoTrocarModelo="TrocarModelo"
+                                     Marina="marina" Numeros="MarinaOn" Verdes="verdes" Decidindo="Ocupado" PodeEnsinar="PodeEnsinar" AoSugestao="Sugestao" />
                         <div class="pilha" style="gap: 10px; margin-top: 12px">
                             @if (!laudo.Fechado && laudo.CamposVazios > 0)
                             {
@@ -347,7 +357,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        OuvirTempoReal("atendimentos", "atendimento_exames", "laudos");
+        OuvirTempoReal("atendimentos", "atendimento_exames", "laudos", "marina_propostas");   // sugestão nova (ex.: celular) aparece sozinha
         await base.OnInitializedAsync();
         if (AtendimentoInicial is { } id && Usuario.Pode(Permissoes.LdPreencher)) await AbrirAtendimento(id);
     }
@@ -376,6 +386,7 @@
             var aberto = await LaudoRepositorio.AbrirAsync(Banco, laudo.AtendimentoExameId, Usuario.Id);
             (laudo, travadoPor) = (aberto.Laudo, aberto.TravadoPor);
         }
+        await CarregarMarina();
     }
 
     // ---------- paciente e exame ----------
@@ -459,6 +470,8 @@
             exames = await LaudoRepositorio.ExamesAsync(Banco, cab!.AtendimentoId);
             atual = exames.First(x => x.AtendimentoExameId == e.AtendimentoExameId);
             anteriores = await LaudoRepositorio.AnterioresAsync(Banco, cab.PacienteId, laudo.Id);
+            verdes = [];
+            await CarregarMarina();
         });
     }
 
@@ -470,6 +483,7 @@
         if (travadoPor is null && !laudo.Fechado && estadoSalvo == "Salvando…") await SalvarAgora();
         try { await LaudoRepositorio.LiberarAsync(Banco, laudo.Id); } catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { }
         laudo = null;
+        (marina, historicoMz, verdes) = (TelaSugestoes.Vazia, [], []);
     }
 
     /// <summary>Saiu da tela: salva o que faltava e solta a trava.</summary>
@@ -497,6 +511,7 @@
     private void Mudou()
     {
         if (SoLeitura) return;
+        if (laudo is not null && marina.Pendentes > 0) marina = TelaMarina.Montar(laudo, [.. marina.Cartoes.Select(c => c.Proposta)]);   // os números seguem a tela
         estadoSalvo = "Salvando…";
         salvando?.Cancel();
         var cts = salvando = new CancellationTokenSource();
@@ -662,4 +677,98 @@
         await File.WriteAllBytesAsync(arquivo, pdf);
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(arquivo) { UseShellExecute = true });
     }, "PDF aberto. Imprima pelo leitor de PDF (Ctrl+P).");
+
+    // ---------- Marina (Parte 04): sugestões em amarelo ----------
+    private TelaSugestoes marina = TelaSugestoes.Vazia;
+    private List<PassoDetalhado> historicoMz = [];
+    private HashSet<long> verdes = [];
+    private DateTime verdesAte;
+
+    private bool MarinaOn => Usuario.Pode(Permissoes.MarinaUsar);
+    /// <summary>"Confirmar e ensinar" grava uma palavra-chave no catálogo: só quem pode mexer em Exames.</summary>
+    private bool PodeEnsinar => Usuario.Pode(Permissoes.ExCadastro);
+    private static readonly QuemPediu NoPc = QuemPediu.PcClique;
+
+    /// <summary>Sugestões pendentes e histórico do laudo aberto; a Marina do WebView fica com o mesmo estado (ponte da Parte 03).</summary>
+    private async Task CarregarMarina()
+    {
+        if (laudo is null || !MarinaOn || !laudo.UsaEstrutura) { (marina, historicoMz) = (TelaSugestoes.Vazia, []); return; }
+        marina = TelaMarina.Montar(laudo, await MarinaRepositorio.PendentesAsync(Banco, laudo.Id));
+        historicoMz = await MarinaRepositorio.HistoricoDetalhadoAsync(Banco, laudo.Id);
+        if (cab is not null)
+            try { await Ponte.VincularAsync(JS, cab.AtendimentoCodigo + "|" + laudo.Exame, laudo.Id); }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException or TaskCanceledException) { /* a tela funciona sem a Marina falada */ }
+    }
+
+    /// <summary>Confirmar / rejeitar / editar / confirmar e ensinar (um cartão) ou "Confirmar todas" (Cartao = null). Trava otimista: versão vista.</summary>
+    private async Task Sugestao(PedidoSugestao pd)
+    {
+        if (laudo is not { } l || SoLeitura) return;
+        List<CartaoSugestao> cartoes = pd.Cartao is { } c ? [c] : [.. marina.Cartoes];
+        if (cartoes.Count == 0) return;
+        // o que a Doutora digitou antes vai junto (a decisão grava o laudo a partir do banco)
+        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        var antes = l;
+        string? feito = null;
+        var ok = await Executar(async () =>
+        {
+            try
+            {
+                var vistas = cartoes.ToDictionary(x => x.Proposta.Id, x => x.Proposta.VersaoLinha);
+                switch (pd.Acao)
+                {
+                    case AcaoSugestao.Editar:
+                        await MarinaRepositorio.EditarAsync(Banco, cartoes[0].Proposta.Id, cartoes[0].Proposta.VersaoLinha, new LinhaNova(pd.Texto ?? ""), NoPc);
+                        feito = $"{cartoes[0].Rotulo}: sugestão editada. Continua em amarelo até a senhora confirmar.";
+                        break;
+                    case AcaoSugestao.Rejeitar:
+                        await MarinaRepositorio.DecidirAsync(Banco, l.Id, vistas, confirmar: false, NoPc);
+                        feito = cartoes.Count == 1 ? $"{cartoes[0].Rotulo}: sugestão rejeitada. O texto anterior continua." : $"{cartoes.Count} sugestões rejeitadas.";
+                        break;
+                    default:
+                        await MarinaRepositorio.DecidirAsync(Banco, l.Id, vistas, confirmar: true, NoPc);
+                        feito = cartoes.Count == 1 ? $"{cartoes[0].Rotulo}: confirmado." : $"{cartoes.Count} sugestões confirmadas.";
+                        if (pd.Acao == AcaoSugestao.ConfirmarEEnsinar && cartoes[0].Proposta.Nova is { } n
+                            && l.Estruturas.FirstOrDefault(e => e.Id == cartoes[0].EstruturaId)?.EstruturaId is { } catId)
+                        {
+                            await CatalogoRepositorio.SalvarFraseAsync(Banco, catId, new FraseEdicao { Texto = n.Texto, Campos = [.. n.Campos ?? []] });
+                            feito += " E o texto virou palavra-chave da estrutura.";
+                        }
+                        break;
+                }
+            }
+            catch (ConflitoEdicaoException)
+            {
+                await RecarregarComMarina();
+                throw new RegraNegocioException("Essa sugestão mudou em outro computador ou no celular (ou já foi decidida). Não mexi em nada: recarreguei a lista, confira e decida de novo.");
+            }
+            await RecarregarComMarina();
+            if (pd.Acao is AcaoSugestao.Confirmar or AcaoSugestao.ConfirmarEEnsinar && laudo is { } depois) MarcarVerdes(TelaMarina.LinhasQueMudaram(antes, depois));
+        });
+        if (ok && feito is not null) Aviso = new(feito);
+    }
+
+    /// <summary>O laudo como ficou no banco (mesma trava "em edição") e as sugestões de novo.</summary>
+    private async Task RecarregarComMarina()
+    {
+        if (laudo is null) return;
+        laudo = await LaudoRepositorio.LerAsync(Banco, laudo.Id) ?? laudo;
+        estadoSalvo = "Salvo automaticamente";
+        await CarregarMarina();
+    }
+
+    /// <summary>O que acabou de entrar fica verde por ~12 s (a Doutora acompanha).</summary>
+    private void MarcarVerdes(HashSet<long> ids)
+    {
+        if (ids.Count == 0) return;
+        verdes = ids;
+        var ate = verdesAte = DateTime.Now.AddSeconds(12);
+        _ = InvokeAsync(async () =>
+        {
+            await Task.Delay(12500);
+            if (verdesAte != ate) return;   // veio outra confirmação depois: ela cuida
+            verdes = [];
+            StateHasChanged();
+        });
+    }
 }

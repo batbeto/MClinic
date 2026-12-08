@@ -1,7 +1,10 @@
 @* Editor do laudo de um exame (protótipo Laudo.dc.html): modelo, com estrutura / texto livre, título e técnica,
    considerações, estruturas com linhas e campos, "+ Palavra-chave", estrutura só deste laudo, conclusão com sugestões
-   e busca na biblioteca, rodapé. Cada mudança chama AoMudar (o pai salva sozinho). *@
+   e busca na biblioteca, rodapé. Cada mudança chama AoMudar (o pai salva sozinho).
+   Marina (Parte 04): números discretos nas estruturas e linhas, cartões amarelos junto da linha/estrutura/conclusão,
+   linha riscada e linha verde. Quem decide é a tela Laudos (AoSugestao). *@
 @using Econcenter.Core.Laudo
+@using Econcenter.Dados.Marina
 @inject Sessao Sessao
 
 <div class="pilha" style="gap: 12px">
@@ -49,9 +52,9 @@
 
         @foreach (var es in L.Estruturas.Where(e => !e.Removida))
         {
-            <div class="cartao pilha estrutura-laudo @(es.Impressa ? "" : "desligada")" style="gap: 6px">
+            <div class="cartao pilha estrutura-laudo @(es.Impressa ? "" : "desligada") @ClasseMarina(es)" style="gap: 6px">
                 <div class="linha" style="justify-content: space-between">
-                    <h2 style="font-size: 15px; letter-spacing: .03em">@((es.TituloImpresso ?? es.Nome).ToUpperInvariant())
+                    <h2 style="font-size: 15px; letter-spacing: .03em">@if (Numeros && Marina.Estrutura(es.Id) is not null) { <span class="num-discreto" title="Estrutura @Marina.Estrutura(es.Id) (só na tela)">@Marina.Estrutura(es.Id)</span> }@((es.TituloImpresso ?? es.Nome).ToUpperInvariant())
                         <span class="help" style="font-size: 12px">@(es.Adicional ? "· incluída só neste laudo" : es.Impressa ? "" : "· não sai na impressão")</span></h2>
                     @if (!SoLeitura)
                     {
@@ -88,7 +91,17 @@
                     var i = n;
                     var ln = es.Linhas[i];
                     if (ln.Removida) continue;
-                    <LinhaLaudo L="ln" SoLeitura="SoLeitura" AoMudar="Mudou" AoConsiderar="() => ConsideracaoDepois(es, i)" />
+                    <LinhaLaudo L="ln" SoLeitura="SoLeitura" AoMudar="Mudou" AoConsiderar="() => ConsideracaoDepois(es, i)"
+                                Numero="@(Numeros ? Marina.Linha(ln.Id) : null)" Riscada="@Riscada(ln)"
+                                Verde="@Verde(ln)" />
+                    @foreach (var c in Marina.DaLinha(ln.Id))
+                    {
+                        <CartaoMarina C="c" SoLeitura="SoLeitura" Ocupado="Decidindo" PodeEnsinar="PodeEnsinar" AoPedir="AoSugestao" />
+                    }
+                }
+                @foreach (var c in Marina.DaEstrutura(es.Id))
+                {
+                    <CartaoMarina C="c" SoLeitura="SoLeitura" Ocupado="Decidindo" PodeEnsinar="PodeEnsinar" AoPedir="AoSugestao" />
                 }
             </div>
         }
@@ -114,6 +127,10 @@
                     <span class="help" style="margin: 0">Sugestões das frases usadas:</span>
                     @foreach (var s in L.Sugestoes) { <button type="button" class="chip-sugestao" @onclick="() => AcrescentarConclusao(s)">+ @s</button> }
                 </div>
+            }
+            @foreach (var c in Marina.DaConclusao)
+            {
+                <CartaoMarina C="c" SoLeitura="SoLeitura" Ocupado="Decidindo" PodeEnsinar="PodeEnsinar" AoPedir="AoSugestao" />
             }
             <textarea aria-label="Conclusão" rows="3" maxlength="@(TextoLaudo.LimiteCaracteres)" disabled="@SoLeitura" @bind="L.Conclusao" @bind:event="oninput" @bind:after="Mudou"></textarea>
             <div class="contador">@TextoLaudo.Contador(L.Conclusao)</div>
@@ -143,6 +160,18 @@
     [Parameter] public IReadOnlyList<EstruturaCatalogo> Catalogo { get; set; } = [];
     [Parameter] public EventCallback AoMudar { get; set; }
     [Parameter] public EventCallback<long> AoTrocarModelo { get; set; }
+    // Marina (Parte 04)
+    [Parameter] public TelaSugestoes Marina { get; set; } = TelaSugestoes.Vazia;
+    [Parameter] public bool Numeros { get; set; }
+    [Parameter] public IReadOnlySet<long> Verdes { get; set; } = new HashSet<long>();
+    [Parameter] public bool Decidindo { get; set; }
+    [Parameter] public bool PodeEnsinar { get; set; }
+    [Parameter] public EventCallback<PedidoSugestao> AoSugestao { get; set; }
+
+    private string ClasseMarina(EstruturaLaudoEdicao es) =>
+        es.Id is not { } id ? "" : (Marina.EstruturasQueSaem.Contains(id) ? "vai-sair " : "") + (Marina.Cartoes.Any(c => c.EstruturaId == id) ? "com-sugestao" : "");
+    private bool Riscada(LinhaLaudoEdicao ln) => ln.Id is { } id && Marina.Riscadas.Contains(id);
+    private bool Verde(LinhaLaudoEdicao ln) => ln.Id is { } id && Verdes.Contains(id);
 
     private EstruturaLaudoEdicao? biblioteca;
     private string buscaBiblioteca = "", buscaConclusao = "";

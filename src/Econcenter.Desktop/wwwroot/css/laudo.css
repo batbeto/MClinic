@@ -23,3 +23,27 @@
 .previa-texto .pv-rodape { font-size: 12px; color: var(--suave); margin-top: 8px; }
 .previa-texto .pv-vazio { color: #A1350B; }
 .segmentos button:disabled { opacity: .6; cursor: default; }
+/* Parte 04 (Marina): números discretos, cartões amarelos, linha riscada, linha verde por ~12 s, faixa e histórico */
+.num-discreto { display: inline-block; min-width: 18px; margin-right: 6px; font: 600 11px/1 Inter, "Segoe UI", sans-serif; color: #8E9A99; letter-spacing: 0; vertical-align: middle; }
+.num-linha { flex: none; min-width: 20px; margin-top: 7px; font: 600 11px/1 Inter, "Segoe UI", sans-serif; color: #8E9A99; text-align: right; }
+.estrutura-laudo.com-sugestao { box-shadow: 0 0 0 2px #F2DC7A; }
+.estrutura-laudo.vai-sair { opacity: .7; }
+.estrutura-laudo.vai-sair h2 { text-decoration: line-through; text-decoration-color: #C9A100; }
+.laudo-linha.riscada .texto-linha { text-decoration: line-through; text-decoration-color: #C9A100; color: #6B5A1E; }
+.laudo-linha.verde .texto-linha { background: #DFF3E5; border-radius: 4px; box-shadow: 0 0 0 3px #DFF3E5; }
+.mz-cartao { background: #FFF6C7; border: 1px solid #E5C84A; border-left: 4px solid #D4A800; border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; margin: 4px 0 6px 30px; }
+.mz-topo { font-size: 13px; font-weight: 700; color: #5A4500; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.mz-num { background: #5A4500; color: #fff; border-radius: 6px; padding: 1px 7px; }
+.mz-origem { font-weight: 600; color: #7A6A2E; }
+.mz-texto { font-size: 14px; line-height: 1.45; }
+.mz-cartao textarea { font: 14px/1.45 Inter, "Segoe UI", sans-serif; border: 1px solid #D4A800; border-radius: 6px; padding: 5px; }
+.mz-sim { padding: 5px 12px; border-radius: 6px; border: 0; background: #1E6B3A; color: #fff; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 36px; }
+.mz-bt { padding: 5px 12px; border-radius: 6px; border: 1px solid #B9A24A; background: #fff; color: #3F3300; font: 600 13px Inter, "Segoe UI", sans-serif; cursor: pointer; min-height: 36px; }
+.mz-sim:disabled, .mz-bt:disabled { opacity: .55; cursor: default; }
+.mz-faixa { background: #fff; border: 1px solid #E3EAE9; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.mz-faixa.esperando { background: #FFFBEA; border-color: #E5C84A; }
+.mz-faixa .mz-cartao { margin-left: 0; }
+.mz-historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; font-size: 13px; }
+.mz-historico li { border-top: 1px solid #EEF2F2; padding-top: 5px; }
+.mz-antes { color: #6B5A1E; text-decoration: line-through; text-decoration-color: #C9A100; }
+.mz-depois { color: #1E4E3A; }

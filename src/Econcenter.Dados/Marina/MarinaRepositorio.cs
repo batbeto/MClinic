@@ -242,6 +242,30 @@ public static class MarinaRepositorio
         return lista;
     }
 
+    /// <summary>
+    /// Histórico do laudo para a tela (Parte 04): quem, quando, PC/celular, voz/clique e o antes/depois da sugestão
+    /// (antes = a linha que ela troca ou tira; depois = o texto novo). Mais novo primeiro.
+    /// </summary>
+    public static async Task<List<PassoDetalhado>> HistoricoDetalhadoAsync(BancoEconcenter banco, long laudoId, CancellationToken ct = default)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        var lista = new List<PassoDetalhado>();
+        await using var c = Sql.Cmd(con, """
+            SELECT h.id, h.acao, h.estrutura, h.texto, h.onde, h.forma, h.em, u.nome,
+                   p.alvo_texto, p.nova ->> 't', p.tipo
+              FROM econ.marina_historico h
+              LEFT JOIN econ.usuarios u ON u.id = h.por
+              LEFT JOIN econ.marina_propostas p ON p.id = h.proposta_id
+             WHERE h.laudo_id = @l AND h.ativo
+             ORDER BY h.id DESC
+            """, ("l", laudoId));
+        await using var r = await c.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+            lista.Add(new PassoDetalhado(r.GetInt64(0), r.GetString(1), r.Texto(2), r.Texto(3), r.GetString(4), r.GetString(5), r.GetDateTime(6),
+                                         r.Texto(7), r.Texto(8), r.Texto(9), r.Texto(10)));
+        return lista;
+    }
+
     /// <summary>Registra um passo sem sugestão (finalizar, reabrir, imprimir, fila de impressão).</summary>
     public static async Task RegistrarAsync(BancoEconcenter banco, long laudoId, string acao, string? texto, QuemPediu quem, CancellationToken ct = default)
     {
@@ -295,7 +319,10 @@ public static class MarinaRepositorio
         (await Sql.ScalarAsync<long?>(con, tx, """
             INSERT INTO econ.marina_propostas (laudo_id, origem, tipo, estrutura, estrutura_id, linha_id, ref_linha_id, ref_estrutura_id, destino,
                                                ordem, alvo_texto, posicao_apos, nova, linhas, modo, falado, forma, frase_id, texto_novo)
-            VALUES (@l, @o, @t, @e, @eid, @lid, @rl, @re, @d, @ord, @alvo, @pa, @n, @ls, @m, @f, @fo, @fr, @tn) RETURNING id
+            VALUES (@l, @o, @t, @e, @eid, @lid, @rl, @re, @d, @ord,
+                    -- o texto de antes fica guardado (histórico "antes/depois"), mesmo quando a sugestão veio só com o id da linha
+                    coalesce(@alvo, (SELECT texto_modelo FROM econ.laudo_linhas WHERE id = @lid)),
+                    @pa, @n, @ls, @m, @f, @fo, @fr, @tn) RETURNING id
             """, ct, ("l", p.LaudoId), ("o", p.Origem), ("t", p.Tipo), ("e", Sql.Nulo(p.Estrutura)), ("eid", p.EstruturaId), ("lid", p.LinhaId),
             ("rl", p.RefLinhaId), ("re", p.RefEstruturaId), ("d", p.Destino),
             ("ord", Jsonb(p.Ordem is null ? null : System.Text.Json.JsonSerializer.Serialize(p.Ordem))), ("alvo", p.AlvoTexto),
