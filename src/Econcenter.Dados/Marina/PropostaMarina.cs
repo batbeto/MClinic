@@ -117,9 +117,24 @@ public sealed record PassoMarina(long Id, string Acao, long? PropostaId, string?
 
 /// <summary>Um passo do histórico como a tela mostra: quem, quando, onde, como e o antes/depois.</summary>
 public sealed record PassoDetalhado(long Id, string Acao, string? Estrutura, string? Texto, string Onde, string Forma, DateTime Em,
-                                    string? Quem, string? Antes, string? Depois, string? Tipo)
+                                    string? Quem, string? Antes, string? Depois, string? Tipo, bool DoBotao = false)
 {
-    public string AcaoTela => Acao switch
+    /// <summary>O "propor" de um botão da Doutora não aparece (o passo que conta é o que entrou direto).</summary>
+    public bool Mostrar => !(DoBotao && Acao == "propor");
+
+    public string AcaoTela => (Acao, DoBotao) switch
+    {
+        ("confirmar", true) => Tipo switch
+        {
+            TipoProposta.Incluir => "Incluiu (botão)", TipoProposta.Trocar => "Editou (botão)", TipoProposta.Tirar => "Tirou (botão)",
+            TipoProposta.IncluirEstrutura => "Incluiu a estrutura (botão)", TipoProposta.Conclusao => "Mudou a conclusão (botão)",
+            TipoProposta.Mover or TipoProposta.TrocarPosicao or TipoProposta.MoverEstrutura or TipoProposta.TrocarEstruturas => "Mudou de lugar (botão)",
+            _ => "Fez pelo botão",
+        },
+        _ => AcaoSimples,
+    };
+
+    private string AcaoSimples => Acao switch
     {
         "propor" => "Sugeriu", "editar" => "Editou a sugestão", "confirmar" => "Confirmou", "rejeitar" => "Rejeitou", "desfazer" => "Desfez",
         "reabrir" => "Reabriu", "restaurar" => "Restaurou", "revisar" => "Revisão", "conflito" => "Não mexeu (mudou em outro aparelho)",

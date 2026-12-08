@@ -47,3 +47,12 @@
 .mz-historico li { border-top: 1px solid #EEF2F2; padding-top: 5px; }
 .mz-antes { color: #6B5A1E; text-decoration: line-through; text-decoration-color: #C9A100; }
 .mz-depois { color: #1E4E3A; }
+/* Parte 05: botões da Doutora (+ ✎ ×) e a caixa de edição (mesmo visual da busca de palavras-chave, .biblioteca) */
+.bts-linha { display: inline-flex; gap: 4px; margin-right: 4px; }
+.bt-linha { min-width: 36px; min-height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid #C9D6D5; background: #fff; color: #0B5554; font: 700 16px/1 Inter, "Segoe UI", sans-serif; cursor: pointer; }
+.bt-linha:hover { background: #EEF6F5; }
+.bt-linha.tirar { color: #A3261B; }
+.bt-linha.tirar:hover { background: #FDECEA; }
+.caixa-edicao { margin: 4px 0 8px 30px; border-color: #9CC3C1; box-shadow: 0 1px 4px rgba(11, 85, 84, .08); }
+.caixa-edicao textarea, .caixa-edicao input { font: 14px/1.45 Inter, "Segoe UI", sans-serif; }
+.erro-edicao { margin: 4px 0 0 30px; color: #A3261B; font-size: 13px; font-weight: 600; }

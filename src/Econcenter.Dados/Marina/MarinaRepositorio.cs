@@ -252,7 +252,7 @@ public static class MarinaRepositorio
         var lista = new List<PassoDetalhado>();
         await using var c = Sql.Cmd(con, """
             SELECT h.id, h.acao, h.estrutura, h.texto, h.onde, h.forma, h.em, u.nome,
-                   p.alvo_texto, p.nova ->> 't', p.tipo
+                   p.alvo_texto, p.nova ->> 't', p.tipo, coalesce(p.forma = 'clique', false)
               FROM econ.marina_historico h
               LEFT JOIN econ.usuarios u ON u.id = h.por
               LEFT JOIN econ.marina_propostas p ON p.id = h.proposta_id
@@ -262,7 +262,7 @@ public static class MarinaRepositorio
         await using var r = await c.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
             lista.Add(new PassoDetalhado(r.GetInt64(0), r.GetString(1), r.Texto(2), r.Texto(3), r.GetString(4), r.GetString(5), r.GetDateTime(6),
-                                         r.Texto(7), r.Texto(8), r.Texto(9), r.Texto(10)));
+                                         r.Texto(7), r.Texto(8), r.Texto(9), r.Texto(10), r.GetBoolean(11)));
         return lista;
     }
 

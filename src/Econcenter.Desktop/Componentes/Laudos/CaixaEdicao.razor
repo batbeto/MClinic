@@ -1,0 +1,159 @@
+@* Caixa de edição dos botões da Doutora (Parte 05; protótipo Laudo.dc.html, editarManual/buscaManual): texto digitado +
+   a MESMA pesquisa no banco que a tela já usava ("+ Palavra-chave": frases da estrutura, todas com a busca vazia, com
+   "sugere na conclusão"; conclusões do exame a partir de 2 letras; estruturas do catálogo). Escolher entra direto.
+   Quem grava é a tela Laudos (AoEscolher → AcoesDaDoutora → MarinaRepositorio.AplicarDiretoAsync). *@
+@using Econcenter.Core.Laudo
+@using Econcenter.Dados.Marina
+@inject Sessao Sessao
+
+<div class="biblioteca caixa-edicao" role="group" aria-label="@Titulo">
+    <div class="linha" style="justify-content: space-between; flex-wrap: nowrap">
+        <strong style="font-size: 13px">@Titulo</strong>
+        <button type="button" class="lnk lnk-ok pq" @onclick="AoFechar">Fechar</button>
+    </div>
+    <div class="linha" style="flex-wrap: nowrap; gap: 6px">
+        @if (Modo == ModoEdicao.Estrutura)
+        {
+            <input aria-label="Nome da estrutura" value="@texto" @oninput="e => Digitar(e.Value?.ToString())" @onkeydown="Tecla"
+                   placeholder="Nome da estrutura (ou escolha abaixo)" />
+        }
+        else
+        {
+            <textarea aria-label="Texto" rows="2" @bind="texto" @bind:event="oninput" @onkeydown="Tecla"
+                      placeholder="@(Conclusao ? "Escreva a conclusão ou busque abaixo" : "Escreva a linha ou escolha uma frase abaixo")"></textarea>
+        }
+        <button type="button" class="btn2" disabled="@(string.IsNullOrWhiteSpace(texto))" @onclick="UsarTexto">@(Modo == ModoEdicao.Estrutura ? "Incluir" : "Usar este texto")</button>
+    </div>
+    @if (Modo != ModoEdicao.Estrutura)
+    {
+        <input aria-label="@Placeholder" value="@busca" @oninput="e => Buscar(e.Value?.ToString())" placeholder="@Placeholder" />
+    }
+    @if (Conclusao && Sugestoes.Count > 0)
+    {
+        <div class="linha" style="gap: 6px">
+            <span class="help" style="margin: 0">Sugestões das frases usadas:</span>
+            @foreach (var s in Sugestoes) { <button type="button" class="chip-sugestao" @onclick="() => EscolherConclusao(s)">+ @s</button> }
+        </div>
+    }
+    <div class="itens">
+        @if (Modo == ModoEdicao.Estrutura)
+        {
+            foreach (var c in EstruturasLivres)
+            {
+                <button type="button" class="item-frase" @onclick="() => AoEscolher.InvokeAsync(new EscolhaEdicao(null, null, c.Nome))">@c.Nome</button>
+            }
+        }
+        else if (Conclusao)
+        {
+            foreach (var c in conclusoes)
+            {
+                <button type="button" class="item-frase" @onclick="() => EscolherConclusao(Sem(c.Texto))">@Sem(c.Texto)</button>
+            }
+            if (busca.Trim().Length is > 0 and < 2)
+            {
+                <div class="help" style="padding: 6px">Digite 2 letras para buscar nas conclusões.</div>
+            }
+            else if (busca.Trim().Length >= 2 && conclusoes.Count == 0)
+            {
+                <div class="help" style="padding: 6px">Nada encontrado nas conclusões deste exame.</div>
+            }
+        }
+        else
+        {
+            foreach (var f in frases)
+            {
+                <button type="button" class="item-frase" @onclick="() => AoEscolher.InvokeAsync(new EscolhaEdicao(AcoesDaDoutora.DaFrase(f.Texto, f.Campos), f.Id, null))">
+                    @if (!string.IsNullOrWhiteSpace(f.Rotulo)) { <strong>@f.Rotulo – </strong> }
+                    @Sem(f.Texto)
+                    @if (!string.IsNullOrWhiteSpace(f.ConclusaoSugerida)) { <span class="sugestao">sugere na conclusão: @f.ConclusaoSugerida</span> }
+                </button>
+            }
+            if (Estrutura?.EstruturaId is null)
+            {
+                <div class="help" style="padding: 6px">Esta estrutura não está no cadastro de Exames: escreva o texto acima.</div>
+            }
+            else if (frases.Count == 0)
+            {
+                <div class="help" style="padding: 6px">Nada encontrado. Escreva o texto acima.</div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ModoEdicao Modo { get; set; }
+    [Parameter] public string Titulo { get; set; } = "";
+    /// <summary>Muda quando a caixa abre para outro alvo (outra linha, outra estrutura): aí começa limpa.</summary>
+    [Parameter] public string Chave { get; set; } = "";
+    [Parameter] public EstruturaLaudoEdicao? Estrutura { get; set; }
+    [Parameter] public string? TextoInicial { get; set; }
+    [Parameter] public long? ExameId { get; set; }
+    [Parameter] public IReadOnlyList<EstruturaCatalogo> Catalogo { get; set; } = [];
+    [Parameter] public IReadOnlyCollection<string> NoLaudo { get; set; } = [];
+    [Parameter] public IReadOnlyList<string> Sugestoes { get; set; } = [];
+    [Parameter] public EventCallback<EscolhaEdicao> AoEscolher { get; set; }
+    [Parameter] public EventCallback AoFechar { get; set; }
+
+    private string texto = "", busca = "";
+    private List<FraseParaLaudo> frases = [];
+    private List<ConclusaoModelo> conclusoes = [];
+    private string? aberta;
+
+    private bool Conclusao => Modo is ModoEdicao.ConclusaoAcrescentar or ModoEdicao.ConclusaoEditar;
+    private string Placeholder => Conclusao ? "Buscar nas conclusões da médica: cálculo, esteatose, cisto…"
+                                            : $"Buscar nas frases de {Estrutura?.Nome}: esteatose, cisto, nódulo…";
+    private IEnumerable<EstruturaCatalogo> EstruturasLivres =>
+        Catalogo.Where(c => c.Ativo && !NoLaudo.Contains(c.Nome, StringComparer.OrdinalIgnoreCase)
+                            && (texto.Trim().Length == 0 || SemAcento(c.Nome).Contains(SemAcento(texto.Trim()), StringComparison.OrdinalIgnoreCase)))
+                .Take(40);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (aberta == Chave) return;   // a mesma caixa: não limpa o que a Doutora digitou
+        (aberta, texto, busca, conclusoes) = (Chave, TextoInicial ?? "", "", []);
+        frases = [];
+        if (!Conclusao && Modo != ModoEdicao.Estrutura) await Buscar("");   // frases da estrutura: todas com a busca vazia
+    }
+
+    private void Digitar(string? v) => texto = v ?? "";
+
+    private async Task Buscar(string? q)
+    {
+        busca = q ?? "";
+        try
+        {
+            if (Conclusao)
+                conclusoes = busca.Trim().Length >= 2 && ExameId is { } ex ? await LaudoModelosRepositorio.ConclusoesAsync(Sessao.Banco!, ex, busca) : [];
+            else if (Estrutura?.EstruturaId is { } id)
+                frases = await LaudoModelosRepositorio.FrasesAsync(Sessao.Banco!, id, busca);
+        }
+        catch (Exception e) when (Sessao.EhFalhaConexao(e)) { (frases, conclusoes) = ([], []); }
+    }
+
+    /// <summary>Acrescentar: escolher já entra. Editar: junta ao texto da caixa (como no protótipo) e a Doutora usa.</summary>
+    private async Task EscolherConclusao(string t)
+    {
+        if (Modo == ModoEdicao.ConclusaoAcrescentar) { await AoEscolher.InvokeAsync(new EscolhaEdicao(new LinhaNova(t), null, null)); return; }
+        var atual = texto.Trim();
+        texto = atual.Length == 0 || TradutorKit.ConclusaoNormal(atual) ? t : atual + " " + t;
+        (busca, conclusoes) = ("", []);
+    }
+
+    private Task UsarTexto()
+    {
+        if (string.IsNullOrWhiteSpace(texto)) return Task.CompletedTask;
+        return AoEscolher.InvokeAsync(Modo == ModoEdicao.Estrutura ? new EscolhaEdicao(null, null, texto.Trim()) : new EscolhaEdicao(AcoesDaDoutora.Digitado(texto), null, null));
+    }
+
+    /// <summary>Enter usa o texto; Shift+Enter quebra a linha; Esc fecha.</summary>
+    private async Task Tecla(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") await AoFechar.InvokeAsync();
+        else if (e.Key == "Enter" && !e.ShiftKey && !string.IsNullOrWhiteSpace(texto)) await UsarTexto();
+    }
+
+    private static string SemAcento(string t) =>
+        string.Concat(t.Normalize(System.Text.NormalizationForm.FormD).Where(ch => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark));
+
+    private static string Sem(string t) => System.Text.RegularExpressions.Regex.Replace(t, @"\{c\d+\}", "___");
+}

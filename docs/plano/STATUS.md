@@ -18,7 +18,7 @@
 | 02 Repositório | **pronta** | 08/12/2026 | ver `git log` (Marina P02) | MarinaRepositorio + AplicadorMarina; 28 testes novos/da Marina |
 | 03 Ponte WebView2 | **pronta** | 08/12/2026 | ver `git log` (Marina P03) | ponte JS↔C#; 13 testes C# novos (232 no total), ponte.js 18, fumaça 12 |
 | 04 Laudo: sugestões | **pronta** | 08/12/2026 | ver `git log` (Marina P04) | cartões amarelos na tela Laudos; 7 testes novos |
-| 05 Laudo: botões e pesquisa | pendente | | | |
+| 05 Laudo: botões e pesquisa | **pronta** | 08/12/2026 | ver `git log` (Marina P05) | + ✎ × diretos, caixa com a pesquisa, desfazer; 8 testes novos |
 | 05b Ordenação | pendente (autorizada) | | | protótipo e biblioteca prontos |
 | 06 Revisão, confirmar, imprimir | pendente | | | |
 | 07 Marina no canto + voz | pendente | | | |
@@ -29,6 +29,25 @@
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
+**Parte 05 (08/12/2026)**
+- `Dados/Marina/AcoesDaDoutora.cs`: cada botão vira uma `PropostaMarina` (forma "clique", falou "(botão)") — `IncluirDepois`,
+  `IncluirNoFim`, `Editar`, `Tirar`, `IncluirEstrutura` (depois de outra ou no começo), `Conclusao` (acrescentar/editar; a normal é
+  trocada), `DaFrase` (frase do banco com os campos; escolhas no padrão, o resto vazio "—") e `Digitado`. Linha ainda não salva → "espere
+  o laudo salvar". A tela grava com `MarinaRepositorio.AplicarDiretoAsync` (sem amarelo, histórico "clique", foto de antes).
+- `PassoDetalhado` ganhou `DoBotao`/`Mostrar` (o "propor" do botão não aparece no histórico; "Incluiu/Editou/Tirou (botão)").
+- Desktop: `Componentes/Laudos/CaixaEdicao.razor` — **a única pesquisa**: a busca de palavras-chave que já existia ("+ Palavra-chave",
+  frases da estrutura, todas com a busca vazia, "sugere na conclusão") e a de conclusões (2 letras) foram movidas para ela; serve
+  para "+" na linha (depois dela), "+" da estrutura (no fim), "✎" (troca, texto vem preenchido), "+ Estrutura" (catálogo ou nome
+  livre), "+" do topo (estrutura no começo), "+"/"✎" da conclusão e "Sugestões das frases usadas". Enter usa o texto, Esc fecha.
+  `EdicaoDoutora.cs` (`ModoEdicao`, `EscolhaEdicao`). Saíram da tela: "+ Palavra-chave", a busca solta de conclusões e o cartão
+  "Incluir outra estrutura só neste laudo" (viraram "+", a caixa e "+ Estrutura"). "+ Linha nova" fica só para estrutura ainda sem id.
+- `LinhaLaudo`: `Botoes` mostra "+ ✎ ×" nas linhas salvas (não em considerações); sem eles ficam "Editar"/"Remover" de antes.
+- `Laudos.razor`: `Direto` (salva o digitado, aplica, relê, verdes, aviso com **Desfazer**) e "↶ Desfazer" na faixa (um passo por vez,
+  `MarinaRepositorio.DesfazerAsync`). O histórico e o desfazer valem para todos que preenchem o laudo; o amarelo, só com `marina_usar`.
+- Valores (caixas laranja "—"): continuam como estavam (só `valores[cN]` muda). A voz "linha 8, primeiro valor 10,5" e "mostrar os
+  campos vazios" já estão no kit; entram no app com a Marina falando (Parte 07).
+- **Próxima: Parte 05b (ordenação ↑ ↓ de frases e estruturas)** — autorizada em 08/12/2026.
+
 **Parte 04 (08/12/2026)**
 - `Dados/Marina/TelaMarina.cs`: monta o que a tela mostra (sem banco, testado): `TelaSugestoes` com números das estruturas/linhas
   (iguais ao `PosicoesLaudo`, só na tela), `CartaoSugestao` (número da linha que muda ou o próximo livre, descrição, texto, origem
@@ -45,7 +64,7 @@
   "Confirmar e ensinar" grava a palavra-chave no catálogo (só com `ex_cadastro`).
 - **Falta (próximas partes):** "Laudo pronto" ainda não bloqueia com sugestão em amarelo (Parte 06, `FinalizarAsync`); botões + ✎ ×
   e pesquisa pela Marina (Parte 05); a Marina falando na tela (Parte 07).
-- **Próxima: Parte 05 (botões e pesquisa).**
+- (feita na Parte 05) botões e pesquisa.
 
 **Parte 03 (08/12/2026)**
 - Kit: `MZ.armazem` é o ponto único de troca (`MZ.ler`/`MZ.gravar` passam por ele; `MZ.usarArmazem(a)` troca). No protótipo continua o

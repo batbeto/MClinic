@@ -5,7 +5,9 @@
    Salva sozinho; trava "em edição" entre computadores; pronto/reabrir; espaço na folha; comparar com anteriores;
    prévia A4 e PDF (QuestPDF); enviar para a médica e assinar.
    Marina (Parte 04, permissão marina_usar): números discretos, cartões amarelos (confirmar / editar / rejeitar / confirmar e ensinar),
-   "N sugestões esperando" + "Confirmar todas", linhas verdes por ~12 s depois de confirmar e o histórico do laudo. *@
+   "N sugestões esperando" + "Confirmar todas", linhas verdes por ~12 s depois de confirmar e o histórico do laudo.
+   Parte 05: botões da Doutora (+ ✎ × e a caixa com a pesquisa) entram direto pelo MarinaRepositorio (histórico "clique",
+   foto de antes) e "↶ Desfazer" volta um passo por vez — para todos que podem preencher o laudo. *@
 @inherits PaginaBase
 @inject IJSRuntime JS
 @inject MarinaPonte Ponte
@@ -142,12 +144,12 @@
                 }
                 <div class="colunas" style="gap: 20px">
                     <section class="col-larga">
-                        @if (MarinaOn)
+                        @if (laudo.UsaEstrutura)
                         {
-                            <FaixaMarina Tela="marina" Historico="historicoMz" SoLeitura="SoLeitura" Ocupado="Ocupado" PodeEnsinar="PodeEnsinar" AoPedir="Sugestao" />
+                            <FaixaMarina Tela="marina" Historico="historicoMz" SoLeitura="SoLeitura" Ocupado="Ocupado" PodeEnsinar="PodeEnsinar" AoPedir="Sugestao" AoDesfazer="Desfazer" />
                         }
                         <EditorLaudo L="laudo" SoLeitura="SoLeitura" Modelos="modelos" Catalogo="catalogo" AoMudar="Mudou" AoTrocarModelo="TrocarModelo"
-                                     Marina="marina" Numeros="MarinaOn" Verdes="verdes" Decidindo="Ocupado" PodeEnsinar="PodeEnsinar" AoSugestao="Sugestao" />
+                                     Marina="marina" Numeros="MarinaOn" Verdes="verdes" Decidindo="Ocupado" PodeEnsinar="PodeEnsinar" AoSugestao="Sugestao" AoDireto="Direto" />
                         <div class="pilha" style="gap: 10px; margin-top: 12px">
                             @if (!laudo.Fechado && laudo.CamposVazios > 0)
                             {
@@ -692,10 +694,11 @@
     /// <summary>Sugestões pendentes e histórico do laudo aberto; a Marina do WebView fica com o mesmo estado (ponte da Parte 03).</summary>
     private async Task CarregarMarina()
     {
-        if (laudo is null || !MarinaOn || !laudo.UsaEstrutura) { (marina, historicoMz) = (TelaSugestoes.Vazia, []); return; }
-        marina = TelaMarina.Montar(laudo, await MarinaRepositorio.PendentesAsync(Banco, laudo.Id));
+        if (laudo is null || !laudo.UsaEstrutura) { (marina, historicoMz) = (TelaSugestoes.Vazia, []); return; }
+        // o histórico (e o desfazer) é do laudo: todos veem; as sugestões em amarelo, só quem usa a Marina
+        marina = TelaMarina.Montar(laudo, MarinaOn ? await MarinaRepositorio.PendentesAsync(Banco, laudo.Id) : []);
         historicoMz = await MarinaRepositorio.HistoricoDetalhadoAsync(Banco, laudo.Id);
-        if (cab is not null)
+        if (cab is not null && MarinaOn)
             try { await Ponte.VincularAsync(JS, cab.AtendimentoCodigo + "|" + laudo.Exame, laudo.Id); }
             catch (Exception ex) when (ex is JSException or InvalidOperationException or TaskCanceledException) { /* a tela funciona sem a Marina falada */ }
     }
@@ -746,6 +749,58 @@
             if (pd.Acao is AcaoSugestao.Confirmar or AcaoSugestao.ConfirmarEEnsinar && laudo is { } depois) MarcarVerdes(TelaMarina.LinhasQueMudaram(antes, depois));
         });
         if (ok && feito is not null) Aviso = new(feito);
+    }
+
+    /// <summary>
+    /// Botão da Doutora (+ ✎ × e a caixa de edição): entra direto, sem amarelo, com histórico "clique" e a foto de antes.
+    /// Antes, grava o que estava digitado (a ação parte do laudo do banco). O que entrou fica verde.
+    /// </summary>
+    private async Task Direto(PropostaMarina p)
+    {
+        if (laudo is not { } l || SoLeitura) return;
+        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        var ok = await Executar(async () =>
+        {
+            try { await MarinaRepositorio.AplicarDiretoAsync(Banco, p, NoPc); }
+            catch (ConflitoEdicaoException)
+            {
+                await RecarregarComMarina();
+                throw new RegraNegocioException("O laudo mudou em outro computador ou no celular. Recarreguei: confira e faça de novo.");
+            }
+            await RecarregarComMarina();
+            if (laudo is { } depois) MarcarVerdes(TelaMarina.LinhasQueMudaram(l, depois));
+        });
+        if (ok) Aviso = new(p.Tipo switch
+        {
+            TipoProposta.Tirar => "A linha saiu do laudo.",
+            TipoProposta.Trocar => "Linha editada.",
+            TipoProposta.Incluir => "Linha incluída.",
+            TipoProposta.IncluirEstrutura => $"Estrutura {p.Estrutura} incluída.",
+            TipoProposta.Conclusao => "Conclusão atualizada.",
+            _ => "Pronto.",
+        }, TipoAviso.Ok, DesfazerUmPasso);   // o "Desfazer" do aviso (PaginaBase.DesfazerAsync já roda dentro do Executar)
+    }
+
+    /// <summary>"↶ Desfazer": o banco volta o último passo deste laudo (botão ou decisão), um por vez.</summary>
+    private async Task Desfazer()
+    {
+        if (laudo is not { } l || SoLeitura) return;
+        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        string? disse = null;
+        var ok = await Executar(async () => disse = await DesfazerNoBanco(l.Id));
+        if (ok) Aviso = new(disse ?? "Não tem nada para desfazer neste laudo.");
+    }
+
+    private async Task DesfazerUmPasso()
+    {
+        if (laudo is { } l) await DesfazerNoBanco(l.Id);
+    }
+
+    private async Task<string?> DesfazerNoBanco(long laudoId)
+    {
+        var disse = await MarinaRepositorio.DesfazerAsync(Banco, laudoId, NoPc);
+        await RecarregarComMarina();
+        return disse;
     }
 
     /// <summary>O laudo como ficou no banco (mesma trava "em edição") e as sugestões de novo.</summary>

@@ -1,21 +1,26 @@
 @* Faixa da Marina no laudo: "N sugestões esperando" + "Confirmar todas as sugestões", as sugestões que não são de uma linha
-   nem de uma estrutura (estrutura nova, ordem das estruturas) e o histórico do laudo (quem, quando, PC/celular, antes/depois). *@
+   nem de uma estrutura (estrutura nova, ordem das estruturas) e o histórico do laudo (quem, quando, PC/celular, antes/depois).
+   Parte 05: "↶ Desfazer" volta o último passo (botão da Doutora ou decisão), um por vez. *@
 @using Econcenter.Dados.Marina
 
 @if (Tela.Pendentes > 0 || Historico.Count > 0)
 {
     <div class="mz-faixa @(Tela.Pendentes > 0 ? "esperando" : "")" role="status">
         <div class="linha" style="justify-content: space-between; gap: 8px">
-            <strong>@(Tela.Pendentes switch { 0 => "Nada esperando a Doutora", 1 => "1 sugestão da Marina esperando", var n => $"{n} sugestões da Marina esperando" })</strong>
+            <strong>@(Tela.Pendentes switch { 0 => "Histórico do laudo", 1 => "1 sugestão da Marina esperando", var n => $"{n} sugestões da Marina esperando" })</strong>
             <div class="linha" style="gap: 6px">
                 @if (Tela.Pendentes > 1 && !SoLeitura)
                 {
                     <button type="button" class="mz-sim" disabled="@Ocupado" @onclick="() => AoPedir.InvokeAsync(new PedidoSugestao(null, AcaoSugestao.Confirmar))">✓ Confirmar todas as sugestões</button>
                 }
+                @if (Historico.Count > 0 && !SoLeitura && AoDesfazer.HasDelegate)
+                {
+                    <button type="button" class="mz-bt" disabled="@Ocupado" title="Volta o último passo deste laudo (um por vez)" @onclick="AoDesfazer">↶ Desfazer</button>
+                }
                 @if (Historico.Count > 0)
                 {
                     <button type="button" class="mz-bt" aria-expanded="@(verHistorico ? "true" : "false")" @onclick="() => verHistorico = !verHistorico">
-                        Histórico (@Historico.Count) @(verHistorico ? "▾" : "▸")
+                        Histórico (@(Historico.Count(x => x.Mostrar))) @(verHistorico ? "▾" : "▸")
                     </button>
                 }
             </div>
@@ -31,7 +36,7 @@
         @if (verHistorico)
         {
             <ol class="mz-historico" aria-label="Histórico da Marina neste laudo">
-                @foreach (var h in Historico)
+                @foreach (var h in Historico.Where(x => x.Mostrar))
                 {
                     <li>
                         <div><strong>@h.AcaoTela</strong>@(h.Estrutura is null ? "" : $" · {h.Estrutura}")
@@ -56,6 +61,7 @@
     [Parameter] public bool Ocupado { get; set; }
     [Parameter] public bool PodeEnsinar { get; set; }
     [Parameter] public EventCallback<PedidoSugestao> AoPedir { get; set; }
+    [Parameter] public EventCallback AoDesfazer { get; set; }
 
     private bool verHistorico;
 
