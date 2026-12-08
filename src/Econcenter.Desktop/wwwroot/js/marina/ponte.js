@@ -8,9 +8,11 @@
 // O JS só pede: quem decide e grava é o C#. Se o banco recusar (mudou em outro aparelho), a resposta traz o estado do
 // banco e a ponte acerta a memória e avisa a tela. Finalizar, reabrir e imprimir são da tela (ganchos do MarinaAssistente).
 // As outras chaves (agenda de teste, preferências) continuam no localStorage do WebView2.
+// Parte 07: "Marina ligada/desligada" (⏻, "Marina, desativar") é de cada usuário: a chave ganha o id de quem entrou (usuario()).
 (function (raiz) {
   'use strict';
   const MARINA = ['econ.marina.propostas', 'econ.marina.historico', 'econ.marina.revisadas'];
+  const POR_USUARIO = ['econ.marina.desligada'];   // preferência de cada pessoa (no WebView deste computador)
   const copia = v => (v === undefined || v === null ? null : JSON.parse(JSON.stringify(v)));
   const mesmo = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -23,15 +25,17 @@
     let fila = {};               // id do laudo → { ops: [], esperando: [], desfazerDoKit: false }
     let agendado = false, corrente = Promise.resolve();
     const ouvintes = [];
+    let usuario = null;
+    const local_ = k => (POR_USUARIO.includes(k) && usuario !== null ? k + '.u' + usuario : k);
 
     // ------------------------------------------------------------------ armazém (o que o kit usa)
     const armazem = {
       ler(k) {
         if (MARINA.includes(k)) return copia(cache[k]);
-        try { const v = local && local.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+        try { const v = local && local.getItem(local_(k)); return v ? JSON.parse(v) : null; } catch (e) { return null; }
       },
       gravar(k, v) {
-        if (!MARINA.includes(k)) { try { if (local) local.setItem(k, JSON.stringify(v)); } catch (e) { /* sem espaço: segue */ } return; }
+        if (!MARINA.includes(k)) { try { if (local) local.setItem(local_(k), JSON.stringify(v)); } catch (e) { /* sem espaço: segue */ } return; }
         const antes = cache[k] || {}; cache[k] = copia(v);
         observar(k, antes, cache[k] || {});
       },
@@ -156,6 +160,8 @@
     // ------------------------------------------------------------------ o que a tela usa
     return {
       armazem,
+      /** Quem está usando (id do usuário): as preferências da Marina (ligada/desligada) são de cada pessoa. */
+      usuario(id) { usuario = id === undefined || id === null ? null : String(id); },
       /** Liga a chave do kit ("código|exame") ao laudo do banco e carrega sugestões, histórico e revisadas. */
       vincular(key, laudo) {
         laudoDe[key] = laudo; keyDe[laudo] = key;

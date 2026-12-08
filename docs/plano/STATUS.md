@@ -21,7 +21,7 @@
 | 05 Laudo: botões e pesquisa | **pronta** | 08/12/2026 | ver `git log` (Marina P05) | + ✎ × diretos, caixa com a pesquisa, desfazer; 8 testes novos |
 | 05b Ordenação | **pronta** | 08/12/2026 | ver `git log` (Marina P05b) | ↑ ↓ em linhas e estruturas; 7 testes novos |
 | 06 Revisão, confirmar, imprimir | **pronta** | 08/12/2026 | ver `git log` (Marina P06) | revisada, confirmar só sem amarelo, cartão Imprimir; 19 testes novos |
-| 07 Marina no canto + voz | pendente | | | |
+| 07 Marina no canto + voz | **pronta** | 08/12/2026 | ver `git log` (Marina P07) | canto do protótipo na tela Laudos, ganchos, ⏻ por usuário; base de conhecimento no Implantador; 8 testes C# novos, tela.js 26 |
 | 08 Voz Francisca (Azure) | aguardando conta Azure | | | |
 | 09 Tempo real | pendente | | | |
 | 10 Celular | pendente | | | |
@@ -29,6 +29,30 @@
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
+**Parte 07 (08/12/2026)**
+- Canto da Marina na tela Laudos = o **mesmo do protótipo**: `docs/marina/build_app.py` lê o `WIDGET`/`MZ_CSS` do `build2.py` (sem
+  regravar as telas do protótipo) e gera `wwwroot/js/marina/canto.js` + a cópia de `mini-dc.js`. Mudou o canto no protótipo → rode
+  `python docs/marina/build_app.py`. O "📋 Laudo" do canto fica escondido (o laudo já está na tela), como na página de teste.
+- `wwwroot/js/marina/tela.js` (`EconMarinaTela.criar/montar`): monta o `MarinaAssistente` (canto, `cantoPadrao`) com os ganchos:
+  contexto e fila vindos da tela (`Dados/Marina/TelaKit.cs`: `Contexto`, `Pacientes`, `Chave`), decidir/desfazer pela ponte, e
+  `Focar`/`Comecar`/`Finalizar`/`Imprimir`/`Mudou` no C# (`[JSInvokable]` em `Laudos.razor`, os mesmos caminhos dos botões, com
+  "voz" no histórico). Abrir outro paciente/exame: o que a Doutora disser enquanto o laudo abre **espera o laudo novo** (até 8 s; depois
+  a Marina pede para repetir) — nunca cai no laudo anterior. Confirmar pela Marina fica no mesmo exame (para "imprimir" em seguida).
+- Dados da Marina no app vêm do banco: `Dados/Conhecimento/ConhecimentoKit.DadosAsync` (MOD/LIB/CONC do kit a partir do catálogo).
+- ⏻ / "Marina, desativar" / "quero trabalhar manualmente" / "Marina, ativar": o kit já fazia; a ponte guarda `econ.marina.desligada`
+  **por usuário** (`ponte.usuario(id)`), e o "mãos livres" também é lembrado por usuário. Desligada: não interpreta, não sugere; os botões continuam.
+- **Base de conhecimento no Implantador** (pedido do Adalberto): `Dados/Conhecimento/BaseConhecimento.cs` exporta/importa
+  `database/conhecimento/base-conhecimento.json` (exames: nome, TUSS, duração, preparo, conclusão normal; estruturas; palavras-chave;
+  vínculos; modelos com as linhas; conclusões). **Nada de paciente, financeiro, preço, convênio, médico, usuário ou configuração.**
+  Vai embutido na DLL do Dados; o Implantador carrega na instalação nova e acrescenta o que for novo na atualização (nunca apaga,
+  nunca muda o que já existe; modelo que já existe fica como está). Linha de comando: `--conhecimento arq.json`, `--sem-conhecimento sim`,
+  `--exportar-conhecimento arq.json` (gera o pacote a partir do `--banco`, ex.: o de desenvolvimento com os ajustes da Dra.).
+  Hoje a V005 já traz os mesmos dados: numa instalação nova o passo confere e diz "nada novo"; o pacote serve para levar o que for
+  ajustado depois (exportar do banco de desenvolvimento → trocar o json → novo Implantador).
+- **Não testado com voz de verdade no app** (precisa do Windows com microfone e login): abrir Laudos e testar as frases do `COMANDOS.md`
+  lado a lado com a página de teste.
+- **Próxima: Parte 08 (voz Francisca/Azure)** — aguardando a conta do Azure; se não vier, seguir para a 09 (tempo real).
+
 **Parte 06 (08/12/2026)**
 - Revisada: `MarinaRepositorio.RevisarAsync` guarda no "antes" do histórico a assinatura da estrutura (`TelaMarina.Assinatura`:
   linhas, valores, imprimir e ordem). `ConferirRevisadasAsync(l)` tira a marca de quem mudou ("Revisão desmarcada: a estrutura mudou");

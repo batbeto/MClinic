@@ -28,6 +28,10 @@
     <script src="js/marina/kit.js"></script>
     <script src="js/marina/ponte.js"></script>
     <script src="js/marina/teste-fumaca.js"></script>
+    <!-- Parte 07: a Marina no canto da tela Laudos (canto.js e mini-dc.js vêm do protótipo por docs/marina/build_app.py) -->
+    <script src="js/marina/mini-dc.js"></script>
+    <script src="js/marina/canto.js"></script>
+    <script src="js/marina/tela.js"></script>
     <script>
         // O C# (MarinaPonte) chama iniciar uma vez; daí em diante o kit grava as sugestões no banco, não no localStorage.
         window.econMarina = {
@@ -37,6 +41,22 @@
                 if (!this.ponte) { this.ponte = EconMarinaPonte.criar(MZ, ref, window.localStorage); MZ.usarArmazem(this.ponte.armazem); }
             },
             vincular: function (chave, laudoId) { return this.ponte.vincular(chave, laudoId); },
+            // Parte 07 — canto da Marina na tela Laudos. A tela (refTela) recebe Focar/Comecar/Finalizar/Imprimir/Mudou.
+            tela: null,
+            abrirCanto: function (refTela, dados, usuario, impressoras) {
+                this.fecharCanto();
+                var el = document.createElement('div'); el.id = 'econ-marina-canto'; document.body.appendChild(el);
+                var tela = refTela, dotnet = { invokeMethodAsync: function () { return tela.invokeMethodAsync.apply(tela, arguments); } };
+                this.tela = EconMarinaTela.montar(el, MZ, MarinaAssistente, this.ponte, dotnet,
+                    { dados: JSON.parse(dados), usuario: usuario, impressoras: impressoras }, EconMarinaCanto, MiniDC);
+            },
+            fecharCanto: function () {
+                if (this.tela) { this.tela.desmontar(); this.tela = null; }
+                var el = document.getElementById('econ-marina-canto'); if (el) el.remove();
+            },
+            cantoContexto: function (json) { if (this.tela) this.tela.contexto(json); },
+            cantoPacientes: function (json) { if (this.tela) this.tela.pacientes(json); },
+            cantoAvisar: function (texto) { if (this.tela) this.tela.avisar(texto); },
             // página "Marina (teste)": roda o teste de fumaça e devolve [{ ok, titulo }] em JSON
             testar: async function (tela, laudoId) {
                 var r = this.ref, res = await EconMarinaTeste.rodar(MZ, this.ponte, function () { return r.invokeMethodAsync.apply(r, arguments); }, tela, laudoId);

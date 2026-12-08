@@ -18,5 +18,7 @@
     <!-- Scripts SQL vão embutidos na DLL: o Implantador sempre leva a versão certa -->
     <EmbeddedResource Include="..\..\database\migrations\*.sql" LinkBase="Migracoes" LogicalName="Migracoes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\database\papeis_e_permissoes.sql" LogicalName="Migracoes.papeis_e_permissoes.sql" />
+    <!-- Base de conhecimento dos laudos (modelos, palavras-chave, conclusões; nada de paciente ou financeiro): o Implantador carrega -->
+    <EmbeddedResource Include="..\..\database\conhecimento\base-conhecimento.json" LogicalName="Conhecimento.base-conhecimento.json" />
   </ItemGroup>
 </Project>

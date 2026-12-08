@@ -29,3 +29,11 @@ A Marina discreta no canto superior direito da tela Laudos, ouvindo e entendendo
 2. Commit com mensagem em português começando por `Marina P07: …` e `git push`.
 3. Atualize `docs/plano/STATUS.md`: situação **pronta**, data, hash do commit e as **notas para a próxima parte**.
 4. Feche a sessão. A próxima começa com `/proxima-parte`.
+
+## Feito (08/12/2026)
+- Canto do protótipo no app (`build_app.py` → `canto.js`, `mini-dc.js`), `tela.js` com os ganchos e a espera do laudo novo.
+- `Laudos.razor`: abre o canto para quem tem `marina_usar`; manda o laudo e a fila (`TelaKit`); `Focar`, `Comecar`, `Finalizar`,
+  `Imprimir`, `Mudou` com os caminhos dos botões. ⏻ e mãos livres por usuário (ponte).
+- Junto, pedido do Adalberto: a **base de conhecimento** (modelos, palavras-chave, conclusões; sem paciente nem financeiro) vai no
+  Implantador e povoa o banco da clínica na implantação (`BaseConhecimento`, `database/conhecimento/base-conhecimento.json`).
+- Testes: `BaseConhecimentoTestes` (2 + 3 de banco), `MarinaCantoTestes` (3), `docs/marina/testes/tela.js` (26).

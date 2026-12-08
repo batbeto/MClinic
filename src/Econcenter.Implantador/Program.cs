@@ -8,6 +8,11 @@
 //     --admin-login admin --admin-senha YYY --senha-tecnica ZZZ --servidor SERVIDOR \
 //     --saida "C:\ProgramData\Econcenter\config.ini" [--estacao ADMIN-01] [--banco econcenter] [--nova-senha-app sim|nao]
 //   O que faltar é perguntado no terminal, só quando for preciso.
+// Base de conhecimento dos laudos (modelos, palavras-chave, conclusões; nada de paciente ou financeiro):
+//   carregada sozinha na implantação e na atualização (só acrescenta o que falta). Opções:
+//   --conhecimento <arquivo.json>   usa outro pacote no lugar do que vem dentro do Implantador
+//   --sem-conhecimento sim          não carrega
+//   --exportar-conhecimento <arquivo.json>   só gera o pacote a partir do --banco indicado (ex.: o de desenvolvimento) e sai
 // =====================================================================
 using System.Runtime.InteropServices;
 using Econcenter.Core.Configuracao;
@@ -66,8 +71,15 @@ public static class Program
             SaidasConfig = [a.Opcional("saida") ?? ConfigIni.CaminhoPadrao],
             NovaSenhaApp = a.Opcional("nova-senha-app") == "sim",
             Perguntar = (pergunta, secreto) => a.Valor("__" + pergunta, pergunta, "", secreto),
+            ArquivoConhecimento = a.Opcional("conhecimento"),
+            CarregarConhecimento = a.Opcional("sem-conhecimento") != "sim",
         };
         var imp = new Implantacao(o);
+        if (a.Opcional("exportar-conhecimento") is { } destino)
+        {
+            Console.WriteLine($"✔ Base de conhecimento gravada em {await imp.ExportarConhecimentoAsync(destino)}");
+            return 0;
+        }
         var tarefas = imp.Tarefas();
         await imp.ExecutarAsync(new ProgressoSincrono<(int Indice, bool Concluida, string? Detalhe)>(p =>
         {

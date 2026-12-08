@@ -4,6 +4,7 @@ using Econcenter.Core.Configuracao;
 using Econcenter.Core.Seguranca;
 using Econcenter.Dados;
 using Econcenter.Dados.Backup;
+using Econcenter.Dados.Conhecimento;
 using Econcenter.Dados.Implantacao;
 using Npgsql;
 
@@ -42,6 +43,13 @@ public sealed class OpcoesImplantacao
     public bool CopiasNesteComputador { get; set; }
     /// <summary>Cópia (pg_dump) antes de atualizar a estrutura.</summary>
     public bool CopiaAntes { get; set; } = true;
+
+    /// <summary>
+    /// Base de conhecimento dos laudos (exames, estruturas, palavras-chave, modelos, conclusões — nada de paciente ou financeiro):
+    /// carrega na implantação e na atualização, só acrescentando o que falta. null = o pacote que vem dentro do Implantador.
+    /// </summary>
+    public bool CarregarConhecimento { get; set; } = true;
+    public string? ArquivoConhecimento { get; set; }
 
     /// <summary>Linha de comando: pergunta na hora o que faltou (pergunta, secreto) — só quando é preciso.</summary>
     public Func<string, bool, string>? Perguntar { get; set; }
@@ -94,12 +102,14 @@ public sealed class Implantacao(OpcoesImplantacao o)
                 return VersaoAntes == 0 ? throw new InvalidOperationException($"O banco {o.Banco} está vazio: use \"Nova instalação\".") : $"versão {VersaoAntes}";
             }));
             t.Add(new($"Aplicar a atualização até a versão {BancoEconcenter.VersaoEsperada}", EstruturaAsync));
+            if (o.CarregarConhecimento) t.Add(new("Acrescentar à base de conhecimento o que for novo (modelos, palavras-chave, conclusões)", ConhecimentoAsync));
             t.Add(new("Atualizar as permissões do usuário do aplicativo", PapeisAsync));
             t.Add(new("Gerar o config.ini", ConfigAsync));
             return t;
         }
         t.Add(new($"Criar o banco {o.Banco}", CriarBancoAsync));
         t.Add(new("Criar as tabelas, chaves, índices e dados iniciais", EstruturaAsync));
+        if (o.CarregarConhecimento) t.Add(new("Carregar a base de conhecimento dos laudos (modelos, palavras-chave, conclusões)", ConhecimentoAsync));
         t.Add(new("Criar o usuário do aplicativo (sem poder de apagar)", PapeisAsync));
         t.Add(new("Criar o primeiro administrador", AdministradorAsync));
         if (o.ConfigurarRede) t.Add(new("Aceitar conexões só da rede da clínica", RedeAsync));
@@ -145,6 +155,25 @@ public sealed class Implantacao(OpcoesImplantacao o)
         var aplicadas = await Migrador.AtualizarAsync(con, null, ct);
         VersaoDepois = await Migrador.VersaoAtualAsync(con, ct);
         return aplicadas.Count == 0 ? $"já estava na versão {VersaoDepois}" : $"versão {VersaoAntes} → {VersaoDepois}";
+    }
+
+    /// <summary>Base de conhecimento: só acrescenta o que falta (nunca apaga nem muda o que a clínica já tem).</summary>
+    private async Task<string?> ConhecimentoAsync(CancellationToken ct)
+    {
+        var pacote = o.ArquivoConhecimento is { } arq ? await File.ReadAllTextAsync(arq, ct) : BaseConhecimento.Embutido();
+        if (pacote is null) return "este Implantador não trouxe base de conhecimento (nada a carregar)";
+        await using var con = await Abrir(ct);
+        try { return (await BaseConhecimento.ImportarAsync(con, pacote, ct)).Texto; }
+        catch (InvalidDataException ex) { throw new InvalidOperationException("Base de conhecimento: " + ex.Message, ex); }
+    }
+
+    /// <summary>Gera o pacote da base de conhecimento a partir deste banco (ex.: o de desenvolvimento, com o que a Dra. ajustou).</summary>
+    public async Task<string> ExportarConhecimentoAsync(string arquivo, CancellationToken ct = default)
+    {
+        await using var con = await Abrir(ct);
+        var json = await BaseConhecimento.ExportarAsync(con, $"banco {o.Banco} em {Environment.MachineName}", ct);
+        await File.WriteAllTextAsync(arquivo, json + "\n", ct);
+        return arquivo;
     }
 
     private async Task<string?> PapeisAsync(CancellationToken ct)
