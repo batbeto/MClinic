@@ -3,7 +3,7 @@
 > Atualize este arquivo **ao fim de cada parte** (e antes de fechar uma sessão no meio de uma parte).
 > É a memória entre as sessões do Claude Code.
 
-- **Aprovação da cliente:** _pendente_ (anotar a data quando a Dra. Creuzelina aprovar)
+- **Aprovação da cliente / liberação da Parte 01:** Adalberto mandou começar a Parte 01 em 08/12/2026 03:32 ("comece parte 01").
 - **Branch de desenvolvimento:** `marina/desenvolvimento` (criada na Parte 00)
 - **Protótipo de referência:** branch `marina/prototipo-aprovacao`, versão de 08/12/2026 (322 testes)
 - **Especificação técnica:** `docs/marina/ESPECIFICACAO-TECNICA.md` · avaliação: `docs/marina/AVALIACAO-TECNICA.md`
@@ -14,7 +14,7 @@
 | Parte | Situação | Data | Commit | Observação |
 |---|---|---|---|---|
 | 00 Preparação | **pronta** | 08/12/2026 | ver `git log` (Marina P00) | build ok, 191 testes do app, protótipo 322/35/5/8 |
-| 01 Banco V013 | aguardando aprovação | | | |
+| 01 Banco V013 | **pronta** | 08/12/2026 | ver `git log` (Marina P01) | V013 em database/migrations; versão 13 |
 | 02 Repositório | pendente | | | |
 | 03 Ponte WebView2 | pendente | | | |
 | 04 Laudo: sugestões | pendente | | | |
@@ -29,16 +29,18 @@
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
-**Parte 00 (08/12/2026, madrugada)**
-- Branch `marina/desenvolvimento` criada da `fase-1-fundacao` (6bbb5aa) + merge do protótipo (68271f8); está no GitHub.
-  `marina/prototipo-aprovacao` também foi enviada.
-- Ambiente do PC: .NET 10.0.404, Node 24.18, PostgreSQL respondendo na 5433, `C:\ProgramData\Econcenter\config.ini` existe.
-  `psql` não está no PATH (não é necessário; o Implantador usa Npgsql).
-- `dotnet build Econcenter.sln`: 0 avisos, 0 erros. `dotnet test`: **191 de 191**.
-- Protótipo: especificação 322/322, cenários 35/35, aprendizado 5/5, eco 8/8. Os testes agora aceitam quebra de linha do
-  Windows (o git converte para CRLF no checkout).
-- Biblioteca 1.1.0 (`Ordenacao` em JS e C#): JS 11/11. O C# da biblioteca tinha um erro antigo de documentação
-  (`BancoPostgres.MontarStringConexao`, CS1573 com aviso-como-erro): corrigido; conferir com `dotnet test dotnet\Biblioteca.slnx`.
-- Última migração aplicada: não conferida (sem `psql`); esperado V012. Conferir no início da Parte 01.
-- **Próxima: Parte 01 (banco V013)** — precisa da aprovação da cliente anotada acima. Se ainda não houver, siga para a
-  Parte 02 (IDs estáveis, já autorizada) e deixe a V013 para depois.
+**Parte 01 (08/12/2026, madrugada)**
+- `database/migrations/V013__marina.sql` (veio do rascunho por `git mv`), atualizado com a especificação técnica:
+  - `marina_propostas` com **ids estáveis**: `estrutura_id`, `linha_id`, `ref_linha_id`, `ref_estrutura_id`, `destino`
+    (antes/apos/inicio/fim, nunca número) e `ordem` (jsonb); tipos novos `mover`, `trocar_pos`, `mover_estrutura`,
+    `trocar_estruturas`, `ordenar_estruturas`. Os textos (`alvo_texto`…) ficam só de apoio.
+  - `laudo_impressoes`: `saida` (impressora/celular/pdf), `pedido_em` (pc/celular), estados `na_fila` e `retirado`;
+    **fila de impressão do PC** = `vw_fila_impressao` (qualquer usuário com `ld_enviar` imprime ou tira da fila);
+    um laudo só entra uma vez na fila; sair para a impressora exige o nome dela.
+  - `marina_historico` com a ação `fila_impressao`; permissão `marina_usar` (Administrador e Médica).
+- `BancoEconcenter.VersaoEsperada = 13`; `Permissoes.MarinaUsar` (27 chaves); testes: `DadosTestes` (13 migrações),
+  catálogo 27, `MarinaBancoTestes` (6 testes de banco).
+- A V013 foi testada sobre V001–V012 em PostgreSQL 16 na nuvem: 24 de 24 verificações como `econcenter_app`.
+- A fila "Laudar hoje" do celular usa a coluna que já existe: `atendimentos.ordem_fila_laudo` (V001/V007). Nada novo.
+- **Próxima: Parte 02 (repositório)** — leitura/gravação das sugestões por id estável (`linha_id`), `LaudoRepositorio`.
+

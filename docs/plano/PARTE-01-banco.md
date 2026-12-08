@@ -6,7 +6,7 @@
 Criar as tabelas da Marina no banco.
 
 ## Pré-requisito
-**Aprovação da cliente anotada no STATUS.md.** Sem isso, pare e avise o Adalberto.
+Liberada pelo Adalberto em 08/12/2026 (anotado no STATUS). **Feita em 08/12/2026.**
 
 ## Leia (só isto)
 - `docs/marina/V013__marina.rascunho.sql` (já testado sobre V001–V012 em PostgreSQL 16).

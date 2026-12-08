@@ -1,8 +1,10 @@
 -- =====================================================================
--- Econcenter — V013 — Marina (assistente de voz da Dra.) — RASCUNHO PARA APROVAÇÃO
--- NÃO MOVER para database/migrations/ antes da aprovação da cliente.
--- Pedido da cliente: 05/12/2026; especificação funcional: 07/12/2026 (docs/marina/ESPECIFICACAO.md).
--- Testado sobre V001–V012 em PostgreSQL 16 (07/12/2026).
+-- Econcenter — V013 — Marina (assistente de voz da Dra.)
+-- Pedido da cliente: 05/12/2026; especificação funcional: 07/12/2026 (docs/marina/ESPECIFICACAO.md);
+-- especificação técnica: 08/12/2026 (docs/marina/ESPECIFICACAO-TECNICA.md). Liberada pelo Adalberto em 08/12/2026.
+-- Testada sobre V001–V012 em PostgreSQL 16 (08/12/2026).
+-- Referências estáveis (Esp. técnica §12): as sugestões apontam para laudo_linhas.id e laudo_estruturas.id;
+-- a posição na tela (1, 2, 3…) é só para falar e mostrar. Os textos (alvo_texto…) ficam como apoio/legibilidade.
 --
 -- 1) Sugestões da Marina = mudança PROVISÓRIA (como um branch do Git).
 --    O celular ou o PC gravam em marina_propostas (situacao = 'pendente').
@@ -54,8 +56,15 @@ CREATE TABLE marina_propostas (
     laudo_id        bigint NOT NULL REFERENCES laudos (id) ON DELETE RESTRICT,
     origem          text NOT NULL CHECK (origem IN ('pc', 'celular', 'agenda')),
     celular_id      bigint REFERENCES celulares (id) ON DELETE RESTRICT,
-    tipo            text NOT NULL CHECK (tipo IN ('incluir', 'trocar', 'tirar', 'tirar_estrutura', 'normal', 'conclusao', 'incluir_estrutura', 'restaurar')),
+    tipo            text NOT NULL CHECK (tipo IN ('incluir', 'trocar', 'tirar', 'tirar_estrutura', 'normal', 'conclusao', 'incluir_estrutura', 'restaurar',
+                                                   'mover', 'trocar_pos', 'mover_estrutura', 'trocar_estruturas', 'ordenar_estruturas')),
     estrutura       text,                                -- nome da estrutura no laudo
+    estrutura_id    bigint REFERENCES laudo_estruturas (id) ON DELETE RESTRICT,   -- id estável da estrutura
+    linha_id        bigint REFERENCES laudo_linhas (id) ON DELETE RESTRICT,       -- id estável da linha alvo
+    ref_linha_id    bigint REFERENCES laudo_linhas (id) ON DELETE RESTRICT,       -- mover: antes/depois desta; trocar_pos: troca com esta; incluir: depois desta
+    ref_estrutura_id bigint REFERENCES laudo_estruturas (id) ON DELETE RESTRICT,  -- mover_estrutura: antes/depois desta; trocar_estruturas: troca com esta
+    destino         text CHECK (destino IN ('antes', 'apos', 'inicio', 'fim')),   -- mudança de lugar (nunca número de posição)
+    ordem           jsonb,                               -- ordenar_estruturas (desfazer): lista de laudo_estruturas.id na ordem de antes
     alvo_texto      text,                                -- linha que será trocada/tirada (texto com {cN})
     apos_texto      text,                                -- 'incluir' depois desta linha ("depois da linha 5 escreve …")
     posicao_apos    text,                                -- 'incluir_estrutura': depois de qual estrutura ('inicio' = no começo)
@@ -83,7 +92,13 @@ CREATE TABLE marina_propostas (
     versao_linha    integer NOT NULL DEFAULT 1,
     CHECK (tipo NOT IN ('incluir', 'trocar', 'conclusao') OR nova IS NOT NULL),
     CHECK (tipo <> 'restaurar' OR linhas IS NOT NULL),
-    CHECK (tipo NOT IN ('trocar', 'tirar') OR alvo_texto IS NOT NULL),
+    CHECK (tipo NOT IN ('trocar', 'tirar') OR alvo_texto IS NOT NULL OR linha_id IS NOT NULL),
+    CHECK (tipo NOT IN ('mover', 'mover_estrutura') OR destino IS NOT NULL),
+    CHECK (tipo NOT IN ('mover', 'mover_estrutura') OR destino IN ('inicio', 'fim') OR ref_linha_id IS NOT NULL OR ref_estrutura_id IS NOT NULL),
+    CHECK (tipo <> 'mover' OR linha_id IS NOT NULL OR alvo_texto IS NOT NULL),
+    CHECK (tipo <> 'trocar_pos' OR (linha_id IS NOT NULL AND ref_linha_id IS NOT NULL AND linha_id <> ref_linha_id)),
+    CHECK (tipo <> 'trocar_estruturas' OR (estrutura_id IS NOT NULL AND ref_estrutura_id IS NOT NULL AND estrutura_id <> ref_estrutura_id)),
+    CHECK (tipo <> 'ordenar_estruturas' OR jsonb_typeof(ordem) = 'array'),
     CHECK ((situacao = 'pendente') = (decidido_em IS NULL))
 );
 CREATE INDEX ix_marina_propostas_pendentes ON marina_propostas (laudo_id, id) WHERE situacao = 'pendente' AND ativo;
@@ -123,7 +138,7 @@ CREATE TABLE marina_historico (
     id              bigint PRIMARY KEY DEFAULT nextval('seq_marina_historico'),
     laudo_id        bigint NOT NULL REFERENCES laudos (id) ON DELETE RESTRICT,
     proposta_id     bigint REFERENCES marina_propostas (id) ON DELETE RESTRICT,
-    acao            text NOT NULL CHECK (acao IN ('propor', 'editar', 'confirmar', 'rejeitar', 'desfazer', 'reabrir', 'restaurar', 'revisar', 'conflito', 'finalizar', 'imprimir')),
+    acao            text NOT NULL CHECK (acao IN ('propor', 'editar', 'confirmar', 'rejeitar', 'desfazer', 'reabrir', 'restaurar', 'revisar', 'conflito', 'finalizar', 'imprimir', 'fila_impressao')),
     estrutura       text,
     texto           text,                                -- texto da sugestão (ou da observação)
     antes           jsonb,                               -- conteúdo anterior (linhas da estrutura ou conclusão), guardado ao confirmar
@@ -146,14 +161,19 @@ CREATE TRIGGER tg_20_imutavel BEFORE UPDATE ON marina_historico FOR EACH ROW EXE
 ALTER TABLE laudo_estruturas ADD COLUMN revisada_em timestamptz;
 ALTER TABLE laudo_estruturas ADD COLUMN revisada_por bigint REFERENCES usuarios (id) ON DELETE RESTRICT;
 
--- §19 Impressão: só depois da confirmação final; estados sem dizer "impresso" quando só foi enviado
+-- §19 Impressão: só depois da confirmação final; estados sem dizer "impresso" quando só foi enviado.
+-- "Imprimir no PC" (pedido de 08/12): o laudo fica NA FILA do PC; qualquer usuário com a permissão ld_enviar
+-- imprime (na_fila → solicitado → enviado → concluido/falhou) ou tira da fila (retirado).
+-- "Imprimir no celular" e "PDF" usam o mesmo PdfLaudo do PC; ficam registrados com saida = 'celular' / 'pdf'.
 CREATE SEQUENCE seq_laudo_impressoes START WITH 0 MINVALUE 0;
 CREATE TABLE laudo_impressoes (
     id              bigint PRIMARY KEY DEFAULT nextval('seq_laudo_impressoes'),
     codigo          text GENERATED ALWAYS AS ('IMP-' || lpad(id::text, 6, '0')) STORED UNIQUE,
     laudo_id        bigint NOT NULL REFERENCES laudos (id) ON DELETE RESTRICT,
-    impressora      text NOT NULL,                       -- nome da impressora da rede (nunca IP na tela)
-    estado          text NOT NULL DEFAULT 'preparado' CHECK (estado IN ('preparado', 'solicitado', 'enviado', 'concluido', 'falhou')),
+    saida           text NOT NULL DEFAULT 'impressora' CHECK (saida IN ('impressora', 'celular', 'pdf')),
+    pedido_em       text NOT NULL DEFAULT 'pc' CHECK (pedido_em IN ('pc', 'celular')),
+    impressora      text,                                -- nome da impressora da rede (nunca IP na tela); vazio enquanto está na fila
+    estado          text NOT NULL DEFAULT 'preparado' CHECK (estado IN ('na_fila', 'preparado', 'solicitado', 'enviado', 'concluido', 'falhou', 'retirado')),
     detalhe         text,
     ativo           boolean NOT NULL DEFAULT true,
     criado_em       timestamptz NOT NULL DEFAULT now(),
@@ -162,9 +182,13 @@ CREATE TABLE laudo_impressoes (
     atualizado_por  bigint REFERENCES usuarios (id) ON DELETE RESTRICT,
     desativado_em   timestamptz,
     desativado_por  bigint REFERENCES usuarios (id) ON DELETE RESTRICT,
-    versao_linha    integer NOT NULL DEFAULT 1
+    versao_linha    integer NOT NULL DEFAULT 1,
+    CHECK (saida <> 'impressora' OR estado IN ('na_fila', 'retirado', 'preparado') OR impressora IS NOT NULL),
+    CHECK (saida = 'impressora' OR estado NOT IN ('na_fila', 'retirado'))
 );
 CREATE INDEX ix_laudo_impressoes ON laudo_impressoes (laudo_id, id);
+-- um laudo só entra uma vez na fila do PC
+CREATE UNIQUE INDEX ux_laudo_impressoes_fila ON laudo_impressoes (laudo_id) WHERE estado = 'na_fila' AND ativo;
 CREATE FUNCTION econ.tg_impressao_so_confirmado() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM laudos WHERE id = NEW.laudo_id AND status IN ('pronto', 'com_medica', 'assinado', 'entregue')) THEN
@@ -226,9 +250,18 @@ BEGIN
     END IF;
 END $$;
 
+-- Fila de impressão do PC (para qualquer usuário com ld_enviar), mais antigo primeiro
+CREATE VIEW vw_fila_impressao AS
+SELECT i.id, i.codigo, i.laudo_id, l.codigo AS laudo_codigo, i.pedido_em, i.criado_em, i.criado_por, i.versao_linha
+  FROM laudo_impressoes i
+  JOIN laudos l ON l.id = i.laudo_id
+ WHERE i.estado = 'na_fila' AND i.ativo
+ ORDER BY i.criado_em, i.id;
+
 -- Sugestões pendentes de um laudo, na ordem em que chegaram (o PC e o celular leem daqui)
 CREATE VIEW vw_marina_pendentes AS
-SELECT p.id, p.codigo, p.laudo_id, l.codigo AS laudo_codigo, p.origem, p.tipo, p.estrutura, p.alvo_texto, p.nova, p.linhas, p.modo,
+SELECT p.id, p.codigo, p.laudo_id, l.codigo AS laudo_codigo, p.origem, p.tipo, p.estrutura, p.estrutura_id, p.linha_id, p.ref_linha_id,
+       p.ref_estrutura_id, p.destino, p.ordem, p.alvo_texto, p.nova, p.linhas, p.modo,
        p.falado, p.texto_novo, p.criado_em, p.versao_linha
   FROM marina_propostas p
   JOIN laudos l ON l.id = p.laudo_id
@@ -269,10 +302,10 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'econcenter_app') THEN
         GRANT SELECT, INSERT, UPDATE ON econ.celulares, econ.marina_propostas, econ.marina_apelidos, econ.marina_frase_usos, econ.laudo_impressoes TO econcenter_app;
         GRANT SELECT, INSERT ON econ.marina_historico TO econcenter_app;
-        GRANT SELECT ON econ.vw_marina_pendentes TO econcenter_app;
+        GRANT SELECT ON econ.vw_marina_pendentes, econ.vw_fila_impressao TO econcenter_app;
         GRANT USAGE, SELECT ON SEQUENCE econ.seq_celulares, econ.seq_marina_propostas, econ.seq_marina_apelidos, econ.seq_marina_frase_usos, econ.seq_marina_historico, econ.seq_laudo_impressoes TO econcenter_app;
         GRANT EXECUTE ON FUNCTION econ.marina_contar_uso(bigint) TO econcenter_app;
     END IF;
 END $$;
 
-INSERT INTO versao_banco (versao, descricao) VALUES (13, 'Marina: sugestões provisórias, histórico, revisão por estrutura, impressão, aprendizado e celular da Dra.');
+INSERT INTO versao_banco (versao, descricao) VALUES (13, 'Marina: sugestões provisórias (com ids estáveis e mudança de lugar), histórico, revisão por estrutura, fila de impressão do PC, aprendizado e celular da Dra.');
