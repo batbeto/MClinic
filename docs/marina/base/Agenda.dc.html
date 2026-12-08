@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Agenda</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#F4F7F7}
+a{color:#0B6B6A}a:hover{color:#084F4E}
+.nav a{display:block;padding:12px 14px;border-radius:8px;color:#D6E8E7;text-decoration:none;font-size:15px;font-weight:500}
+.nav a:hover{background:#1A504E;color:#fff}
+.nav a.on{background:#E3F1F0;color:#0F3B3A;font-weight:600}
+.card{background:#fff;border:1px solid #DDE5E4;border-radius:12px;padding:20px;box-sizing:border-box}
+.btn{padding:12px 16px;border-radius:8px;background:#0B6B6A;color:#fff;font-weight:600;font-size:15px;border:0;cursor:pointer;font-family:inherit;min-height:44px}
+.btn2{padding:11px 14px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;font-weight:600;font-size:14px;background:#fff;cursor:pointer;font-family:inherit;min-height:44px}
+.lnk{background:none;border:0;color:#0B6B6A;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px;padding:6px}
+.danger{background:none;border:1px solid #E2B49A;color:#A1350B;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px;padding:10px 14px}
+.urgb{display:inline-block;padding:3px 9px;border-radius:6px;background:#B42318;color:#fff;font-size:12px;font-weight:700;letter-spacing:0.04em}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input,select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #B9CCCB;border-radius:8px;font-size:15px;font-family:inherit;color:#12302F;background:#fff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1650px; background: #F4F7F7">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #0F3B3A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D6E8E7; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a class="on" href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D6E8E7; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<h1 style="margin: 0; font-size: 28px">Agenda</h1>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+<a href="Configuracoes.dc.html" style="font-size: 14px; font-weight: 600; margin-right: 4px">Horário de trabalho</a>
+<button type="button" onClick="{{startUrg}}" style="padding: 10px 14px; border-radius: 8px; font: 700 14px Inter, sans-serif; cursor: pointer; min-height: 44px; background: #B42318; color: #fff; border: 0">+ Urgência</button>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; width: 100%" role="group" aria-label="Escolher dia">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7"><button type="button" onClick="{{d.pick}}" style="{{d.style}}">{{d.label}}</button></sc-for>
+</div>
+</div>
+<sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #E3F1F0; border: 1px solid #9CC5C3; border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<span style="font-size: 15px; font-weight: 600; color: #0B4746">{{msg}}</span>
+<sc-if value="{{canUndo}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn2" onClick="{{undo}}">Desfazer</button></sc-if>
+</div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="card" style="flex: 3 1 460px; min-width: 0; padding: 0">
+<div style="padding: 16px 20px; border-bottom: 1px solid #DDE5E4; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px">
+<h2 style="margin: 0; font-size: 18px">{{dayTitle}}</h2>
+<span style="font-size: 14px; color: #4F6463">{{dayCount}} · caneta edita, lixeira remove</span>
+</div>
+<sc-if value="{{offDay}}" hint-placeholder-val="{{ false }}"><div style="padding: 28px 20px; text-align: center; color: #4F6463; font-size: 15px">Dia sem expediente. Para atender alguém, use <strong>+ Urgência</strong>.</div></sc-if>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+<div style="display: flex; gap: 14px; padding: 10px 20px; border-bottom: 1px solid #EEF2F2; align-items: flex-start">
+<span style="width: 52px; flex: none; font-weight: 700; font-size: 14px; padding-top: 10px">{{r.time}}</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{r.appts}}" as="a" hint-placeholder-count="1">
+<div style="{{a.style}}">
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<span style="flex: 1; min-width: 0">
+<span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><sc-if value="{{a.urg}}" hint-placeholder-val="{{ false }}"><span class="urgb">URGÊNCIA</span></sc-if><span style="font-weight: 600; font-size: 15px">{{a.name}}</span><span style="font-size: 12px; color: #4F6463">{{a.pcode}} · {{a.time}}</span></span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px"><sc-for list="{{a.exams}}" as="x" hint-placeholder-count="2"><span style="{{x.style}}">{{x.nome}}</span></sc-for></span>
+<span style="display: block; font-size: 12px; color: #4F6463; margin-top: 4px">{{a.code}} · {{a.pay}} · cerca de {{a.dur}} min</span>
+<span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px">
+<sc-if value="{{a.isPago}}" hint-placeholder-val="{{ false }}"><span style="{{a.pagoStyle}}">✓ Pago · {{a.pagoTxt}}</span><button type="button" onClick="{{a.estornar}}" style="background: none; border: 0; color: #A1350B; font: 600 13px Inter, sans-serif; cursor: pointer; min-height: 32px">Desfazer pagamento</button></sc-if>
+<sc-if value="{{a.podeReceber}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{a.openRcv}}" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #0B6B6A; background: #fff; color: #0B6B6A; font: 600 13px Inter, sans-serif; cursor: pointer; min-height: 34px">Registrar pagamento · {{a.totalTxt}}</button></sc-if>
+<sc-if value="{{a.isConv}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #4F6463">Convênio: cobrado depois, não entra no Recebido</span></sc-if>
+</span>
+</span>
+<button type="button" onClick="{{a.openSt}}" aria-haspopup="true" aria-expanded="{{a.stOpen}}" aria-label="Status de {{a.name}}: {{a.status}}. Clique para mudar" title="Clique para mudar o status" style="{{a.chipStyle}}">{{a.status}} ▾</button>
+<span style="display: flex; gap: 4px; flex: none">
+<button type="button" onClick="{{a.edit}}" aria-label="Editar agendamento de {{a.name}}" title="Editar" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid #B9CCCB; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6B6A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></button>
+<button type="button" onClick="{{a.askDel}}" aria-label="Remover agendamento de {{a.name}}" title="Remover" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid #E2B49A; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A1350B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6M14 11v6"></path></svg></button>
+</span>
+</div>
+<sc-if value="{{a.rcvOpen}}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Registrar pagamento de {{a.name}}" style="margin-top: 10px; padding: 12px; border-radius: 10px; background: #F2F8F5; border: 1px solid #B7D8C4; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap">
+<span style="flex: 1 1 180px"><label for="rcv-f" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px">Forma de pagamento</label><select id="rcv-f" value="{{a.rcvForma}}" onChange="{{a.rcvFormaCh}}" style="width: 100%; padding: 8px 10px; border: 1px solid #B9CCCB; border-radius: 8px; font: 15px Inter, sans-serif; min-height: 40px"><sc-for list="{{formas}}" as="fo" hint-placeholder-count="4"><option value="{{fo}}">{{fo}}</option></sc-for></select></span>
+<span style="flex: 0 1 130px"><label for="rcv-v" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px">Valor (R$)</label><input id="rcv-v" inputmode="decimal" value="{{a.rcvValor}}" onChange="{{a.rcvValorCh}}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #B9CCCB; border-radius: 8px; font: 15px Inter, sans-serif; min-height: 40px"></span>
+<button type="button" onClick="{{a.rcvOk}}" style="padding: 8px 14px; border-radius: 8px; border: 0; background: #1E6B3A; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; min-height: 40px">Confirmar pagamento</button>
+<button type="button" onClick="{{a.rcvNo}}" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #B9CCCB; background: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; min-height: 40px">Cancelar</button>
+<span style="flex-basis: 100%; font-size: 12px; color: #4F6463">{{a.rcvHelp}}</span>
+</div>
+</sc-if>
+<sc-if value="{{a.stOpen}}" hint-placeholder-val="{{ false }}">
+<div role="menu" aria-label="Mudar status" style="margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #F7FAFA; border: 1px solid #DDE5E4; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span style="width: 110px; font-size: 12px; font-weight: 700; color: #4F6463; letter-spacing: 0.04em">CONFIRMAÇÃO</span><sc-for list="{{a.stConf}}" as="o" hint-placeholder-count="4"><button type="button" role="menuitemradio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.l}}</button></sc-for></div>
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span style="width: 110px; font-size: 12px; font-weight: 700; color: #4F6463; letter-spacing: 0.04em">ATENDIMENTO</span><sc-for list="{{a.stAtend}}" as="o" hint-placeholder-count="4"><button type="button" role="menuitemradio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.l}}</button></sc-for></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap"><span style="font-size: 12px; color: #4F6463">Cancelado tira da agenda (fica guardado e dá para desfazer). Cada mudança entra no histórico do atendimento.</span><button type="button" onClick="{{a.closeSt}}" style="background: none; border: 0; color: #0B6B6A; font: 600 13px Inter, sans-serif; cursor: pointer; min-height: 32px">Fechar</button></div>
+</div>
+</sc-if>
+<sc-if value="{{a.confirming}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #FFF8F3; border: 1px solid #E2B49A; display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+<span style="font-size: 14px; font-weight: 600; color: #7A3A06; flex: 1">Remover este agendamento? Ele sai da agenda e fica guardado como cancelado.</span>
+<button type="button" onClick="{{a.doDel}}" style="padding: 8px 12px; border-radius: 8px; border: 0; background: #A1350B; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; min-height: 36px">Sim, remover</button>
+<button type="button" onClick="{{a.noDel}}" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #B9CCCB; background: #fff; color: #12302F; font: 600 14px Inter, sans-serif; cursor: pointer; min-height: 36px">Não</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{r.pick}}" style="{{r.addStyle}}">{{r.addLabel}}</button>
+</sc-if>
+</div>
+</div>
+</sc-for>
+</section>
+
+<section class="card" style="{{formCard}}">
+<sc-if value="{{isNew}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+<h2 style="margin: 0; font-size: 18px">{{newTitle}}</h2>
+<sc-if value="{{urg}}" hint-placeholder-val="{{ false }}"><span class="urgb">URGÊNCIA</span></sc-if>
+</div>
+<div style="display: flex; gap: 8px" role="radiogroup" aria-label="Tipo de paciente">
+<button type="button" role="radio" aria-checked="{{isExist}}" onClick="{{pickExist}}" style="{{existStyle}}">Já cadastrado</button>
+<button type="button" role="radio" aria-checked="{{isNewPat}}" onClick="{{pickNewPat}}" style="{{newPatStyle}}">Paciente novo</button>
+</div>
+<sc-if value="{{isExist}}" hint-placeholder-val="{{ true }}">
+<div><label for="pac">Buscar por nome, telefone ou código</label><input id="pac" type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Ex.: Clara, 99604 ou PAC-000455" autocomplete="off"></div>
+<div role="listbox" aria-label="Pacientes" style="display: flex; flex-direction: column; border: 1px solid #DDE5E4; border-radius: 8px; max-height: 260px; overflow-y: auto">
+<sc-for list="{{matches}}" as="m" hint-placeholder-count="5">
+<button type="button" role="option" aria-selected="{{m.on}}" onClick="{{m.pick}}" style="{{m.style}}">
+<span style="display: block; font-weight: 600; font-size: 15px; color: #12302F">{{m.nome}} <span style="font-weight: 500; font-size: 12px; color: #4F6463">{{m.code}}</span></span>
+<span style="display: block; font-size: 13px; color: #4F6463">{{m.tel}} · {{m.n}} exames · {{m.sub}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{isNewPat}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="grid-column: span 2"><label for="np-nome">Nome completo</label><input id="np-nome" value="{{np.nome}}" onChange="{{hp.nome}}" placeholder="Nome do paciente"></div>
+<div><label for="np-tel">WhatsApp</label><input id="np-tel" value="{{np.tel}}" onChange="{{hp.tel}}" placeholder="(84) 9 0000-0000"></div>
+<div><label for="np-nasc">Nascimento</label><input id="np-nasc" value="{{np.nasc}}" onChange="{{hp.nasc}}" placeholder="dd/mm/aaaa"></div>
+</div>
+<div style="font-size: 13px; color: #4F6463">Ao marcar, o paciente já fica cadastrado com código próprio. O endereço pode ser completado depois.</div>
+<sc-if value="{{dupWarn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 10px 12px; font-size: 14px">Já existe <strong>{{dupName}}</strong>. É a mesma pessoa? <button type="button" class="lnk" onClick="{{useDup}}">Usar o cadastro existente</button></div></sc-if>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div><h2 style="margin: 0; font-size: 18px">Editar horário</h2><div style="font-size: 13px; color: #4F6463">{{ed.code}} · {{ed.name}} {{ed.pcode}}</div></div>
+<button type="button" class="lnk" onClick="{{closeEdit}}">Fechar</button>
+</div>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div><label for="f-dia">Dia</label><select id="f-dia" value="{{fDay}}" onChange="{{onDay}}"><sc-for list="{{dayOpts}}" as="o" hint-placeholder-count="7"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></div>
+<div><label for="f-hora">Hora</label><select id="f-hora" value="{{fTime}}" onChange="{{onTime}}"><sc-for list="{{timeOpts}}" as="o" hint-placeholder-count="8"><option value="{{o}}">{{o}}</option></sc-for></select></div>
+</div>
+<div>
+<label>Exames</label>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{fExams}}" as="x" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; gap: 8px; align-items: center">
+<select aria-label="Exame {{x.n}}" value="{{x.sel}}" onChange="{{x.onChange}}"><sc-for list="{{catalog}}" as="c" hint-placeholder-count="6"><option value="{{c.v}}">{{c.l}}</option></sc-for></select>
+<button type="button" class="lnk" onClick="{{x.remove}}" aria-label="Tirar exame {{x.n}}" style="color: #A1350B; flex: none">Tirar</button>
+</div>
+<sc-if value="{{x.other}}" hint-placeholder-val="{{ false }}"><input aria-label="Nome do exame {{x.n}}" value="{{x.typed}}" onChange="{{x.onType}}" placeholder="Digite o exame (ex.: Partes moles do braço)"></sc-if>
+</div>
+</sc-for>
+</div>
+<button type="button" class="btn2" onClick="{{addExam}}" style="margin-top: 8px">+ Adicionar outro exame</button>
+<div style="font-size: 13px; color: #4F6463; margin-top: 6px">Não achou o exame? Escolha "Outro exame (digitar)". Ele entra no Cadastro de exames para configurar depois, se quiser.</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div><label for="f-pag">Pagamento</label><select id="f-pag" value="{{fPay}}" onChange="{{onPay}}"><option>Particular</option><option>Unimed</option><option>Cassi</option></select></div>
+<div><label for="f-med">Médico que encaminhou</label><select id="f-med"><option>Dra. Lívia Medeiros · MED-000042</option><option>Dr. Fábio Dantas · MED-000017</option><option>Dra. Patrícia Araújo · MED-000031</option><option>Veio por conta própria</option></select></div>
+</div>
+<sc-if value="{{isConv}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div><label for="f-cart">Nº da carteirinha</label><input id="f-cart" placeholder="cartão do plano"></div>
+<div><label for="f-senha">Senha de autorização</label><input id="f-senha" placeholder="se já tiver"></div>
+</div>
+<div style="font-size: 13px; color: #4F6463">A guia SP/SADT de cada exame é criada sozinha em <a href="Convenios.dc.html">Convênios › Guias</a>.</div>
+</sc-if>
+<div style="font-size: 14px; background: #F4F7F7; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap"><span><strong>{{fCount}}</strong> · cerca de {{fDur}} min (só estimativa)</span><strong>{{fPrice}}</strong></div>
+<sc-if value="{{sameTime}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #4F6463">Também marcado neste horário: {{sameWho}}. Tudo bem, não impede.</div></sc-if>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 700; margin: 0; color: #B42318"><input type="checkbox" checked="{{urg}}" onChange="{{toggleUrg}}" style="width: 20px; height: 20px"> Urgência</label>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked="{{notify}}" onChange="{{toggleNotify}}" style="width: 20px; height: 20px"> {{notifyLabel}}</label>
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 10px 12px; font-size: 14px">{{err}}</div></sc-if>
+<sc-if value="{{isNew}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{saveNew}}" style="{{saveStyle}}">{{saveLabel}}</button></sc-if>
+<sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
+<button type="button" class="btn" onClick="{{saveEdit}}">Salvar alteração</button>
+<sc-if value="{{notAskCancel}}" hint-placeholder-val="{{ true }}"><button type="button" class="danger" onClick="{{askCancel}}">Cancelar este horário</button></sc-if>
+<sc-if value="{{askingCancel}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="border: 1px solid #E2B49A; background: #FFF8F3; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 14px; font-weight: 600; color: #7A3A06">Cancelar o horário de {{ed.name}}? Ele não é apagado: fica como "Cancelado" e pode ser desfeito.</div>
+<div style="display: flex; gap: 8px"><button type="button" class="danger" onClick="{{doCancel}}">Sim, cancelar</button><button type="button" class="btn2" onClick="{{keep}}">Não</button></div>
+</div>
+</sc-if>
+<div style="border-top: 1px solid #EEF2F2; padding-top: 10px">
+<div style="font-size: 13px; font-weight: 700; color: #4F6463; margin-bottom: 4px">Histórico de alterações</div>
+<sc-for list="{{edLog}}" as="lg" hint-placeholder-count="2"><div style="font-size: 13px; color: #4F6463; padding: 3px 0">{{lg}}</div></sc-for>
+</div>
+</sc-if>
+</section>
+</div>
+<div style="font-size: 13px; color: #4F6463">A duração é só uma estimativa: a agenda nunca impede marcar. Nada é apagado; cancelados ficam registrados. Nomes, códigos e valores são exemplos.</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1650}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.CAT = [['Abdome total', 20, 180], ['Abdome superior', 20, 150], ['Abdome inferior', 20, 150], ['Parede abdominal', 20, 150], ['Regiões inguinais', 20, 150], ['Aparelho urinário', 20, 160], ['Próstata', 20, 150], ['Transvaginal', 20, 170], ['Pélvica', 20, 160], ['Obstétrica', 20, 180], ['Obstétrica morfológica 1º trimestre', 40, 250], ['Obstétrica morfológica 2º trimestre', 40, 280], ['Obstétrica morfológica 3º trimestre', 40, 250], ['Mamas e regiões axilares', 20, 160], ['Tireoide', 20, 200], ['Região cervical', 20, 160], ['Glândulas salivares', 20, 160]];
+    const blank = { nome: '', tel: '', nasc: '' };
+    this.blank = blank;
+    this.state = {
+      day: 3, del: null, mode: 'new', pmode: 'exist', q: '', sel: null, np: { ...blank }, urg: false, fPay: 'Particular',
+      fDay: 3, fTime: '14:40', fExams: [{ sel: 'Abdome total', typed: '' }], notify: true, err: '',
+      editing: null, stOpen: null, askCancel: false, msg: '', undo: null, nextAt: 456, nextPac: 512,
+      pats: [
+        { code: 'PAC-000214', nome: 'Joana Medeiros', tel: '(84) 9 9999-0000', n: 4, ult: '26/11/2026' },
+        { code: 'PAC-000318', nome: 'Maria das Graças Silva', tel: '(84) 9 8811-2040', n: 3, ult: '26/11/2026' },
+        { code: 'PAC-000402', nome: 'Rita de Cássia Lopes', tel: '(84) 9 8702-3311', n: 2, ult: '26/11/2026' },
+        { code: 'PAC-000455', nome: 'Clara Nóbrega Souza', tel: '(84) 9 9604-7782', n: 2, ult: '26/11/2026' },
+        { code: 'PAC-000127', nome: 'José Araújo Dantas', tel: '(84) 9 8123-4455', n: 4, ult: '25/11/2026' },
+        { code: 'PAC-000498', nome: 'Ana Lúcia Fernandes', tel: '(84) 9 9988-1020', n: 1, ult: '25/11/2026' },
+        { code: 'PAC-000361', nome: 'Francisca Batista', tel: '(84) 9 8455-9012', n: 2, ult: '24/11/2026' },
+        { code: 'PAC-000233', nome: 'Antônio Cirilo Neto', tel: '(84) 9 9131-5566', n: 2, ult: '21/11/2026' }
+      ],
+      appts: [
+        { code: 'AT-000450', day: 3, time: '13:20', pcode: 'PAC-000402', name: 'Rita de Cássia Lopes', exams: ['Abdome total'], pay: 'Particular', status: 'Finalizou', urg: false, pago: { forma: 'Pix', valor: 180, em: '26/11 13:18' }, log: ['26/11 08:10 · Recepção marcou', '26/11 13:18 · Recepção registrou pagamento: Pix R$ 180,00', '26/11 14:02 · Médica assinou o laudo → Finalizou'] },
+        { code: 'AT-000451', day: 3, time: '13:40', pcode: 'PAC-000318', name: 'Maria das Graças Silva', exams: ['Abdome total', 'Tireoide', 'Mamas e regiões axilares'], pay: 'Unimed', status: 'Laudo', urg: false, log: ['20/11 10:02 · Recepção marcou para 14:00', '25/11 16:30 · Recepção mudou para 13:40 (pedido da paciente)'] },
+        { code: 'AT-000457', day: 3, time: '13:40', pcode: 'PAC-000511', name: 'Pedro Henrique Morais', exams: ['Partes moles do braço'], pay: 'Particular', status: 'Aguardando', urg: true, pago: { forma: 'Dinheiro', valor: 150, em: '26/11 13:36' }, log: ['26/11 13:35 · Recepção encaixou como urgência no balcão', '26/11 13:36 · Recepção registrou pagamento: Dinheiro R$ 150,00'] },
+        { code: 'AT-000452', day: 3, time: '14:40', pcode: 'PAC-000214', name: 'Joana Medeiros', exams: ['Obstétrica morfológica 2º trimestre'], pay: 'Particular', status: 'Confirmado', urg: false, log: ['19/11 09:15 · Recepção marcou'] },
+        { code: 'AT-000453', day: 3, time: '15:20', pcode: 'PAC-000127', name: 'José Araújo Dantas', exams: ['Próstata', 'Aparelho urinário'], pay: 'Particular', status: 'Aguardando', urg: false, log: ['21/11 14:40 · Recepção marcou', '26/11 15:05 · Recepção marcou chegada → Aguardando'] },
+        { code: 'AT-000454', day: 3, time: '16:00', pcode: 'PAC-000498', name: 'Ana Lúcia Fernandes', exams: ['Tireoide'], pay: 'Particular', status: 'Sem resposta', urg: false, log: ['24/11 11:00 · Recepção marcou'] },
+        { code: 'AT-000455', day: 5, time: '09:00', pcode: 'PAC-000233', name: 'Antônio Cirilo Neto', exams: ['Aparelho urinário'], pay: 'Particular', status: 'Agendado', urg: true, log: ['26/11 15:50 · Recepção marcou como urgência'] },
+        { code: 'AT-000449', day: 4, time: '13:00', pcode: 'PAC-000361', name: 'Francisca Batista', exams: ['Transvaginal'], pay: 'Unimed', status: 'Confirmado', urg: false, log: ['18/11 08:30 · Recepção marcou'] }
+      ]
+    };
+    this.state.rcv = null; this.state.rcvForma = ''; this.state.rcvValor = '';
+    // Agenda, Laudos e Início leem o mesmo atendimento (no sistema de verdade: banco + aviso econ_mudancas).
+    const salvo = this.ler('econ.atend'); if (Array.isArray(salvo) && salvo.length) this.state.appts = salvo;
+    try { window.addEventListener('storage', ev => { if (ev.key === 'econ.atend') { const v = this.ler('econ.atend'); if (v) { this._gravado = v; this.setState({ appts: v }); } } if (ev.key === 'econ.formas') this.setState({ sync: Date.now() }); }); } catch (e) {}
+  }
+  ler(k) { try { const v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  formas() { const f = this.ler('econ.formas'); const l = Array.isArray(f) && f.length ? f : [{ nome: 'Pix', ativo: true }, { nome: 'Dinheiro', ativo: true }, { nome: 'Cartão de débito', ativo: true }, { nome: 'Cartão de crédito', ativo: true }]; return l.filter(x => x.ativo).map(x => x.nome); }
+  renderVals() {
+    if (this.state.appts !== this._gravado) { this._gravado = this.state.appts; try { window.localStorage.setItem('econ.atend', JSON.stringify(this.state.appts)); } catch (e) {} }
+    const s = this.state;
+    const CAT = this.CAT;
+    const durOf = n => (CAT.find(c => c[0] === n) || [n, 20])[1];
+    const priceOf = n => (CAT.find(c => c[0] === n) || [n, 20, null])[2];
+    const toMin = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    const toT = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const names = ['Seg 23/11', 'Ter 24/11', 'Qua 25/11', 'Qui 26/11', 'Sex 27/11', 'Sáb 28/11', 'Dom 29/11'];
+    const titles = ['Segunda, 23 de novembro', 'Terça, 24 de novembro', 'Quarta, 25 de novembro', 'Quinta, 26 de novembro (hoje)', 'Sexta, 27 de novembro', 'Sábado, 28 de novembro · plantão 8h–12h', 'Domingo, 29 de novembro · sem expediente'];
+    const work = i => i < 5;
+    const chip = { 'Agendado': 'background:#F1F4F8;color:#3D4F6B', 'Confirmado': 'background:#EAF0FB;color:#2B4C86', 'Sem resposta': 'background:#FDF1E3;color:#8A4208', 'Cancelado': 'background:#EEF2F2;color:#5E6E6D', 'Aguardando': 'background:#FFF6D6;color:#7A5A00', 'Atendendo': 'background:#E3F1F0;color:#0B5554', 'Laudo': 'background:#EFEDFF;color:#4B3B9A', 'Finalizou': 'background:#E6F4EA;color:#1E6B3A' };
+    const CONF = ['Agendado', 'Confirmado', 'Sem resposta', 'Cancelado'], ATEND = ['Aguardando', 'Atendendo', 'Laudo', 'Finalizou'];
+    const live = s.appts.filter(a => a.status !== 'Cancelado');
+    const dayAppts = live.filter(a => a.day === s.day).sort((a, b) => toMin(a.time) - toMin(b.time));
+    const known = n => CAT.some(c => c[0] === n);
+    const apptView = a => ({ ...a, dur: a.exams.reduce((t, n) => t + durOf(n), 0),
+      exams: a.exams.map(nome => ({ nome: known(nome) ? nome : nome + ' (avulso)', style: 'font-size:12.5px;padding:3px 8px;border-radius:6px;' + (known(nome) ? 'background:#EEF4F3;color:#0B4746' : 'background:#F3EFFF;color:#4B3B9A') })),
+      chipStyle: 'flex:none;display:inline-block;padding:6px 12px;border-radius:999px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:34px;border:1px solid rgba(0,0,0,0.08);' + (chip[a.status] || chip['Agendado']),
+      ...(() => { const tot = a.exams.reduce((t, n) => t + ((CAT.find(c => c[0] === n) || [0, 0, 0])[2] || 0), 0), conv = a.pay !== 'Particular';
+        const brl = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+        const fs = this.formas();
+        return { isPago: !!a.pago, isConv: conv && !a.pago, podeReceber: !conv && !a.pago && s.rcv !== a.code, totalTxt: brl(tot),
+          pagoTxt: a.pago ? a.pago.forma + ' ' + brl(a.pago.valor) + (a.status === 'Finalizou' ? ' · entrou no Recebido' : ' · entra no Recebido quando Finalizar') : '',
+          pagoStyle: 'font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;' + (a.status === 'Finalizou' ? 'background:#E6F4EA;color:#1E6B3A' : 'background:#FFF6D6;color:#7A5A00'),
+          rcvOpen: s.rcv === a.code, rcvForma: s.rcvForma || fs[0], rcvValor: s.rcvValor,
+          rcvHelp: 'O valor entra no Recebido hoje (Início) quando o atendimento estiver em Finalizou. As formas vêm de Configurações › Formas de pagamento.',
+          openRcv: () => this.setState({ rcv: a.code, rcvForma: fs[0] || '', rcvValor: tot.toFixed(2).replace('.', ','), stOpen: null, del: null }),
+          rcvFormaCh: e => this.setState({ rcvForma: e.target.value }), rcvValorCh: e => this.setState({ rcvValor: e.target.value }),
+          rcvNo: () => this.setState({ rcv: null }),
+          rcvOk: () => { const v = Number(String(this.state.rcvValor).replace(/\./g, '').replace(',', '.')); if (!(v > 0)) { this.setState({ msg: 'Digite um valor maior que zero.' }); return; }
+            const forma = this.state.rcvForma || fs[0]; const b = JSON.parse(JSON.stringify({ appts: this.state.appts, pats: this.state.pats }));
+            this.setState({ rcv: null, undo: b, msg: a.name + ': pagamento de ' + brl(v) + ' em ' + forma + ' registrado.',
+              appts: this.state.appts.map(x => x.code === a.code ? { ...x, pago: { forma, valor: v, em: '26/11 agora' }, log: [...x.log, '26/11 agora · Recepção registrou pagamento: ' + forma + ' ' + brl(v)] } : x) }); },
+          estornar: () => { const b = JSON.parse(JSON.stringify({ appts: this.state.appts, pats: this.state.pats }));
+            this.setState({ undo: b, msg: a.name + ': pagamento desfeito (fica no histórico).',
+              appts: this.state.appts.map(x => x.code === a.code ? { ...x, pago: null, log: [...x.log, '26/11 agora · Recepção desfez o pagamento de ' + brl(a.pago.valor)] } : x) }); } }; })(),
+      stOpen: s.stOpen === a.code, openSt: () => this.setState({ stOpen: s.stOpen === a.code ? null : a.code, del: null }), closeSt: () => this.setState({ stOpen: null }),
+      ...(() => { const mk = lista => lista.map(l => ({ l, on: a.status === l,
+          style: 'padding:6px 12px;border-radius:999px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:34px;' + (a.status === l ? (chip[l] + ';border:2px solid #0F3B3A') : 'background:#fff;color:#12302F;border:1px solid #B9CCCB'),
+          pick: () => { if (a.status === l) { this.setState({ stOpen: null }); return; } const b = JSON.parse(JSON.stringify({ appts: this.state.appts, pats: this.state.pats }));
+            this.setState({ stOpen: null, undo: b, msg: a.name + ': status mudou de ' + a.status + ' para ' + l + (l === 'Cancelado' ? ' (saiu da agenda, fica guardado).' : '.'),
+              appts: this.state.appts.map(x => x.code === a.code ? { ...x, status: l, log: [...x.log, '26/11 ' + new Date().toTimeString().slice(0, 5) + ' · Recepção mudou o status: ' + a.status + ' → ' + l] } : x) }); } }));
+        return { stConf: mk(CONF), stAtend: mk(ATEND) }; })(),
+      style: 'width:100%;box-sizing:border-box;color:#12302F;padding:10px 12px;border-radius:10px;' + (a.urg ? 'background:#FFF1F0;border:2px solid #E59A92' : 'background:#fff;border:1px solid #DDE5E4') + (s.editing === a.code ? ';box-shadow:0 0 0 3px rgba(11,107,106,0.35)' : ''),
+      confirming: s.del === a.code,
+      askDel: () => this.setState({ del: a.code, stOpen: null }), noDel: () => this.setState({ del: null }),
+      doDel: () => { const b = JSON.parse(JSON.stringify({ appts: this.state.appts, pats: this.state.pats })); this.setState({ del: null, undo: b, msg: 'Agendamento ' + a.code + ' de ' + a.name + ' removido da agenda (guardado como cancelado).', appts: this.state.appts.map(x => x.code === a.code ? { ...x, status: 'Cancelado', log: [...x.log, '26/11 agora · Recepção removeu pela lixeira'] } : x), mode: this.state.editing === a.code ? 'new' : this.state.mode, editing: this.state.editing === a.code ? null : this.state.editing }); },
+      edit: () => this.setState({ del: null, mode: 'edit', editing: a.code, fDay: a.day, fTime: a.time, fExams: a.exams.map(n => known(n) ? { sel: n, typed: '' } : { sel: '__outro', typed: n }), askCancel: false, notify: true, urg: a.urg, fPay: a.pay, err: '' }) });
+    const startNewAt = (day, time, urg) => this.setState({ mode: 'new', editing: null, fDay: day, fTime: time, urg, sel: null, q: '', np: { ...this.blank }, pmode: 'exist', fExams: [{ sel: 'Abdome total', typed: '' }], err: '', fPay: 'Particular' });
+    const rows = [];
+    const r0 = work(s.day) ? 13 * 60 : 8 * 60, r1 = work(s.day) ? 17 * 60 : 12 * 60;
+    const open = work(s.day) || s.day === 5;
+    if (open) {
+      for (let m = r0; m < r1; m += 20) {
+        const here = dayAppts.filter(a => toMin(a.time) >= m && toMin(a.time) < m + 20);
+        const time = toT(m);
+        rows.push({ time, appts: here.map(apptView), open: true, addLabel: here.length ? '+ Marcar mais alguém às ' + time : '+ Livre — marcar',
+          addStyle: 'align-self:flex-start;background:none;border:1px dashed #9CC5C3;border-radius:8px;padding:7px 12px;color:#0B6B6A;font:600 13.5px Inter,sans-serif;cursor:pointer;min-height:36px',
+          pick: () => startNewAt(s.day, time, false) });
+      }
+      dayAppts.filter(a => toMin(a.time) < r0 || toMin(a.time) >= r1).forEach(a => rows.push({ time: a.time, appts: [apptView(a)], open: false }));
+    } else {
+      dayAppts.forEach(a => rows.push({ time: a.time, appts: [apptView(a)], open: false }));
+    }
+    const fNames = s.fExams.map(x => x.sel === '__outro' ? x.typed.trim() : x.sel).filter(Boolean);
+    const fDur = fNames.reduce((t, n) => t + durOf(n), 0);
+    const prices = fNames.map(priceOf);
+    const total = prices.filter(v => v !== null).reduce((a, b) => a + b, 0);
+    const same = live.filter(a => a.day === Number(s.fDay) && a.time === s.fTime && a.code !== s.editing);
+    const ed = s.appts.find(a => a.code === s.editing) || s.appts[1];
+    const qq = s.q.trim().toLowerCase(), qd = qq.replace(/[^0-9]/g, '');
+    const matches = s.pats.filter(p => !qq || p.nome.toLowerCase().includes(qq) || p.code.toLowerCase().includes(qq) || (qd.length >= 3 && p.tel.replace(/[^0-9]/g, '').includes(qd))).slice(0, 6)
+      .map(p => { const on = !!s.sel && s.sel.code === p.code; return { ...p, on, sub: on ? 'selecionado para este horário' : 'último ' + p.ult, pick: () => this.setState({ sel: p, err: '' }),
+        style: 'text-align:left;border:0;border-bottom:1px solid #EEF2F2;padding:9px 12px;cursor:pointer;font-family:inherit;min-height:44px;' + (on ? 'background:#E3F1F0;box-shadow:inset 0 0 0 2px #0B6B6A' : 'background:#fff') }; });
+    const npq = s.np.nome.trim().toLowerCase();
+    const dup = npq.length >= 4 ? s.pats.find(p => p.nome.toLowerCase().includes(npq)) : null;
+    const seg = on => 'flex:1;padding:10px 14px;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px;' + (on ? 'background:#0F3B3A;color:#fff;border:1px solid #0F3B3A' : 'background:#fff;color:#12302F;border:1px solid #B9CCCB');
+    const snap = () => JSON.parse(JSON.stringify({ appts: this.state.appts, pats: this.state.pats }));
+    const timeOpts = []; for (let m = 7 * 60; m <= 20 * 60; m += 10) timeOpts.push(toT(m));
+    const hp = {}; Object.keys(this.blank).forEach(k => { hp[k] = e => this.setState({ np: { ...this.state.np, [k]: e.target.value } }); });
+    return {
+      days: names.map((label, i) => ({ label, pick: () => this.setState({ day: i }), style: 'padding:10px 14px;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px;' + (i === s.day ? 'background:#0F3B3A;color:#fff;border:1px solid #0F3B3A' : 'background:#fff;color:' + (work(i) ? '#12302F' : '#6B7B7A') + ';border:1px solid #B9CCCB') })),
+      dayTitle: titles[s.day], rows, offDay: !open && rows.length === 0,
+      dayCount: dayAppts.length + (dayAppts.length === 1 ? ' paciente' : ' pacientes') + (dayAppts.some(a => a.urg) ? ' · ' + dayAppts.filter(a => a.urg).length + ' urgência' : ''),
+      formas: this.formas(), hasMsg: !!s.msg, msg: s.msg, canUndo: !!s.undo,
+      undo: () => this.setState({ appts: s.undo.appts, pats: s.undo.pats, undo: null, msg: 'Alteração desfeita.' }),
+      isNew: s.mode === 'new', isEdit: s.mode === 'edit', urg: s.urg,
+      newTitle: s.urg ? 'Encaixar urgência' : 'Marcar horário',
+      formCard: 'flex:2 1 340px;min-width:0;display:flex;flex-direction:column;gap:14px;' + (s.urg ? 'border:2px solid #E59A92;background:#FFFBFA' : ''),
+      isExist: s.pmode === 'exist', isNewPat: s.pmode === 'new',
+      existStyle: seg(s.pmode === 'exist'), newPatStyle: seg(s.pmode === 'new'),
+      pickExist: () => this.setState({ pmode: 'exist', err: '' }), pickNewPat: () => this.setState({ pmode: 'new', sel: null, err: '' }),
+      q: s.q, onQ: e => this.setState({ q: e.target.value }), matches,
+      np: s.np, hp, dupWarn: !!dup, dupName: dup ? dup.nome + ' (' + dup.code + ')' : '',
+      useDup: () => this.setState({ pmode: 'exist', sel: dup, q: dup.nome, np: { ...this.blank } }),
+      ed: { code: ed.code, name: ed.name, pcode: ed.pcode }, edLog: ed.log,
+      dayOpts: names.map((l, i) => ({ v: String(i), l })), fDay: String(s.fDay), onDay: e => this.setState({ fDay: Number(e.target.value) }),
+      timeOpts, fTime: s.fTime, onTime: e => this.setState({ fTime: e.target.value }),
+      catalog: [...CAT.map(c => ({ v: c[0], l: c[0] + ' (~' + c[1] + ' min)' })), { v: '__outro', l: '+ Outro exame (digitar)' }],
+      fExams: s.fExams.map((x, i) => ({ ...x, n: i + 1, other: x.sel === '__outro',
+        onChange: e => this.setState({ fExams: this.state.fExams.map((y, j) => j === i ? { ...y, sel: e.target.value } : y) }),
+        onType: e => this.setState({ fExams: this.state.fExams.map((y, j) => j === i ? { ...y, typed: e.target.value } : y) }),
+        remove: () => this.setState({ fExams: this.state.fExams.length > 1 ? this.state.fExams.filter((y, j) => j !== i) : this.state.fExams }) })),
+      addExam: () => this.setState({ fExams: [...s.fExams, { sel: 'Tireoide', typed: '' }] }),
+      fCount: fNames.length + (fNames.length === 1 ? ' exame' : ' exames'), fDur,
+      fPrice: (prices.some(v => v === null) ? 'R$ ' + total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + ' + avulso (valor no balcão)' : 'R$ ' + total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })),
+      sameTime: same.length > 0, sameWho: same.map(a => a.name).join(', '),
+      fPay: s.fPay, onPay: e => this.setState({ fPay: e.target.value }), isConv: s.fPay !== 'Particular',
+      toggleUrg: () => this.setState({ urg: !s.urg }),
+      notify: s.notify, toggleNotify: () => this.setState({ notify: !s.notify }),
+      notifyLabel: s.mode === 'edit' ? 'Avisar o paciente da mudança por WhatsApp' : 'Enviar confirmação e preparo por WhatsApp',
+      hasErr: !!s.err, err: s.err,
+      saveLabel: s.urg ? 'Encaixar urgência' : 'Marcar horário',
+      saveStyle: s.urg ? 'background:#B42318' : '',
+      notAskCancel: !s.askCancel, askingCancel: s.askCancel,
+      askCancel: () => this.setState({ askCancel: true }), keep: () => this.setState({ askCancel: false }),
+      closeEdit: () => startNewAt(s.day, '14:40', false),
+      startUrg: () => startNewAt(s.day, work(s.day) ? '17:00' : '09:00', true),
+      saveNew: () => {
+        if (!fNames.length) { this.setState({ err: 'Escolha ou digite pelo menos um exame.' }); return; }
+        let p = s.sel, pats = s.pats, created = '';
+        if (s.pmode === 'new') {
+          if (!s.np.nome.trim() || !s.np.tel.trim()) { this.setState({ err: 'Para o paciente novo, preencha pelo menos nome e WhatsApp.' }); return; }
+          p = { code: 'PAC-' + String(s.nextPac).padStart(6, '0'), nome: s.np.nome.trim(), tel: s.np.tel.trim(), n: 0, ult: 'hoje' };
+          pats = [p, ...s.pats]; created = ' Paciente cadastrado com o código ' + p.code + '.';
+        } else if (!p) { this.setState({ err: 'Escolha o paciente na lista ou use "Paciente novo".' }); return; }
+        const code = 'AT-' + String(s.nextAt).padStart(6, '0');
+        const before = snap();
+        this.setState({ undo: before, pats, nextPac: s.pmode === 'new' ? s.nextPac + 1 : s.nextPac, nextAt: s.nextAt + 1, day: Number(s.fDay),
+          msg: (s.urg ? 'Urgência encaixada ' : 'Marcado ') + code + ': ' + p.nome + ', ' + fNames.length + (fNames.length === 1 ? ' exame' : ' exames') + ' às ' + s.fTime + '.' + created + (s.notify ? ' Confirmação enviada por WhatsApp.' : ''),
+          appts: [...s.appts, { code, day: Number(s.fDay), time: s.fTime, pcode: p.code, name: p.nome, exams: fNames, pay: s.fPay, status: s.urg ? 'Aguardando' : 'Agendado', urg: s.urg, log: ['26/11 agora · Recepção marcou' + (s.urg ? ' como urgência' : '')] }],
+          mode: 'new', editing: null, sel: null, q: '', np: { ...this.blank }, pmode: 'exist', fExams: [{ sel: 'Abdome total', typed: '' }], urg: false, err: '' });
+      },
+      saveEdit: () => {
+        if (!fNames.length) { this.setState({ err: 'O horário precisa ter pelo menos um exame.' }); return; }
+        const before = ed.time + ' de ' + names[ed.day];
+        this.setState({ undo: snap(), day: Number(s.fDay), msg: 'Horário de ' + ed.name + ' alterado para ' + s.fTime + ' de ' + names[s.fDay] + '.' + (s.notify ? ' Paciente avisado por WhatsApp.' : ''),
+          appts: s.appts.map(a => a.code === ed.code ? { ...a, day: Number(s.fDay), time: s.fTime, exams: fNames, urg: s.urg, pay: s.fPay, log: [...a.log, '26/11 agora · Recepção alterou (antes: ' + before + ')'] } : a) });
+      },
+      doCancel: () => { const b = snap(); this.setState({ undo: b, askCancel: false, msg: 'Horário ' + ed.code + ' de ' + ed.name + ' cancelado (fica registrado).',
+        appts: s.appts.map(a => a.code === ed.code ? { ...a, status: 'Cancelado', log: [...a.log, '26/11 agora · Recepção cancelou'] } : a) }); startNewAt(s.day, '14:40', false); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clínica — Marina (protótipo)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#12302F;background:#F4F7F7}
+a{color:#0B6B6A}
+.nav a{display:block;padding:12px 14px;border-radius:8px;color:#D6E8E7;text-decoration:none;font-size:15px;font-weight:500}
+.nav a:hover{background:#1A504E;color:#fff}
+.nav a.on{background:#E3F1F0;color:#0F3B3A;font-weight:600}
+.card{background:#fff;border:1px solid #DDE5E4;border-radius:12px;padding:18px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:8px;background:#0B6B6A;color:#fff;font:600 14px Inter,sans-serif;border:0;cursor:pointer;min-height:44px}
+.btn:hover{background:#084F4E}
+.btn2{display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border-radius:8px;border:1px solid #B9CCCB;color:#0F3B3A;font:600 14px Inter,sans-serif;background:#fff;cursor:pointer;min-height:40px}
+.btn2:hover{background:#F1F6F6}
+.lnk{background:none;border:0;color:#0B6B6A;font:600 13px Inter,sans-serif;cursor:pointer;padding:4px 6px;min-height:32px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#2E4A49}
+select,input[type=text]{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #B9CCCB;border-radius:8px;font:15px Inter,sans-serif;min-height:44px;background:#fff;color:#12302F}
+.folha{background:#fff;border:1px solid #DDE5E4;border-radius:6px;box-shadow:0 2px 10px rgba(15,59,58,0.06);padding:34px 40px;font-family:Georgia,'Times New Roman',serif;font-size:14.5px;line-height:1.55;color:#1C2B2B;overflow-wrap:anywhere}
+.est{font-family:Inter,sans-serif;font-size:12.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#0B5554;margin:14px 0 4px}
+.lin{display:flex;gap:8px;align-items:flex-start;padding:2px 6px;margin:0 -6px;border-radius:6px}
+.lin:hover{background:#F4F7F7}
+.lin .x{visibility:hidden;flex:none;background:none;border:0;color:#A1350B;font:700 15px Inter,sans-serif;cursor:pointer;width:28px;height:28px;border-radius:6px}
+.lin:hover .x,.lin .x:focus{visibility:visible}
+.vazio{color:#B4530F;background:#FFF1E3;border-radius:4px;padding:0 3px;font-family:Inter,sans-serif;font-size:13px;font-weight:600}
+.mic{width:96px;height:96px;border-radius:50%;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font:600 12px Inter,sans-serif;color:#fff}
+@keyframes pulsa{0%{box-shadow:0 0 0 0 rgba(198,40,40,0.45)}70%{box-shadow:0 0 0 18px rgba(198,40,40,0)}100%{box-shadow:0 0 0 0 rgba(198,40,40,0)}}
+.ouvindo{animation:pulsa 1.4s infinite}
+.bal{padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45;max-width:92%}
+.tog{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:#2E4A49;cursor:pointer;min-height:36px}
+.tog input{width:18px;height:18px;accent-color:#0B6B6A}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1300px; background: #F4F7F7">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #0F3B3A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D6E8E7; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a class="on" href="Marina.dc.html">Marina (voz)</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D6E8E7; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Dra. Creuzelina</strong><br>Médica</div>
+</nav>
+<main style="flex: 999 1 640px; min-width: 0; padding: 24px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start">
+<div style="display: flex; gap: 14px; align-items: center">
+<div aria-hidden="true" style="width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #0B6B6A, #4B3B9A); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700">M</div>
+<div><h1 style="margin: 0; font-size: 26px">Marina</h1><div style="font-size: 14px; color: #4F6463">Assistente de voz da Dra. Aprendeu com {{kExames}} exames, {{kModelos}} modelos, {{kFrases}} frases e {{kConc}} conclusões da Dra.</div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start">
+<label class="tog"><input type="checkbox" checked="{{maosLivres}}" onChange="{{togMaos}}">Mãos livres (só obedece frases que começam com "Marina")</label>
+<label class="tog"><input type="checkbox" checked="{{falar}}" onChange="{{togFalar}}">Marina responde em voz alta</label>
+<sc-if value="{{iaDisp}}" hint-placeholder-val="{{ false }}"><label class="tog"><input type="checkbox" checked="{{usarIA}}" onChange="{{togIA}}">Pedir ajuda à IA quando ela não tiver certeza</label></sc-if>
+</div>
+</div>
+<div role="note" style="background: #FFF8E6; border: 1px solid #E9CF8A; color: #5E4500; border-radius: 10px; padding: 10px 14px; font-size: 13px">Protótipo para teste. Paciente e agenda com dados fictícios. A Marina só usa as frases, palavras-chave e conclusões da Dra.; texto novo só entra quando a Dra. dita "escreve …". Tudo tem Desfazer.</div>
+<div role="tablist" aria-label="O que a Marina vai fazer" style="display: flex; gap: 8px">
+<button type="button" role="tab" aria-selected="{{isLaudo}}" onClick="{{irLaudo}}" style="{{tabLaudo}}">Laudo por voz</button>
+<button type="button" role="tab" aria-selected="{{isAgenda}}" onClick="{{irAgenda}}" style="{{tabAgenda}}">Agenda por voz</button>
+</div>
+<div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start">
+<section style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{isLaudo}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; padding: 14px">
+<div style="flex: 1 1 200px"><label>Paciente</label><div style="font-size: 15px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Paciente de teste, 52 anos</div></div>
+<div style="flex: 1 1 200px"><label for="mx">Exame</label><select id="mx" value="{{exame}}" onChange="{{trocaExame}}"><sc-for list="{{exames}}" as="e" hint-placeholder-count="5"><option value="{{e}}">{{e}}</option></sc-for></select></div>
+<div style="flex: 1 1 180px"><label for="mm">Modelo</label><select id="mm" value="{{modeloIdx}}" onChange="{{trocaModelo}}"><sc-for list="{{modelos}}" as="m" hint-placeholder-count="2"><option value="{{m.i}}">{{m.nome}}</option></sc-for></select></div>
+</div>
+<article class="folha" aria-label="Laudo sendo montado">
+<div style="font-family: Inter, sans-serif; font-size: 17px; font-weight: 700; text-align: center; letter-spacing: 0.02em">{{titulo}}</div>
+<div style="font-size: 13px; color: #4F6463; text-align: center; margin: 4px 0 6px">{{tecnica}}</div>
+<sc-for list="{{estruturas}}" as="es" hint-placeholder-count="4">
+<div class="est">{{es.nome}}</div>
+<sc-for list="{{es.linhas}}" as="l" hint-placeholder-count="3">
+<div class="lin" style="{{l.style}}"><span style="flex: 1"><sc-for list="{{l.seg}}" as="g" hint-placeholder-count="2"><span class="{{g.cls}}">{{g.t}}</span></sc-for><sc-if value="{{l.marc}}" hint-placeholder-val="{{ false }}"> <span style="font: 700 10px Inter, sans-serif; color: #4B3B9A; background: #EFEDFF; border-radius: 999px; padding: 2px 7px; vertical-align: middle">MARINA</span></sc-if></span><button type="button" class="x" onClick="{{l.remover}}" aria-label="Tirar esta linha" title="Tirar esta linha">×</button></div>
+</sc-for>
+</sc-for>
+<div class="est" style="margin-top: 18px">Conclusão</div>
+<sc-for list="{{conclusoes}}" as="l" hint-placeholder-count="1">
+<div class="lin" style="{{l.style}}"><span style="flex: 1; font-weight: 600"><sc-for list="{{l.seg}}" as="g" hint-placeholder-count="1"><span class="{{g.cls}}">{{g.t}}</span></sc-for></span><button type="button" class="x" onClick="{{l.remover}}" aria-label="Tirar esta conclusão" title="Tirar esta conclusão">×</button></div>
+</sc-for>
+<sc-if value="{{semConc}}" hint-placeholder-val="{{ false }}"><div style="color: #4F6463; font-style: italic">Diga: "conclusão …"</div></sc-if>
+</article>
+</sc-if>
+<sc-if value="{{isAgenda}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{dias}}" as="d" hint-placeholder-count="7"><button type="button" onClick="{{d.pick}}" style="{{d.style}}">{{d.label}}</button></sc-for></div>
+<div style="font-size: 13px; color: #4F6463">A mesma agenda da tela Agenda: o que a Marina muda aparece lá, no Início e nos Laudos.</div>
+<sc-for list="{{agRows}}" as="r" hint-placeholder-count="5">
+<div style="{{r.style}}"><span style="width: 52px; font-weight: 700">{{r.time}}</span><span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{r.name}}<sc-if value="{{r.urg}}" hint-placeholder-val="{{ false }}"> <span style="font-size: 11px; font-weight: 700; color: #8E1B1B; background: #FBE3E3; border-radius: 999px; padding: 2px 7px">URGÊNCIA</span></sc-if></span><span style="display: block; font-size: 13px; color: #4F6463">{{r.exams}} · {{r.code}}</span></span><span style="{{r.chip}}">{{r.status}}</span></div>
+</sc-for>
+<sc-if value="{{agVazio}}" hint-placeholder-val="{{ false }}"><div style="color: #4F6463; padding: 12px 0">Nenhum atendimento neste dia.</div></sc-if>
+</div>
+</sc-if>
+</section>
+<aside aria-label="Conversa com a Marina" style="flex: 1 1 360px; max-width: 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div class="card" style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px">
+<button type="button" class="{{micCls}}" onClick="{{toggleMic}}" aria-pressed="{{ouvindo}}" aria-label="{{micLabel}}" style="{{micStyle}}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><line x1="12" y1="17" x2="12" y2="22"></line></svg>{{micTxt}}</button>
+<div aria-live="polite" style="min-height: 22px; font-size: 15px; color: #2E4A49; text-align: center; font-style: italic">{{parcial}}</div>
+<sc-if value="{{erroMicOn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size: 13px; color: #7A3A06; background: #FFF8F3; border: 1px solid #E2B49A; border-radius: 8px; padding: 8px 10px">{{erroMic}}</div></sc-if>
+<div style="display: flex; gap: 8px; width: 100%"><span style="flex: 1"><label for="cmd" style="position: absolute; left: -9999px">Comando para a Marina</label><input id="cmd" type="text" value="{{texto}}" onChange="{{mudaTexto}}" onKeyDown="{{teclaTexto}}" placeholder="Ou digite: fígado com esteatose grau 2"></span><button type="button" class="btn" onClick="{{enviar}}">Enviar</button></div>
+</div>
+<sc-if value="{{pendOn}}" hint-placeholder-val="{{ false }}">
+<div role="alertdialog" aria-label="Confirmar mudança na agenda" class="card" style="border: 2px solid #0B6B6A; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 700">{{pendTxt}}</div>
+<div style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{pendSim}}">Sim, confirmar</button><button type="button" class="btn2" onClick="{{pendNao}}">Não</button></div>
+</div>
+</sc-if>
+<sc-if value="{{sugOn}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 8px; border-color: #C9BEF5">
+<div style="font-weight: 700; font-size: 14px">{{sugTitulo}}</div>
+<sc-for list="{{sug}}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{o.pick}}" style="text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid #DDE5E4; background: #fff; font: 14px Inter, sans-serif; cursor: pointer; min-height: 44px; color: #12302F"><span style="display: block; font-size: 12px; font-weight: 700; color: #4B3B9A">{{o.rot}}</span>{{o.texto}}</button></sc-for>
+<div style="font-size: 12px; color: #4F6463">Ao escolher, a Marina guarda: da próxima vez que a Dra. falar assim, ela já usa esta frase.</div>
+</div>
+</sc-if>
+<div class="card" style="display: flex; flex-direction: column; gap: 8px; padding: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 700">Conversa <span style="font-weight: 500; font-size: 12px; color: #4F6463">(mais recente em cima)</span></span><sc-if value="{{podeDesfazer}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn2" onClick="{{desfazer}}" style="min-height: 36px">↶ Desfazer</button></sc-if></div>
+<sc-if value="{{pensando}}" hint-placeholder-val="{{ false }}"><div role="status" style="font-size: 13px; color: #4B3B9A; font-weight: 600">Marina está pensando com a IA…</div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow: auto">
+<sc-for list="{{conversa}}" as="c" hint-placeholder-count="4">
+<div style="{{c.wrap}}"><div class="bal" style="{{c.style}}"><sc-if value="{{c.temFonte}}" hint-placeholder-val="{{ false }}"><span style="{{c.fonteStyle}}">{{c.fonte}}</span> </sc-if>{{c.texto}}</div></div>
+</sc-for>
+<sc-if value="{{conversaVazia}}" hint-placeholder-val="{{ true }}"><div style="font-size: 14px; color: #4F6463">Toque no microfone e fale, ou clique num exemplo abaixo.</div></sc-if>
+</div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 8px; padding: 14px">
+<div style="font-weight: 700; font-size: 14px">Experimente dizer</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{exemplos}}" as="x" hint-placeholder-count="6"><button type="button" onClick="{{x.usar}}" style="padding: 7px 11px; border-radius: 999px; border: 1px solid #B9CCCB; background: #F7FAFA; font: 13px Inter, sans-serif; cursor: pointer; min-height: 36px; color: #12302F">“{{x.t}}”</button></sc-for></div>
+</div>
+<details class="card" style="padding: 14px">
+<summary style="font-weight: 700; font-size: 14px; cursor: pointer; min-height: 28px">O que a Marina aprendeu ({{kAprendidos}} jeitos de falar da Dra.)</summary>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px; font-size: 13px">
+<div>Dos arquivos da Dra.: {{kChaves}} palavras-chave em {{kEstr}} estruturas, {{kCampos}} frases com valores para preencher, {{kConc}} conclusões.</div>
+<div><strong>Como a Dra. monta {{exame}}:</strong> {{ordemTxt}}</div>
+<sc-for list="{{aprendidos}}" as="a" hint-placeholder-count="2"><div style="display: flex; gap: 8px; align-items: flex-start; border-top: 1px solid #EEF2F2; padding-top: 8px"><span style="flex: 1"><span style="display: block; color: #4F6463">Quando a Dra. fala “{{a.falou}}”</span><span style="display: block">→ {{a.usa}}</span></span><button type="button" class="lnk" onClick="{{a.esquecer}}">Esquecer</button></div></sc-for>
+<sc-if value="{{semAprendidos}}" hint-placeholder-val="{{ true }}"><div style="color: #4F6463">Ainda nada. Quando a Dra. escolher uma das opções que a Marina oferecer, ela guarda aqui.</div></sc-if>
+</div>
+</details>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+__MOTOR__
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    // Dados dos arquivos da Dra. (no sistema de verdade: tabelas exame_modelos, estrutura_frases e conclusoes_modelo, V005)
+    const ler = k => { try { const v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+    this.ler = ler;
+    this.motor = new MarinaMotor(__MODELOS__, __FRASES__, __CONCL__, ler('econ.marina') || { aliases: {}, usos: {} });
+    this.SEED = __SEED__;
+    this.DIAS = ['Seg 23/11', 'Ter 24/11', 'Qua 25/11', 'Qui 26/11', 'Sex 27/11', 'Sáb 28/11', 'Dom 29/11'];
+    this.HOJE = 3;
+    this.ia = null; this.rec = null;
+    this.state = { modo: 'laudo', laudo: this.motor.novoLaudo('Abdome total', 0), marcado: null, hist: [], conversa: [], texto: '', parcial: '',
+      ouvindo: false, maosLivres: false, falar: false, usarIA: true, iaDisp: false, pensando: false, pend: null, sug: null, diaAg: 3, agMarcado: null,
+      erroMic: '', ver: 0 };
+    try { if (window.claude && window.claude.use) window.claude.use('sample').then(s => { if (s) { this.ia = s; this.setState({ iaDisp: true }); } }).catch(() => {}); } catch (e) {}
+    try { window.addEventListener('storage', ev => { if (ev.key === 'econ.atend') this.setState({ ver: this.state.ver + 1 }); }); } catch (e) {}
+  }
+  // ---------- agenda compartilhada ----------
+  atend() { const v = this.ler('econ.atend'); return Array.isArray(v) && v.length ? v : this.SEED; }
+  gravarAtend(l) { try { window.localStorage.setItem('econ.atend', JSON.stringify(l)); } catch (e) {} }
+  gravarAprendido() { try { window.localStorage.setItem('econ.marina', JSON.stringify(this.motor.A)); } catch (e) {} }
+  // ---------- conversa ----------
+  diz(texto, fonte, extra) {
+    const conversa = [...this.state.conversa, { quem: 'marina', texto, fonte: fonte || '' }].slice(-14);
+    this.setState({ conversa, ...(extra || {}) });
+    if (this.state.falar && texto) { try { const u = new SpeechSynthesisUtterance(texto); u.lang = 'pt-BR'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {} }
+  }
+  ouviu(texto, ignorado) { this.setState({ conversa: [...this.state.conversa, { quem: 'dra', texto, ignorado: !!ignorado }].slice(-14) }); }
+  snapshot() { return { laudo: this.state.laudo, atend: JSON.stringify(this.atend()), marcado: this.state.marcado }; }
+  // ---------- processar um comando ----------
+  processar(cmd, origem) {
+    cmd = String(cmd || '').trim(); if (!cmd || this.state.pensando) return;
+    if (origem === 'voz' && this.state.maosLivres && !/^\s*(ok |oi |olá )?marina\b/i.test(cmd)) { this.ouviu(cmd + '  (ignorei: não começou com "Marina")', true); return; }
+    this.ouviu(cmd);
+    const ctx = { modo: this.state.modo, laudo: this.state.laudo, appts: this.atend(), hoje: this.HOJE, dias: this.DIAS };
+    const r = this.motor.interpretar(cmd, ctx);
+    const a0 = r.acoes[0] || {};
+    if (a0.tipo === 'desfazer') return this.desfazer();
+    if (a0.tipo === 'sim') { if (this.state.pend) return this.confirmar(); return this.diz('Não tinha nada esperando confirmação.'); }
+    if (a0.tipo === 'nao') { if (this.state.pend) { this.setState({ pend: null }); return this.diz('Tudo bem, não mudei a agenda.'); } return this.diz(r.resposta); }
+    if (a0.tipo === 'ler') return this.diz(this.resumoLaudo());
+    if (r.tipo === 'agenda_info') return this.diz(r.resposta, 'local');
+    if (r.precisaConfirmar) return this.diz(r.resposta, 'local', { pend: { acoes: r.acoes, txt: r.resposta.replace(/ Diga "sim"( para confirmar)?\./, '') }, sug: null, modo: 'agenda', diaAg: a0.dia ?? (this.atend().find(x => x.code === a0.code) || {}).day ?? this.state.diaAg });
+    const certo = r.porAlias || (r.confianca >= 0.45 && r.tipo !== 'duvida');
+    if (!certo && this.ia && this.state.usarIA) return this.pensar(cmd, r);
+    if (r.tipo === 'duvida') return this.diz(r.resposta, 'local', { sug: r.sugestoes && r.sugestoes.length ? { lista: r.sugestoes, chave: this.motor.chaveAlias(this.motor.norm(cmd)), aplicou: false, falou: cmd } : null });
+    this.aplicarLaudo(r.acoes, r.porAlias ? 'aprendido' : 'local');
+    this.diz(r.resposta + (!certo ? ' Não tenho certeza: veja se era outra opção.' : ''), r.porAlias ? 'aprendido' : 'local',
+      { sug: !certo && r.sugestoes && r.sugestoes.length ? { lista: r.sugestoes, chave: a0.chaveFalada, aplicou: true, falou: cmd } : null });
+  }
+  aplicarLaudo(acoes, fonte, base) {
+    const L0 = base ? base.laudo : this.state.laudo, H0 = base ? base.hist : this.state.hist;
+    const hist = [...H0, { ...this.snapshot(), laudo: L0 }].slice(-30); let L = L0, marcado = null;
+    for (const a of acoes) {
+      if (a.tipo === 'exame') { L = this.motor.novoLaudo(a.exame, a.modelo || 0); continue; }
+      if (a.tipo === 'pronto') continue;
+      if (a.tipo === 'remover_ultima') { const m = this.state.marcado; if (m && m.estrutura) { L = JSON.parse(JSON.stringify(L)); const e = L.estruturas.find(x => x.nome === m.estrutura); if (e) e.linhas.splice(m.idx, 1); } continue; }
+      const o = this.motor.aplicar(L, a); L = o.laudo; marcado = o.marcado || marcado;
+      if (a.tipo === 'frase') this.motor.contarUso(this.motor.FR[a.id]);
+    }
+    this.gravarAprendido();
+    this.setState({ laudo: L, marcado, hist, modo: 'laudo' });
+  }
+  confirmar() {
+    const p = this.state.pend; if (!p) return;
+    const hist = [...this.state.hist, this.snapshot()].slice(-30);
+    let l = this.atend().map(x => ({ ...x })), marc = null, dia = this.state.diaAg, msg = '';
+    const agora = '26/11 ' + new Date().toTimeString().slice(0, 5) + ' · Marina (voz da Dra.)';
+    for (const a of p.acoes) {
+      if (a.tipo === 'agenda_marcar') {
+        const n = Math.max(...l.map(x => Number(x.code.slice(3)))) + 1, code = 'AT-' + String(n).padStart(6, '0');
+        const pc = a.pcode || 'PAC-' + String(Math.max(...l.map(x => Number((x.pcode || 'PAC-0').slice(4)))) + 1).padStart(6, '0');
+        l.push({ code, day: a.dia, time: a.hora, pcode: pc, name: a.nome, exams: a.exames, pay: 'Particular', status: 'Agendado', urg: !!a.urg, log: [agora + ' marcou'] });
+        marc = code; dia = a.dia; msg = a.nome + ' marcado(a) para ' + this.DIAS[a.dia] + ' às ' + a.hora + ' (' + code + (a.pcode ? '' : ', cadastro novo ' + pc) + ').';
+      } else if (a.tipo === 'agenda_status') {
+        l = l.map(x => x.code === a.code ? { ...x, status: a.status, log: [...(x.log || []), agora + ' mudou o status: ' + x.status + ' → ' + a.status] } : x);
+        const x = l.find(y => y.code === a.code); marc = a.code; dia = x.day; msg = x.name + ': agora está ' + a.status + '.';
+      } else if (a.tipo === 'agenda_mudar') {
+        l = l.map(x => x.code === a.code ? { ...x, day: a.dia, time: a.hora, log: [...(x.log || []), agora + ' remarcou de ' + this.DIAS[x.day] + ' ' + x.time + ' para ' + this.DIAS[a.dia] + ' ' + a.hora] } : x);
+        const x = l.find(y => y.code === a.code); marc = a.code; dia = a.dia; msg = x.name + ' remarcado(a) para ' + this.DIAS[a.dia] + ' às ' + a.hora + '.';
+      }
+    }
+    this.gravarAtend(l);
+    this.diz(msg + ' Já aparece na Agenda.', 'local', { pend: null, hist, agMarcado: marc, diaAg: dia, modo: 'agenda', ver: this.state.ver + 1 });
+  }
+  desfazer() {
+    const h = this.state.hist; if (!h.length) return this.diz('Não há nada para desfazer.');
+    const u = h[h.length - 1]; if (u.atend !== JSON.stringify(this.atend())) this.gravarAtend(JSON.parse(u.atend));
+    this.diz('Desfeito.', '', { laudo: u.laudo, marcado: u.marcado, hist: h.slice(0, -1), sug: null, pend: null, ver: this.state.ver + 1 });
+  }
+  escolher(o) {
+    const s = this.state.sug; let L = this.state.laudo, hist = this.state.hist;
+    if (s.aplicou && hist.length) { L = hist[hist.length - 1].laudo; hist = hist.slice(0, -1); }
+    const acao = o.conclusao ? { tipo: 'conclusao', id: o.id, valores: o.valores } : { tipo: 'frase', id: o.id, valores: o.valores, modo: 'auto' };
+    this.aplicarLaudo([acao], 'aprendido', { laudo: L, hist });
+    if (!o.conclusao && s.chave) { this.motor.aprender(s.chave, this.motor.FR[o.id], s.falou); this.gravarAprendido(); }
+    this.diz(o.conclusao ? 'Pronto, usei esta conclusão.' : 'Pronto. Aprendi: quando a Dra. disser “' + s.falou + '”, uso esta frase.', 'aprendido', { sug: null });
+  }
+  resumoLaudo() {
+    const L = this.state.laudo, vaz = L.estruturas.reduce((t, e) => t + e.linhas.filter(l => l.campos.length && l.valores.some(v => !v)).length, 0);
+    return L.exame + ': ' + L.estruturas.map(e => e.nome).join(', ') + '. ' + (vaz ? vaz + (vaz === 1 ? ' linha ainda tem' : ' linhas ainda têm') + ' valor em branco. ' : 'Todos os valores preenchidos. ') +
+      'Conclusão: ' + (L.conclusoes.map(c => this.motor.textoLinha(c).replace(/\.$/, '')).join('; ') || 'nenhuma ainda') + '.';
+  }
+  // ---------- IA: escolhe só entre as frases da Dra. ----------
+  async pensar(cmd, rLocal) {
+    this.setState({ pensando: true, sug: null });
+    const m = this.motor, L = this.state.laudo, ag = this.state.modo === 'agenda';
+    const R = m.ranquear(m.norm(cmd), L);
+    const cand = R.lista.slice(0, 30).map(x => ({ id: x.f.id, estrutura: x.f.estrutura, palavra_chave: x.f.chave || undefined, texto: x.f.texto }));
+    const ct = new Set(m.tokens(cmd));
+    const conc = m.CO.map(c => ({ c, s: m.cobre(ct, c.t) })).sort((a, b) => b.s - a.s).slice(0, 12).map(x => ({ id: x.c.id, texto: x.c.texto }));
+    const agenda = this.atend().filter(a => a.status !== 'Cancelado').map(a => ({ code: a.code, nome: a.name, dia: a.day, hora: a.time, exames: a.exams, status: a.status }));
+    const prompt = 'Você é a Marina, assistente de voz de uma médica ultrassonografista brasileira. Interprete o comando falado e responda SÓ com JSON.\n' +
+      'Regras: use SOMENTE frases e conclusões das listas, pelo id (nunca invente texto médico). Números ditos vão em "valores" na ordem dos campos {c1},{c2}...\n' +
+      'Formato: {"acoes":[...],"resposta":"frase curta em português para a médica"}. Ações possíveis:\n' +
+      '{"acao":"frase","id":N,"valores":["10,2","4,5"]} | {"acao":"conclusao","id":N,"valores":[]} | {"acao":"remover_estrutura","estrutura":"Baço"} | {"acao":"normal","estrutura":"Fígado"} | ' +
+      '{"acao":"exame","exame":"nome exato","modelo":0} | {"acao":"agenda_marcar","nome":"...","dia":0-6,"hora":"HH:MM","exames":["nome exato"],"urgencia":false} | ' +
+      '{"acao":"agenda_status","code":"AT-...","status":"Confirmado|Sem resposta|Cancelado|Aguardando"} | {"acao":"agenda_mudar","code":"AT-...","dia":0-6,"hora":"HH:MM"}. Se não entender, "acoes":[] e pergunte na resposta.\n' +
+      'Hoje é o dia ' + this.HOJE + ' (' + this.DIAS[this.HOJE] + '). Dias: ' + this.DIAS.map((d, i) => i + '=' + d).join(', ') + '.\n' +
+      'Exame aberto: ' + L.exame + '. Estruturas no laudo: ' + L.estruturas.map(e => e.nome).join(', ') + '.\n' +
+      'Exames: ' + m.EXAMES.join('; ') + '.\nFrases da médica (candidatas): ' + JSON.stringify(cand) + '\nConclusões (candidatas): ' + JSON.stringify(conc) +
+      (ag || /marc|agend|cancel|remarc|cheg|confirm/i.test(cmd) ? '\nAgenda: ' + JSON.stringify(agenda) : '') +
+      '\nComando falado: "' + cmd + '"';
+    let res = null;
+    try { res = await this.ia.json(prompt, { modelTier: 'quick', cache: false }); }
+    catch (e) {
+      this.setState({ pensando: false });
+      if (e && e.code === 'not_granted') this.setState({ usarIA: false, iaDisp: false });
+      return this.mostrarLocal(cmd, rLocal, 'A IA não respondeu agora. ');
+    }
+    this.setState({ pensando: false });
+    const acoesL = [], acoesA = [];
+    for (const a of (res && Array.isArray(res.acoes) ? res.acoes : [])) {
+      if (a.acao === 'frase' && m.FR[a.id]) acoesL.push({ tipo: 'frase', id: a.id, valores: (m.FR[a.id].campos || []).map((c, i) => String((a.valores || [])[i] || '')), modo: 'auto' });
+      else if (a.acao === 'conclusao' && m.CO[a.id]) acoesL.push({ tipo: 'conclusao', id: a.id, valores: (m.CO[a.id].campos || []).map((c, i) => String((a.valores || [])[i] || '')) });
+      else if (a.acao === 'remover_estrutura' && L.estruturas.some(e => e.nome === a.estrutura)) acoesL.push({ tipo: 'remover_estrutura', estrutura: a.estrutura });
+      else if (a.acao === 'normal' && m.ESTRUTURAS.includes(a.estrutura)) acoesL.push({ tipo: 'normal', estrutura: a.estrutura });
+      else if (a.acao === 'exame' && m.M[a.exame]) acoesL.push({ tipo: 'exame', exame: a.exame, modelo: Math.min(Number(a.modelo) || 0, m.M[a.exame].length - 1) });
+      else if (a.acao === 'agenda_marcar' && a.nome && /^\d{2}:\d{2}$/.test(a.hora || '') && a.dia >= 0 && a.dia <= 6) acoesA.push({ tipo: 'agenda_marcar', nome: String(a.nome), dia: a.dia, hora: a.hora, exames: (a.exames || []).filter(x => m.M[x]).length ? a.exames.filter(x => m.M[x]) : ['(exame a definir)'], urg: !!a.urgencia });
+      else if (a.acao === 'agenda_status' && agenda.some(x => x.code === a.code) && ['Confirmado', 'Sem resposta', 'Cancelado', 'Aguardando', 'Agendado'].includes(a.status)) acoesA.push({ tipo: 'agenda_status', code: a.code, status: a.status });
+      else if (a.acao === 'agenda_mudar' && agenda.some(x => x.code === a.code) && /^\d{2}:\d{2}$/.test(a.hora || '')) acoesA.push({ tipo: 'agenda_mudar', code: a.code, dia: Number(a.dia), hora: a.hora });
+    }
+    const resp = String((res && res.resposta) || '').slice(0, 300);
+    if (acoesA.length) return this.diz(resp || 'Confirma a mudança na agenda?', 'ia', { pend: { acoes: acoesA, txt: resp || 'Confirmar a mudança na agenda?' }, modo: 'agenda', diaAg: acoesA[0].dia ?? this.state.diaAg });
+    if (!acoesL.length) return this.mostrarLocal(cmd, rLocal, resp ? resp + ' ' : '');
+    this.aplicarLaudo(acoesL, 'ia');
+    // aprende: na próxima vez resolve sozinha, sem IA
+    const f = acoesL.find(a => a.tipo === 'frase'); if (f && acoesL.length === 1) { m.aprender(m.chaveAlias(m.norm(cmd)), m.FR[f.id], cmd); this.gravarAprendido(); }
+    this.diz((resp || 'Feito.') + (f && acoesL.length === 1 ? ' (Aprendi esse jeito de falar.)' : ''), 'ia');
+  }
+  mostrarLocal(cmd, r, prefixo) {
+    if (r.tipo === 'duvida' || !r.acoes.length) return this.diz(prefixo + r.resposta, 'local', { sug: r.sugestoes && r.sugestoes.length ? { lista: r.sugestoes, chave: this.motor.chaveAlias(this.motor.norm(cmd)), aplicou: false, falou: cmd } : null });
+    this.aplicarLaudo(r.acoes, 'local');
+    this.diz(prefixo + r.resposta + ' Não tenho certeza: veja se era outra opção.', 'local', { sug: r.sugestoes && r.sugestoes.length ? { lista: r.sugestoes, chave: r.acoes[0].chaveFalada, aplicou: true, falou: cmd } : null });
+  }
+  // ---------- microfone ----------
+  toggleMic() {
+    if (this.state.ouvindo) { this.parar = true; try { this.rec && this.rec.stop(); } catch (e) {} this.setState({ ouvindo: false, parcial: '' }); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { this.setState({ erroMic: 'Este navegador não reconhece voz. Use o Chrome ou o Edge, ou digite o comando abaixo.' }); return; }
+    const rec = new SR(); this.rec = rec; this.parar = false;
+    rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = this.state.maosLivres; rec.maxAlternatives = 1;
+    rec.onresult = ev => { let parcial = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) { this.setState({ parcial: '' }); this.processar(r[0].transcript, 'voz'); } else parcial += r[0].transcript; }
+      if (parcial) this.setState({ parcial }); };
+    rec.onerror = ev => { const m = { 'not-allowed': 'O microfone está bloqueado. Libere no cadeado ao lado do endereço do navegador, ou digite o comando abaixo.', 'service-not-allowed': 'O microfone está bloqueado nesta página. Digite o comando abaixo.', 'no-speech': '', 'audio-capture': 'Nenhum microfone encontrado. Confira se está ligado.', 'network': 'O reconhecimento de voz do navegador precisa de internet. Digite o comando abaixo.' };
+      const t = m[ev.error] ?? 'O microfone parou (' + ev.error + '). Toque de novo.'; if (t) this.setState({ erroMic: t }); if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') this.parar = true; };
+    rec.onend = () => { if (this.state.maosLivres && !this.parar) { try { rec.start(); return; } catch (e) {} } this.setState({ ouvindo: false, parcial: '' }); };
+    try { rec.start(); this.setState({ ouvindo: true, erroMic: '', parcial: 'Pode falar…' }); } catch (e) { this.setState({ erroMic: 'Não consegui ligar o microfone. Digite o comando abaixo.' }); }
+  }
+  renderVals() {
+    const s = this.state, m = this.motor, K = m.conhecimento(), L = s.laudo;
+    const seg = l => { const out = []; let last = 0; const re = /\{c(\d+)\}/g; let x;
+      while ((x = re.exec(l.texto))) { if (x.index > last) out.push({ t: l.texto.slice(last, x.index), cls: '' }); const i = l.campos.findIndex(c => c.chave === 'c' + x[1]); const v = i >= 0 ? l.valores[i] : '';
+        out.push(v ? { t: v, cls: '' } : { t: '____', cls: 'vazio' }); last = re.lastIndex; }
+      if (last < l.texto.length) out.push({ t: l.texto.slice(last), cls: '' }); return out; };
+    const mk = (e, l, i, ehConc) => { const marc = s.marcado && s.marcado.estrutura === (ehConc ? '__conclusao' : e.nome) && s.marcado.idx === i;
+      return { seg: seg(l), marc, style: marc ? 'background:#F3F0FF;outline:2px solid #C9BEF5' : '',
+        remover: () => { const hist = [...s.hist, this.snapshot()].slice(-30); const N = JSON.parse(JSON.stringify(s.laudo));
+          if (ehConc) N.conclusoes.splice(i, 1); else { const ee = N.estruturas.find(z => z.nome === e.nome); ee.linhas.splice(i, 1); if (!ee.linhas.length) N.estruturas = N.estruturas.filter(z => z !== ee); }
+          this.setState({ laudo: N, hist, marcado: null }); } }; };
+    const chip = { 'Agendado': 'background:#F1F4F8;color:#3D4F6B', 'Confirmado': 'background:#EAF0FB;color:#2B4C86', 'Sem resposta': 'background:#FDF1E3;color:#8A4208', 'Cancelado': 'background:#EEF2F2;color:#5E6E6D', 'Aguardando': 'background:#FFF6D6;color:#7A5A00', 'Atendendo': 'background:#E3F1F0;color:#0B5554', 'Laudo': 'background:#EFEDFF;color:#4B3B9A', 'Finalizou': 'background:#E6F4EA;color:#1E6B3A' };
+    const ag = this.atend().filter(a => a.day === s.diaAg).sort((a, b) => a.time.localeCompare(b.time));
+    const tab = on => 'padding:10px 18px;border-radius:999px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px;' + (on ? 'background:#0F3B3A;color:#fff;border:1px solid #0F3B3A' : 'background:#fff;color:#12302F;border:1px solid #B9CCCB');
+    const FONTE = { local: ['entendi sozinha', 'background:#E3F1F0;color:#0B4746'], ia: ['pensei com a IA', 'background:#EFEDFF;color:#4B3B9A'], aprendido: ['aprendido com a Dra.', 'background:#E6F4EA;color:#1E6B3A'] };
+    const exLaudo = ['fígado com esteatose grau 2', 'vesícula com cálculo de 1,2 cm', 'rim direito mede 10,2 por 4,5', 'baço aumentado', 'tira o retroperitônio', 'pâncreas normal', 'escreve fígado com pequena imagem cística', 'conclusão esteatose hepática', 'lê o laudo', 'abrir tireoide', 'desfazer'];
+    const exAgenda = ['quem é o próximo', 'quantos pacientes hoje', 'marcar Carla Souza amanhã às 9 abdome total', 'José chegou', 'remarcar Ana para sexta às 10 e meia', 'desmarcar Antônio', 'confirmar Joana'];
+    const ap = Object.entries(m.A.aliases);
+    return {
+      kExames: K.exames, kModelos: K.modelos, kFrases: K.frases, kConc: K.conclusoes, kChaves: K.chaves, kEstr: K.estruturas, kCampos: K.comCampos, kAprendidos: ap.length,
+      maosLivres: s.maosLivres, falar: s.falar, usarIA: s.usarIA, iaDisp: s.iaDisp,
+      togMaos: () => { if (s.ouvindo) this.toggleMic(); this.setState({ maosLivres: !s.maosLivres }); },
+      togFalar: () => this.setState({ falar: !s.falar }), togIA: () => this.setState({ usarIA: !s.usarIA }),
+      isLaudo: s.modo === 'laudo', isAgenda: s.modo === 'agenda', tabLaudo: tab(s.modo === 'laudo'), tabAgenda: tab(s.modo === 'agenda'),
+      irLaudo: () => this.setState({ modo: 'laudo' }), irAgenda: () => this.setState({ modo: 'agenda' }),
+      exame: L.exame, exames: m.EXAMES, modeloIdx: String(L.modeloIdx), modelos: m.M[L.exame].map((mo, i) => ({ i: String(i), nome: mo[0] })),
+      trocaExame: e => this.aplicarLaudo([{ tipo: 'exame', exame: e.target.value, modelo: 0 }]), trocaModelo: e => this.aplicarLaudo([{ tipo: 'exame', exame: L.exame, modelo: Number(e.target.value) }]),
+      titulo: L.titulo, tecnica: L.tecnica,
+      estruturas: L.estruturas.map(e => ({ nome: e.nome, linhas: e.linhas.map((l, i) => mk(e, l, i, false)) })),
+      conclusoes: L.conclusoes.map((l, i) => mk(null, l, i, true)), semConc: !L.conclusoes.length,
+      dias: this.DIAS.map((label, i) => ({ label: label + (i === this.HOJE ? ' · hoje' : ''), pick: () => this.setState({ diaAg: i }), style: 'padding:8px 12px;border-radius:8px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:40px;' + (i === s.diaAg ? 'background:#0F3B3A;color:#fff;border:1px solid #0F3B3A' : 'background:#fff;color:#12302F;border:1px solid #B9CCCB') })),
+      agRows: ag.map(a => ({ time: a.time, name: a.name, urg: !!a.urg, exams: a.exams.join(', '), code: a.code, status: a.status,
+        chip: 'flex:none;padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:600;' + (chip[a.status] || chip['Agendado']),
+        style: 'display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid ' + (a.code === s.agMarcado ? '#C9BEF5;background:#F3F0FF' : a.urg ? '#E59A92;background:#FFF1F0' : '#DDE5E4;background:#fff') + (a.status === 'Cancelado' ? ';opacity:0.55;text-decoration:line-through' : '') })),
+      agVazio: !ag.length,
+      ouvindo: s.ouvindo, micCls: 'mic' + (s.ouvindo ? ' ouvindo' : ''), micTxt: s.ouvindo ? (s.maosLivres ? 'Ouvindo sempre' : 'Ouvindo…') : 'Falar',
+      micLabel: s.ouvindo ? 'Parar de ouvir' : 'Falar com a Marina', micStyle: s.ouvindo ? 'background:#C62828' : 'background:#0B6B6A',
+      toggleMic: () => this.toggleMic(), parcial: s.parcial, erroMicOn: !!s.erroMic, erroMic: s.erroMic,
+      texto: s.texto, mudaTexto: e => this.setState({ texto: e.target.value }),
+      teclaTexto: e => { if (e.key === 'Enter') { const t = (e.target && e.target.value) || this.state.texto; this.setState({ texto: '' }); this.processar(t, 'texto'); } },
+      enviar: () => { const t = this.state.texto; this.setState({ texto: '' }); this.processar(t, 'texto'); },
+      pendOn: !!s.pend, pendTxt: s.pend ? s.pend.txt : '', pendSim: () => this.confirmar(), pendNao: () => { this.setState({ pend: null }); this.diz('Tudo bem, não mudei a agenda.'); },
+      sugOn: !!(s.sug && s.sug.lista.length), sugTitulo: s.sug && s.sug.aplicou ? 'Era uma destas?' : 'Quis dizer uma destas?',
+      sug: s.sug ? s.sug.lista.map(o => ({ rot: o.conclusao ? 'Conclusão' : o.estrutura + (o.chave ? ' · ' + o.chave : ''), texto: m.textoLinha({ texto: o.texto, campos: o.conclusao ? [] : m.FR[o.id].campos, valores: o.valores || [] }), pick: () => this.escolher(o) })) : [],
+      podeDesfazer: s.hist.length > 0, desfazer: () => this.desfazer(), pensando: s.pensando,
+      conversa: [...s.conversa].reverse().map(c => ({ texto: c.texto, temFonte: !!(c.fonte && FONTE[c.fonte]), fonte: c.fonte && FONTE[c.fonte] ? FONTE[c.fonte][0] : '',
+        fonteStyle: 'font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 7px;' + (c.fonte && FONTE[c.fonte] ? FONTE[c.fonte][1] : ''),
+        wrap: 'display:flex;justify-content:' + (c.quem === 'dra' ? 'flex-end' : 'flex-start'),
+        style: c.quem === 'dra' ? (c.ignorado ? 'background:#F1F4F4;color:#7A8A89;font-style:italic' : 'background:#0F3B3A;color:#fff') : 'background:#F3F0FF;color:#1E1A3A' })),
+      conversaVazia: !s.conversa.length,
+      exemplos: (s.modo === 'laudo' ? exLaudo : exAgenda).map(t => ({ t, usar: () => this.processar(t, 'texto') })),
+      ordemTxt: (K.ordem[L.exame] || []).join(' → '),
+      aprendidos: ap.slice(-12).reverse().map(([k, v]) => ({ falou: v.falou || k, usa: v.estrutura + ': ' + v.texto.slice(0, 80) + (v.texto.length > 80 ? '…' : ''),
+        esquecer: () => { delete m.A.aliases[k]; this.gravarAprendido(); this.setState({ ver: s.ver + 1 }); } })),
+      semAprendidos: !ap.length
+    };
+  }
+}
+</script>
+</body>
+</html>

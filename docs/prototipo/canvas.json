@@ -1,1 +1,244 @@
-{"v": 3, "createdOnFiles": {"v": 1, "at": "2026-11-26T18:15:00Z"}, "title": "Econcenter — Modelo do sistema para aprovação", "launch": {"view": "canvas"}, "pages": [], "boards": {"Main.dc.html": {"x": 0, "y": 0, "w": 1280, "h": 860, "title": "1. Início — painel do dia", "expand": "fill", "is_interactive": true}, "Agenda.dc.html": {"x": 1360, "y": 0, "w": 1280, "h": 1650, "title": "2. Agenda: sem limite de horário, exame avulso e urgência destacada", "expand": "fill", "is_interactive": true}, "Laudo.dc.html": {"x": 0, "y": 1770, "w": 1280, "h": 1500, "title": "3. Laudo: modelo da médica, palavras-chave, campos de valor, linhas que não imprimem e considerações em qualquer lugar", "expand": "fill", "is_interactive": true}, "Paciente.dc.html": {"x": 1360, "y": 1770, "w": 1280, "h": 960, "title": "4. Histórico do paciente (laudos guardados)", "expand": "fill", "is_interactive": true}, "Financeiro.dc.html": {"x": 0, "y": 3390, "w": 1280, "h": 1300, "title": "5. Financeiro: filtro de/até, comparar períodos, por exame, relatório detalhado do dia, despesas PAGO / EM ABERTO", "expand": "fill", "is_interactive": true}, "Portal.dc.html": {"x": 1360, "y": 3390, "w": 390, "h": 844, "title": "6. O que o paciente recebe no celular"}, "Cadastro.dc.html": {"x": 0, "y": 4810, "w": 1280, "h": 940, "title": "7. Cadastro de paciente", "expand": "fill", "is_interactive": true}, "Exames.dc.html": {"x": 1360, "y": 4810, "w": 1280, "h": 2000, "title": "8. Exames e modelos de laudo: estrutura completa, palavras-chave e campos de valor", "expand": "fill", "is_interactive": true}, "Pacientes.dc.html": {"x": 0, "y": 6930, "w": 1280, "h": 1100, "title": "9. Pacientes: todos os exames de cada um, com o laudo guardado", "expand": "fill", "is_interactive": true}, "Integracoes.dc.html": {"x": 1360, "y": 6930, "w": 1280, "h": 2500, "title": "10. Integrações: WhatsApp, Google Drive e banco de dados", "expand": "fill", "is_interactive": true}, "Impressao.dc.html": {"x": 0, "y": 9550, "w": 1280, "h": 1400, "title": "11. Prévia de impressão do laudo (sem página de imagens)", "expand": "fill", "is_interactive": true}, "LaudoPagina1.dc.html": {"x": 1360, "y": 9550, "w": 794, "h": 1123, "title": "12. Laudo impresso (A4) no formato da médica", "paper": "a4"}, "Configuracoes.dc.html": {"x": 0, "y": 11070, "w": 1280, "h": 1700, "title": "14. Configurações: clínica e profissional, aparência, horário, urgências, assinatura, conexão", "expand": "fill", "is_interactive": true}, "Medicos.dc.html": {"x": 1360, "y": 11070, "w": 1280, "h": 1000, "title": "15. Médicos que encaminham (parceiros)", "expand": "fill", "is_interactive": true}, "Convenios.dc.html": {"x": 0, "y": 12890, "w": 1280, "h": 1300, "title": "16. Convênios, guias TISS e glosas", "expand": "fill", "is_interactive": true}, "Login.dc.html": {"x": 1360, "y": 12890, "w": 1280, "h": 940, "title": "17. Login: só o nome do PC e teste de conexão com o banco (config.ini)", "expand": "fill", "is_interactive": true}, "Usuarios.dc.html": {"x": 0, "y": 14310, "w": 1280, "h": 1400, "title": "18. Usuários, perfis e permissões (só administrador)", "expand": "fill", "is_interactive": true}, "ImplantadorBanco.dc.html": {"x": 1360, "y": 14310, "w": 980, "h": 700, "title": "19. Implantador do Banco (roda só no servidor)", "is_interactive": true}, "InstaladorCliente.dc.html": {"x": 0, "y": 15830, "w": 980, "h": 700, "title": "20. Instalador do Cliente (cada computador)", "is_interactive": true}}, "order": ["Main.dc.html", "Agenda.dc.html", "Laudo.dc.html", "Paciente.dc.html", "Financeiro.dc.html", "Portal.dc.html", "Cadastro.dc.html", "Exames.dc.html", "Pacientes.dc.html", "Integracoes.dc.html", "Impressao.dc.html", "LaudoPagina1.dc.html", "Configuracoes.dc.html", "Medicos.dc.html", "Convenios.dc.html", "Login.dc.html", "Usuarios.dc.html", "ImplantadorBanco.dc.html", "InstaladorCliente.dc.html"], "notes": {"titulo": {"x": 0, "y": -300, "text": "Modelo do sistema da clínica (dados de exemplo · logo e nome genéricos)", "kind": "title1", "maxW": 2640}, "conferir": {"x": 2720, "y": 0, "w": 380, "text": "Creuzelina, confira em cada tela:\n\n1. Início: dá para ver o dia da clínica de uma vez?\n2. Agenda: um atendimento pode ter vários exames. Clique num horário marcado para mudar dia, hora ou exames, ou cancelar (com desfazer). Atende?\n3. Laudo: abre o modelo da médica já pronto. Preencha os valores em laranja, desmarque linhas que não vão sair, use \"+ Palavra-chave\" para incluir frases (ex.: esteatose) e \"+ consideração aqui\" em qualquer ponto. Dá para trocar o modelo ou escrever em texto livre. Fica fácil?\n4. Histórico: clique num exame e veja o laudo guardado (sem imagens).\n5. Financeiro: abre no mês atual; escolha De/Até, compare com outro período, veja por exame e o relatório detalhado de um dia (clique na barra). Despesas: PAGO / EM ABERTO, editar e excluir (com desfazer).\n6. Celular: é assim que você quer que o paciente receba?\n7. Cadastro do paciente: nome, endereço, telefone, nascimento e exame. Falta algo?\n8. Exames: abra Abdome total. Cada exame tem modelos (ex.: Mamas tem 10), estruturas e linhas. \"+ Palavra-chave\" puxa as frases da médica; em Editar, \"+ Inserir campo\" cria número, texto ou escolha no ponto do cursor.\n9. Pacientes: cada paciente mostra todos os exames que já fez, com a data. A busca por nome, exame e data atende?\n10. Integrações: tem os campos de UAZAPI, Z-API, API oficial e Google Drive que você precisa?\n11 e 12. Impressão: só o texto do laudo, no formato da médica. As imagens saem pela impressora do aparelho.\nCódigos: pacientes (PAC-), exames (EX-), atendimentos (AT-), laudos (LD-) e despesas (DSP-) podem ser buscados pelo código.\n14. Configurações: horário, urgências, assinatura e conexão. A aba Imagens saiu.\n15. Médicos: nome, contato, clínica e se é parceiro ou possível parceiro. Atende?\n16. Convênios: guias, lotes e glosas estão do jeito que a clínica trabalha?\nNo laudo: \"Comparar com laudos anteriores\" mostra o texto guardado lado a lado (sem imagens).\nNota fiscal: emitida manualmente pela clínica, fora do sistema.\nNada é apagado: todo cadastro tem Desativar/Ativar.\nCódigos começam em 0 e sobem de 1 em 1 (PAC-000000, PAC-000001...).\nAgenda: caneta edita e lixeira remove cada agendamento.\nLaudo: clique em qualquer paciente da fila e mude a ordem com ‹ ›.\nConfigurações › Clínica e profissional: dados, endereço, logo e responsável aparecem no laudo. Aparência: cor do menu.\n17. Login: os usuários veem só o login. O teste de conexão fica em \"Mais informações\"; mudar a conexão pede a senha técnica do administrador.\n18. Usuários e perfis: o administrador escolhe o que cada perfil pode fazer. Os perfis Médica, Recepção e Auxiliar de laudo estão bons?\n19. Implantador do Banco: instala o PostgreSQL e cria toda a estrutura, só no servidor.\n20. Instalador do Cliente: instala o aplicativo na recepção, na sala da médica e onde mais precisar.\nConfigurações › Conexão com o banco (só administrador): editar e testar o config.ini.\nLogo e nome da clínica estão genéricos, prontos para personalizar.\n\nEscreva aqui o que falta ou o que mudaria.", "fill": "orange", "size": "m"}}, "designSystems": []}
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Agenda.dc.html": {
+      "expand": "fill",
+      "h": 1650,
+      "is_interactive": true,
+      "title": "2. Agenda: sem limite de horário, exame avulso e urgência destacada",
+      "w": 1280,
+      "x": 1360,
+      "y": 0
+    },
+    "Cadastro.dc.html": {
+      "expand": "fill",
+      "h": 940,
+      "is_interactive": true,
+      "title": "7. Cadastro de paciente",
+      "w": 1280,
+      "x": 0,
+      "y": 4810
+    },
+    "Configuracoes.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "is_interactive": true,
+      "title": "14. Configurações: clínica e profissional, aparência, horário, urgências, assinatura, conexão",
+      "w": 1280,
+      "x": 0,
+      "y": 11070
+    },
+    "Convenios.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "16. Convênios, guias TISS e glosas",
+      "w": 1280,
+      "x": 0,
+      "y": 12890
+    },
+    "Exames.dc.html": {
+      "expand": "fill",
+      "h": 2000,
+      "is_interactive": true,
+      "title": "8. Exames e modelos de laudo: estrutura completa, palavras-chave e campos de valor",
+      "w": 1280,
+      "x": 1360,
+      "y": 4810
+    },
+    "Financeiro.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "5. Financeiro: filtro de/até, comparar períodos, por exame, relatório detalhado do dia, despesas PAGO / EM ABERTO",
+      "w": 1280,
+      "x": 0,
+      "y": 3390
+    },
+    "ImplantadorBanco.dc.html": {
+      "h": 700,
+      "is_interactive": true,
+      "title": "19. Implantador do Banco (roda só no servidor)",
+      "w": 980,
+      "x": 1360,
+      "y": 14310
+    },
+    "Impressao.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "11. Prévia de impressão do laudo (sem página de imagens)",
+      "w": 1280,
+      "x": 0,
+      "y": 9550
+    },
+    "InstaladorCliente.dc.html": {
+      "h": 700,
+      "is_interactive": true,
+      "title": "20. Instalador do Cliente (cada computador)",
+      "w": 980,
+      "x": 0,
+      "y": 15830
+    },
+    "Integracoes.dc.html": {
+      "expand": "fill",
+      "h": 2500,
+      "is_interactive": true,
+      "title": "10. Integrações: WhatsApp, Google Drive e banco de dados",
+      "w": 1280,
+      "x": 1360,
+      "y": 6930
+    },
+    "Laudo.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "3. Laudo: modelo da médica, palavras-chave, campos de valor, linhas que não imprimem e considerações em qualquer lugar",
+      "w": 1280,
+      "x": 0,
+      "y": 1770
+    },
+    "LaudoPagina1.dc.html": {
+      "h": 1123,
+      "paper": "a4",
+      "title": "12. Laudo impresso (A4) no formato da médica",
+      "w": 794,
+      "x": 1360,
+      "y": 9550
+    },
+    "Login.dc.html": {
+      "expand": "fill",
+      "h": 940,
+      "is_interactive": true,
+      "title": "17. Login: só o nome do PC e teste de conexão com o banco (config.ini)",
+      "w": 1280,
+      "x": 1360,
+      "y": 12890
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 860,
+      "is_interactive": true,
+      "title": "1. Início — painel do dia",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "Marina.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "21. Marina no celular da Dra. (toque em \"Chamar a Marina\")",
+      "w": 390,
+      "x": 1360,
+      "y": 15830
+    },
+    "Medicos.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "15. Médicos que encaminham (parceiros)",
+      "w": 1280,
+      "x": 1360,
+      "y": 11070
+    },
+    "Paciente.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "4. Histórico do paciente (laudos guardados)",
+      "w": 1280,
+      "x": 1360,
+      "y": 1770
+    },
+    "Pacientes.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "9. Pacientes: todos os exames de cada um, com o laudo guardado",
+      "w": 1280,
+      "x": 0,
+      "y": 6930
+    },
+    "Portal.dc.html": {
+      "h": 844,
+      "title": "6. O que o paciente recebe no celular",
+      "w": 390,
+      "x": 1360,
+      "y": 3390
+    },
+    "Usuarios.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "18. Usuários, perfis e permissões (só administrador)",
+      "w": 1280,
+      "x": 0,
+      "y": 14310
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-26T18:15:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "titulo",
+    "conferir",
+    "marina"
+  ],
+  "notes": {
+    "conferir": {
+      "fill": "orange",
+      "size": 24,
+      "text": "Creuzelina, confira em cada tela:\n\n1. Início: dá para ver o dia da clínica de uma vez?\n2. Agenda: um atendimento pode ter vários exames. Clique num horário marcado para mudar dia, hora ou exames, ou cancelar (com desfazer). Atende?\n3. Laudo: abre o modelo da médica já pronto. Preencha os valores em laranja, desmarque linhas que não vão sair, use \"+ Palavra-chave\" para incluir frases (ex.: esteatose) e \"+ consideração aqui\" em qualquer ponto. Dá para trocar o modelo ou escrever em texto livre. Fica fácil?\n4. Histórico: clique num exame e veja o laudo guardado (sem imagens).\n5. Financeiro: abre no mês atual; escolha De/Até, compare com outro período, veja por exame e o relatório detalhado de um dia (clique na barra). Despesas: PAGO / EM ABERTO, editar e excluir (com desfazer).\n6. Celular: é assim que você quer que o paciente receba?\n7. Cadastro do paciente: nome, endereço, telefone, nascimento e exame. Falta algo?\n8. Exames: abra Abdome total. Cada exame tem modelos (ex.: Mamas tem 10), estruturas e linhas. \"+ Palavra-chave\" puxa as frases da médica; em Editar, \"+ Inserir campo\" cria número, texto ou escolha no ponto do cursor.\n9. Pacientes: cada paciente mostra todos os exames que já fez, com a data. A busca por nome, exame e data atende?\n10. Integrações: tem os campos de UAZAPI, Z-API, API oficial e Google Drive que você precisa?\n11 e 12. Impressão: só o texto do laudo, no formato da médica. As imagens saem pela impressora do aparelho.\nCódigos: pacientes (PAC-), exames (EX-), atendimentos (AT-), laudos (LD-) e despesas (DSP-) podem ser buscados pelo código.\n14. Configurações: horário, urgências, assinatura e conexão. A aba Imagens saiu.\n15. Médicos: nome, contato, clínica e se é parceiro ou possível parceiro. Atende?\n16. Convênios: guias, lotes e glosas estão do jeito que a clínica trabalha?\nNo laudo: \"Comparar com laudos anteriores\" mostra o texto guardado lado a lado (sem imagens).\nNota fiscal: emitida manualmente pela clínica, fora do sistema.\nNada é apagado: todo cadastro tem Desativar/Ativar.\nCódigos começam em 0 e sobem de 1 em 1 (PAC-000000, PAC-000001...).\nAgenda: caneta edita e lixeira remove cada agendamento.\nLaudo: clique em qualquer paciente da fila e mude a ordem com ‹ ›.\nConfigurações › Clínica e profissional: dados, endereço, logo e responsável aparecem no laudo. Aparência: cor do menu.\n17. Login: os usuários veem só o login. O teste de conexão fica em \"Mais informações\"; mudar a conexão pede a senha técnica do administrador.\n18. Usuários e perfis: o administrador escolhe o que cada perfil pode fazer. Os perfis Médica, Recepção e Auxiliar de laudo estão bons?\n19. Implantador do Banco: instala o PostgreSQL e cria toda a estrutura, só no servidor.\n20. Instalador do Cliente: instala o aplicativo na recepção, na sala da médica e onde mais precisar.\nConfigurações › Conexão com o banco (só administrador): editar e testar o config.ini.\nLogo e nome da clínica estão genéricos, prontos para personalizar.\n\nEscreva aqui o que falta ou o que mudaria.",
+      "w": 380,
+      "x": 2720,
+      "y": 0
+    },
+    "marina": {
+      "fill": "orange",
+      "size": 24,
+      "text": "Teste a Marina:\n\n1. Chame a Marina: no PC, botão com o rostinho no canto inferior direito; no celular (quadro 21), \"Chamar a Marina\". Ela assume a tela, cumprimenta (\"Boa tarde, Doutora!\") e fica ouvindo. O app continua funcionando atrás.\n2. Escolha por voz: \"abre a Maria\", \"abre o José\" (se não começou, ela pergunta se começa), \"abrir tireoide\", \"próximo exame\", \"próximo paciente\". O PC acompanha o celular.\n3. Ditado: \"fígado com esteatose grau 2\", \"tira o baço\", \"corrige o rim direito para 11 por 5\". Ela responde: \"Pronto, Doutora. Pedi para… Está esperando a sua aprovação no PC.\" No laudo fica em AMARELO com Confirmar, Editar e Desfazer.\n4. Quando não tem certeza, ela lê a frase mais parecida do seu banco e pergunta: \"É essa?\" Responda \"sim\", \"a próxima\" ou \"a segunda\". Ela aprende a escolha. \"procura frases de vesícula\" lista opções.\n5. Ensinar: \"aprende: …\", \"aprende conclusão: …\", \"quando eu disser fígado brilhante é esteatose leve\".\n6. \"obrigada, Marina\" → \"Por nada, Doutora!\" e ela volta para o cantinho.\n\nSe o protótipo estiver em modo de edição, abra o quadro com ▷ PLAY para clicar. O que precisa melhorar? Escreva aqui.",
+      "w": 380,
+      "x": 2720,
+      "y": 15830
+    },
+    "titulo": {
+      "kind": "title1",
+      "maxW": 2640,
+      "text": "Modelo do sistema da clínica (dados de exemplo · logo e nome genéricos)",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Marina.dc.html",
+    "Main.dc.html",
+    "Agenda.dc.html",
+    "Laudo.dc.html",
+    "Paciente.dc.html",
+    "Financeiro.dc.html",
+    "Portal.dc.html",
+    "Cadastro.dc.html",
+    "Exames.dc.html",
+    "Pacientes.dc.html",
+    "Integracoes.dc.html",
+    "Impressao.dc.html",
+    "LaudoPagina1.dc.html",
+    "Configuracoes.dc.html",
+    "Medicos.dc.html",
+    "Convenios.dc.html",
+    "Login.dc.html",
+    "Usuarios.dc.html",
+    "ImplantadorBanco.dc.html",
+    "InstaladorCliente.dc.html"
+  ],
+  "pages": [],
+  "title": "Econcenter — Modelo do sistema para aprovação"
+}
