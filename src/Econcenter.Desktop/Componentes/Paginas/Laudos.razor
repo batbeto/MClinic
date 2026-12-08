@@ -8,7 +8,10 @@
    "N sugestões esperando" + "Confirmar todas", linhas verdes por ~12 s depois de confirmar e o histórico do laudo.
    Parte 05: botões da Doutora (+ ✎ × e a caixa com a pesquisa) entram direto pelo MarinaRepositorio (histórico "clique",
    foto de antes) e "↶ Desfazer" volta um passo por vez — para todos que podem preencher o laudo.
-   Parte 05b: ↑ ↓ mudam linhas e estruturas de lugar direto; as sugestões amarelas de lugar do mesmo item saem (ela decidiu). *@
+   Parte 05b: ↑ ↓ mudam linhas e estruturas de lugar direto; as sugestões amarelas de lugar do mesmo item saem (ela decidiu).
+   Parte 06: "Marcar como revisada" por estrutura (cai se a estrutura mudar); "Laudo pronto" = confirmar exame, só sem amarelo
+   (histórico "finalizar"; reabrir registra "reabrir"); cartão Imprimir depois de confirmado (impressoras sem IP, estados em
+   laudo_impressoes, "enviado" nunca vira "impresso" sem alguém confirmar). *@
 @inherits PaginaBase
 @inject IJSRuntime JS
 @inject MarinaPonte Ponte
@@ -150,7 +153,8 @@
                             <FaixaMarina Tela="marina" Historico="historicoMz" SoLeitura="SoLeitura" Ocupado="Ocupado" PodeEnsinar="PodeEnsinar" AoPedir="Sugestao" AoDesfazer="Desfazer" />
                         }
                         <EditorLaudo L="laudo" SoLeitura="SoLeitura" Modelos="modelos" Catalogo="catalogo" AoMudar="Mudou" AoTrocarModelo="TrocarModelo"
-                                     Marina="marina" Numeros="MarinaOn" Verdes="verdes" Decidindo="Ocupado" PodeEnsinar="PodeEnsinar" AoSugestao="Sugestao" AoDireto="Direto" />
+                                     Marina="marina" Numeros="MarinaOn" Verdes="verdes" Decidindo="Ocupado" PodeEnsinar="PodeEnsinar" AoSugestao="Sugestao" AoDireto="Direto"
+                                     Revisadas="revisadas" AoRevisar="Revisar" />
                         <div class="pilha" style="gap: 10px; margin-top: 12px">
                             @if (!laudo.Fechado && laudo.CamposVazios > 0)
                             {
@@ -158,7 +162,11 @@
                             }
                             @if (!laudo.Fechado && travadoPor is null)
                             {
-                                <button type="button" class="btn" disabled="@Ocupado" @onclick="MarcarPronto">Laudo de @laudo.Exame pronto@(ProximoExame is null ? "" : " — ir para o próximo")</button>
+                                @if (marina.Pendentes > 0)
+                                {
+                                    <div class="alerta-fixo" role="alert">@(marina.Pendentes == 1 ? "Decida a sugestão em amarelo" : $"Decida as {marina.Pendentes} sugestões em amarelo") antes de confirmar o exame.</div>
+                                }
+                                <button type="button" class="btn" disabled="@(Ocupado || marina.Pendentes > 0)" @onclick="MarcarPronto">Laudo de @laudo.Exame pronto@(ProximoExame is null ? "" : " — ir para o próximo")</button>
                             }
                             else if (laudo.Fechado)
                             {
@@ -258,6 +266,41 @@
                             else { <div class="quebra" style="white-space: pre-wrap; font-size: 13px">@laudo.TextoLivre</div> }
                         </div>
                         <button type="button" class="btn2" disabled="@Ocupado" @onclick="AbrirPrevia">Ver página impressa (A4)</button>
+                        @if (laudo.Fechado)
+                        {
+                            <div class="cartao pilha" style="gap: 6px; padding: 14px" aria-label="Imprimir o laudo">
+                                <strong>Imprimir</strong>
+                                @if (impressorasLista.Count == 0)
+                                {
+                                    <div class="help" style="margin: 0">Nenhuma impressora neste computador. Use "Ver página impressa (A4)" → "Abrir PDF para imprimir".</div>
+                                }
+                                else
+                                {
+                                    <label for="impressora" style="margin: 0">Impressora</label>
+                                    <select id="impressora" @bind="impressoraEscolhida">
+                                        @foreach (var p in impressorasLista) { <option value="@p.Nome">@p.NaTela@(p.Padrao ? " (padrão)" : "")</option> }
+                                    </select>
+                                    <button type="button" class="btn" disabled="@(Ocupado || string.IsNullOrEmpty(impressoraEscolhida))" @onclick="Imprimir">Imprimir @laudo.Exame</button>
+                                }
+                                @foreach (var i in impressoes.Where(x => x.Saida == "impressora").Take(3))
+                                {
+                                    <div class="imp-estado imp-@i.Estado" role="status">
+                                        <span>@i.Situacao <span class="help" style="margin: 0">· @i.Em.ToLocalTime().ToString("HH:mm")@(i.Quem is null ? "" : " · " + i.Quem)</span></span>
+                                        @if (i.Estado == EstadoImpressao.Enviado)
+                                        {
+                                            <span class="linha" style="gap: 4px">
+                                                <button type="button" class="lnk lnk-ok pq" disabled="@Ocupado" @onclick="() => ConferirImpressao(i, true)">Saiu certinho</button>
+                                                <button type="button" class="lnk pq" disabled="@Ocupado" @onclick="() => ConferirImpressao(i, false)">Não saiu</button>
+                                            </span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="help" style="margin: 0">Imprimir aparece depois de confirmar o exame (laudo pronto).</div>
+                        }
                     </aside>
                 </div>
             }
@@ -531,6 +574,7 @@
         if (laudo is null || SoLeitura) return;
         var ok = await Executar(() => LaudoRepositorio.SalvarAsync(Banco, laudo));
         estadoSalvo = ok ? "Salvo automaticamente" : "Não salvou — veja o aviso";
+        if (ok && revisadas.Count > 0) await ConferirRevisadas();
     }
 
     private async Task TrocarModelo(long modeloId)
@@ -553,7 +597,7 @@
         var proximo = ProximoExame;
         var ok = await Executar(async () =>
         {
-            await LaudoRepositorio.MarcarProntoAsync(Banco, l);
+            await MarinaRepositorio.FinalizarAsync(Banco, l, NoPc);   // só sem amarelo; histórico "finalizar"
             await CarregarAsync();
         }, $"Laudo de {l.Exame} pronto. O texto foi guardado para comparações futuras.");
         if (!ok) return;
@@ -568,7 +612,7 @@
         var retificando = l.Status is StatusLaudo.Assinado or StatusLaudo.Entregue;
         var ok = await Executar(async () =>
         {
-            await LaudoRepositorio.ReabrirAsync(Banco, l, Usuario.Pode(Permissoes.LdRetificar));
+            await MarinaRepositorio.ReabrirAsync(Banco, l, Usuario.Pode(Permissoes.LdRetificar), NoPc);   // histórico "reabrir"
             await CarregarAsync();
         }, retificando
             ? $"Laudo de {l.Exame} reaberto para retificar. O texto assinado fica guardado; o atendimento voltou para Laudo e finaliza de novo ao assinar."
@@ -695,7 +739,16 @@
     /// <summary>Sugestões pendentes e histórico do laudo aberto; a Marina do WebView fica com o mesmo estado (ponte da Parte 03).</summary>
     private async Task CarregarMarina()
     {
+        (revisadas, impressoes) = (new Dictionary<long, DateTime>(), []);
+        if (laudo is not null && laudo.Fechado)
+        {
+            impressoes = await ImpressaoRepositorio.DoLaudoAsync(Banco, laudo.Id);
+            if (impressorasLista.Count == 0) impressorasLista = await Task.Run(Impressoras.Listar);
+            if (impressoraEscolhida is null || impressorasLista.All(p => p.Nome != impressoraEscolhida))
+                impressoraEscolhida = (impressorasLista.FirstOrDefault(p => p.Padrao) ?? impressorasLista.FirstOrDefault())?.Nome;
+        }
         if (laudo is null || !laudo.UsaEstrutura) { (marina, historicoMz) = (TelaSugestoes.Vazia, []); return; }
+        revisadas = (await MarinaRepositorio.RevisadasAsync(Banco, laudo.Id)).ToDictionary(x => x.Id, x => x.Em);
         // o histórico (e o desfazer) é do laudo: todos veem; as sugestões em amarelo, só quem usa a Marina
         marina = TelaMarina.Montar(laudo, MarinaOn ? await MarinaRepositorio.PendentesAsync(Banco, laudo.Id) : []);
         historicoMz = await MarinaRepositorio.HistoricoDetalhadoAsync(Banco, laudo.Id);
@@ -819,6 +872,74 @@
         await RecarregarComMarina();
         return disse;
     }
+
+    // ---------- Parte 06: revisada, imprimir ----------
+    private Dictionary<long, DateTime> revisadas = new();
+    private List<ImpressaoLaudo> impressoes = [];
+    private IReadOnlyList<ImpressoraDisponivel> impressorasLista = [];
+    private string? impressoraEscolhida;
+
+    private async Task Revisar(RevisaoEstrutura r)
+    {
+        if (laudo is not { } l || r.Estrutura.Id is not { } eid || SoLeitura) return;
+        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        await Executar(async () =>
+        {
+            await MarinaRepositorio.RevisarAsync(Banco, l.Id, eid, r.Revisada, NoPc);
+            await CarregarMarina();
+        }, r.Revisada ? $"{r.Estrutura.Nome} marcada como revisada. Se mudar, a marca sai." : $"{r.Estrutura.Nome}: revisão desmarcada.");
+    }
+
+    /// <summary>Depois de salvar: estrutura revisada que mudou perde a marca (e a Doutora fica sabendo).</summary>
+    private async Task ConferirRevisadas()
+    {
+        if (laudo is not { } l) return;
+        try
+        {
+            var caiu = await MarinaRepositorio.ConferirRevisadasAsync(Banco, l, NoPc);
+            if (caiu.Count == 0) return;
+            revisadas = (await MarinaRepositorio.RevisadasAsync(Banco, l.Id)).ToDictionary(x => x.Id, x => x.Em);
+            historicoMz = await MarinaRepositorio.HistoricoDetalhadoAsync(Banco, l.Id);
+            Aviso = new($"{string.Join(" e ", caiu)} mudou depois de revisada: a marca saiu. Confira e marque de novo.", TipoAviso.Alerta);
+        }
+        catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { /* tenta de novo na próxima gravação */ }
+    }
+
+    /// <summary>
+    /// Imprimir: registra (preparado), gera as páginas A4 em 300 dpi (as mesmas da prévia, sem nada da Marina), pede à impressora
+    /// (solicitado) e, quando o Windows aceita, "enviado". "Impresso" só quando alguém marca "Saiu certinho".
+    /// </summary>
+    private async Task Imprimir()
+    {
+        if (laudo is not { } l || impressoraEscolhida is not { } imp) return;
+        var nome = impressorasLista.FirstOrDefault(p => p.Nome == imp)?.NaTela ?? EstadoImpressao.NomeParaMostrar(imp);
+        await Executar(async () =>
+        {
+            var id = await ImpressaoRepositorio.PrepararAsync(Banco, l.Id, "impressora", imp);
+            try
+            {
+                var v = (await ImpressaoRepositorio.DoLaudoAsync(Banco, l.Id)).First(x => x.Id == id).VersaoLinha;
+                var d = await Documento(l);
+                var paginas = await Task.Run(() => PdfLaudo.Imagens(d, 300));
+                v = await ImpressaoRepositorio.MudarAsync(Banco, id, v, EstadoImpressao.Solicitado, null, NoPc);
+                try { await Impressoras.ImprimirAsync(imp, paginas, $"Laudo {l.Codigo} - {cab?.PacienteNome}"); }
+                catch (Exception ex) when (ex is System.Printing.PrintSystemException or InvalidOperationException or IOException or UnauthorizedAccessException)
+                {
+                    await ImpressaoRepositorio.MudarAsync(Banco, id, v, EstadoImpressao.Falhou, ex.Message.Length > 200 ? ex.Message[..200] : ex.Message, NoPc);
+                    throw new RegraNegocioException($"A impressora {nome} não aceitou o laudo. Confira se está ligada e com papel, ou use o PDF.");
+                }
+                await ImpressaoRepositorio.MudarAsync(Banco, id, v, EstadoImpressao.Enviado, null, NoPc);
+            }
+            finally { impressoes = await ImpressaoRepositorio.DoLaudoAsync(Banco, l.Id); }
+        }, $"Enviado para {nome}. Confira se saiu e marque “Saiu certinho”.");
+    }
+
+    private Task ConferirImpressao(ImpressaoLaudo i, bool saiu) => Executar(async () =>
+    {
+        await ImpressaoRepositorio.MudarAsync(Banco, i.Id, i.VersaoLinha, saiu ? EstadoImpressao.Concluido : EstadoImpressao.Falhou,
+                                              saiu ? null : "a Doutora disse que não saiu", NoPc);
+        impressoes = await ImpressaoRepositorio.DoLaudoAsync(Banco, i.LaudoId);
+    }, saiu ? "Impressão confirmada." : "Marcado: não saiu. Tente de novo ou use o PDF.");
 
     /// <summary>O laudo como ficou no banco (mesma trava "em edição") e as sugestões de novo.</summary>
     private async Task RecarregarComMarina()

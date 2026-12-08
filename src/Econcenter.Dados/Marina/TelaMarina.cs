@@ -107,6 +107,17 @@ public static class TelaMarina
         static string Assinatura(LinhaLaudoEdicao x) => x.Texto + "\u0001" + string.Join("\u0002", x.Valores.OrderBy(v => v.Key).Select(v => v.Key + "=" + v.Value));
     }
 
+    /// <summary>
+    /// Como a estrutura está agora (linhas, valores, o que sai na folha e a ordem). Guardada ao marcar "revisada": se mudar,
+    /// a marca cai (<see cref="MarinaRepositorio.ConferirRevisadasAsync"/>).
+    /// </summary>
+    public static string Assinatura(EstruturaLaudoEdicao e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return (e.Impressa ? "1" : "0") + "\u0003" + string.Join("\u0003", e.Linhas.Where(x => !x.Removida).Select(x =>
+            x.Texto + "\u0001" + (x.Impressa ? "1" : "0") + "\u0001" + string.Join("\u0002", x.Valores.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => v.Key + "=" + v.Value))));
+    }
+
     // ------------------------------------------------------------------ textos do cartão (iguais ao kit)
 
     public static string Origem(PropostaMarina p) =>

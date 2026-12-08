@@ -56,3 +56,10 @@
 .caixa-edicao { margin: 4px 0 8px 30px; border-color: #9CC3C1; box-shadow: 0 1px 4px rgba(11, 85, 84, .08); }
 .caixa-edicao textarea, .caixa-edicao input { font: 14px/1.45 Inter, "Segoe UI", sans-serif; }
 .erro-edicao { margin: 4px 0 0 30px; color: #A3261B; font-size: 13px; font-weight: 600; }
+/* Parte 06: estrutura revisada e estados da impressão */
+.bt-revisada { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #7FBF95; background: #E6F4EA; color: #1E6B3A; font: 700 13px Inter, "Segoe UI", sans-serif; cursor: pointer; }
+.selo-revisada { margin-left: 6px; font-size: 12px; font-weight: 700; color: #1E6B3A; }
+.imp-estado { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; border-top: 1px solid #EEF2F2; padding-top: 5px; }
+.imp-enviado { color: #7A5A00; }
+.imp-concluido { color: #1E6B3A; }
+.imp-falhou { color: #A3261B; }

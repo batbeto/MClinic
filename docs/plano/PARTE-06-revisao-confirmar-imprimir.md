@@ -1,6 +1,7 @@
 # Parte 06 — Revisão, Confirmar exame e impressão
 
 > Uma sessão do Claude Code. Comece por `docs/plano/STATUS.md` (notas da parte anterior).
+> **Feita em 08/12/2026** (ver STATUS: arquivos, decisões e testes).
 
 ## Objetivo
 Fechar o exame com segurança.

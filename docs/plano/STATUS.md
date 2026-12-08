@@ -20,7 +20,7 @@
 | 04 Laudo: sugestões | **pronta** | 08/12/2026 | ver `git log` (Marina P04) | cartões amarelos na tela Laudos; 7 testes novos |
 | 05 Laudo: botões e pesquisa | **pronta** | 08/12/2026 | ver `git log` (Marina P05) | + ✎ × diretos, caixa com a pesquisa, desfazer; 8 testes novos |
 | 05b Ordenação | **pronta** | 08/12/2026 | ver `git log` (Marina P05b) | ↑ ↓ em linhas e estruturas; 7 testes novos |
-| 06 Revisão, confirmar, imprimir | pendente | | | |
+| 06 Revisão, confirmar, imprimir | **pronta** | 08/12/2026 | ver `git log` (Marina P06) | revisada, confirmar só sem amarelo, cartão Imprimir; 19 testes novos |
 | 07 Marina no canto + voz | pendente | | | |
 | 08 Voz Francisca (Azure) | aguardando conta Azure | | | |
 | 09 Tempo real | pendente | | | |
@@ -29,6 +29,24 @@
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
+**Parte 06 (08/12/2026)**
+- Revisada: `MarinaRepositorio.RevisarAsync` guarda no "antes" do histórico a assinatura da estrutura (`TelaMarina.Assinatura`:
+  linhas, valores, imprimir e ordem). `ConferirRevisadasAsync(l)` tira a marca de quem mudou ("Revisão desmarcada: a estrutura mudou");
+  a tela chama depois de cada gravação automática e avisa. Decidir sugestão já desmarcava (Parte 02). Sem migração nova.
+- Confirmar exame = o botão "Laudo de X pronto" (rótulo aprovado mantido): agora `MarinaRepositorio.FinalizarAsync` (bloqueia com
+  amarelo; histórico "finalizar"); o botão fica desligado com o aviso "Decida as N sugestões…". Reabrir → `MarinaRepositorio.ReabrirAsync`
+  ("reabrir"). Pela voz, a Marina pergunta e a Doutora diz "sim" (kit, gancho `finalizarExame` — ligar na Parte 07).
+- Impressão: `Dados/Impressao/ImpressaoRepositorio.cs` — `EstadoImpressao` (preparado → solicitado → enviado → concluído; falhou; na_fila/
+  retirado do celular), `PodeIr`, `Texto` ("enviado" diz "confira se saiu"; "Impresso" só em concluído) e `NomeParaMostrar` (nunca IP).
+  `PrepararAsync` (o banco recusa laudo não confirmado), `MudarAsync` (ordem certa + trava otimista; "enviado" grava "imprimir" no
+  histórico) e `DoLaudoAsync`. Desktop: `Servicos/Impressoras.cs` (impressoras do Windows, locais e da rede; manda as páginas A4 em
+  300 dpi — as mesmas imagens da prévia — pelo XPS do WPF). Cartão Imprimir na lateral só com o laudo confirmado: escolher impressora,
+  Imprimir, últimas 3 com o estado e "Saiu certinho" / "Não saiu".
+- Folha sem nada da Marina: teste confere que sugestão pendente e números não entram no texto da folha (o PDF usa o mesmo `Montar()`).
+- **Ainda não testado com impressora de verdade** (precisa do app aberto com login): conferir na clínica.
+- **Próxima: Parte 07 (Marina no canto e voz)** — ligar o `MarinaAssistente` à tela Laudos com os ganchos da ponte (decidir, desfazer,
+  finalizarExame → `FinalizarAsync` com a pergunta "sim", imprimir → cartão Imprimir).
+
 **Parte 05b (08/12/2026)**
 - Reaproveitado: a mudança de lugar já existia no `AplicadorMarina` (Parte 02, `Ordenacao` da biblioteca 1.1.0: mover, trocar,
   destino relativo) e os comandos de voz já estavam no kit e no `docs/marina/COMANDOS.md` ("sobe/desce a linha 5", "coloca a linha 7
@@ -41,7 +59,7 @@
   Entram direto (histórico "Mudou de lugar (botão)", aviso com Desfazer) e o que mudou de lugar fica verde.
 - O `LaudoRepositorio.GravarAsync` continua gravando a ordem de todas as linhas a cada gravação (já era assim); trocar por
   `Ordenacao.OrdensQueMudaram` fica como melhoria, se um dia pesar.
-- **Próxima: Parte 06 (revisão, confirmar exame, imprimir)** — inclui "Laudo pronto" bloquear com sugestão em amarelo.
+- (feita na Parte 06) revisão, confirmar exame e imprimir.
 
 **Parte 05 (08/12/2026)**
 - `Dados/Marina/AcoesDaDoutora.cs`: cada botão vira uma `PropostaMarina` (forma "clique", falou "(botão)") — `IncluirDepois`,

@@ -19,3 +19,6 @@ public enum ModoEdicao
 
 /// <summary>O que a Doutora escolheu na caixa: uma linha (digitada ou frase do banco, com os campos) ou o nome de uma estrutura.</summary>
 public sealed record EscolhaEdicao(LinhaNova? Nova, long? FraseId, string? NomeEstrutura);
+
+/// <summary>"Marcar como revisada" / "desmarcar" numa estrutura (Parte 06).</summary>
+public sealed record RevisaoEstrutura(Econcenter.Dados.Repositorios.EstruturaLaudoEdicao Estrutura, bool Revisada);

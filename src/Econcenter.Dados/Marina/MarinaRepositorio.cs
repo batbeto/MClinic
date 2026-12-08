@@ -194,8 +194,14 @@ public static class MarinaRepositorio
 
     // ------------------------------------------------------------------ revisão · histórico · exame
 
-    /// <summary>"Marcar como revisada" (não finaliza o exame). Mudou depois → perde a marca (feito ao confirmar).</summary>
-    public static async Task RevisarAsync(BancoEconcenter banco, long laudoId, long estruturaId, bool revisada, QuemPediu quem, CancellationToken ct = default)
+    /// <summary>
+    /// "Marcar como revisada" (não finaliza o exame) ou "desmarcar". Ao marcar, guarda como a estrutura estava (assinatura no
+    /// "antes" do histórico): se ela mudar depois, a marca cai — ao decidir sugestões e no <see cref="ConferirRevisadasAsync"/>.
+    /// </summary>
+    public static async Task RevisarAsync(BancoEconcenter banco, long laudoId, long estruturaId, bool revisada, QuemPediu quem, CancellationToken ct = default) =>
+        await RevisarAsync(banco, laudoId, estruturaId, revisada, quem, revisada ? "Marcada como revisada" : "Revisão desmarcada", ct);
+
+    private static async Task RevisarAsync(BancoEconcenter banco, long laudoId, long estruturaId, bool revisada, QuemPediu quem, string texto, CancellationToken ct)
     {
         await using var con = await banco.AbrirAsync(ct);
         await using var tx = await con.BeginTransactionAsync(ct);
@@ -203,8 +209,41 @@ public static class MarinaRepositorio
             UPDATE econ.laudo_estruturas SET revisada_em = CASE WHEN @r THEN now() END, revisada_por = CASE WHEN @r THEN econ.usuario_atual() END
              WHERE id = @e AND laudo_id = @l RETURNING nome
             """, ct, ("r", revisada), ("e", estruturaId), ("l", laudoId)) ?? throw new RegraNegocioException("Estrutura não encontrada neste laudo.");
-        await PassoAsync(con, tx, laudoId, null, "revisar", nome, revisada ? "Marcada como revisada" : "Revisão desmarcada", null, quem, ct);
+        string? antes = null;
+        if (revisada && (await LaudoRepositorio.LerAsync(con, laudoId, ct))?.Estruturas.FirstOrDefault(e => e.Id == estruturaId) is { } est)
+            antes = new System.Text.Json.Nodes.JsonObject { ["estrutura_id"] = estruturaId, ["assinatura"] = TelaMarina.Assinatura(est) }.ToJsonString();
+        await PassoAsync(con, tx, laudoId, null, "revisar", nome, texto, antes, quem, ct);
         await tx.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// Estruturas marcadas como revisadas que mudaram desde a marca (texto, valores, imprimir ou ordem das linhas) perdem a marca,
+    /// com o passo "Revisão desmarcada: a estrutura mudou". A tela chama depois de salvar. Devolve os nomes que perderam a marca.
+    /// </summary>
+    public static async Task<List<string>> ConferirRevisadasAsync(BancoEconcenter banco, LaudoEdicao l, QuemPediu quem, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var caiu = new List<string>();
+        var revisadas = await RevisadasAsync(banco, l.Id, ct);
+        if (revisadas.Count == 0) return caiu;
+        var marcas = new Dictionary<long, string>();
+        await using (var con = await banco.AbrirAsync(ct))
+        await using (var c = Sql.Cmd(con, """
+            SELECT DISTINCT ON ((antes ->> 'estrutura_id')::bigint) (antes ->> 'estrutura_id')::bigint, antes ->> 'assinatura'
+              FROM econ.marina_historico
+             WHERE laudo_id = @l AND acao = 'revisar' AND antes ->> 'estrutura_id' IS NOT NULL AND ativo
+             ORDER BY (antes ->> 'estrutura_id')::bigint, id DESC
+            """, ("l", l.Id)))
+        await using (var r = await c.ExecuteReaderAsync(ct))
+            while (await r.ReadAsync(ct)) marcas[r.GetInt64(0)] = r.GetString(1);
+        foreach (var (id, nome, _) in revisadas)
+        {
+            var est = l.Estruturas.FirstOrDefault(e => e.Id == id && !e.Removida);
+            if (est is null || !marcas.TryGetValue(id, out var assinatura) || assinatura == TelaMarina.Assinatura(est)) continue;
+            await RevisarAsync(banco, l.Id, id, false, quem, "Revisão desmarcada: a estrutura mudou", ct);
+            caiu.Add(nome);
+        }
+        return caiu;
     }
 
     public static async Task<bool> RevisadaAsync(BancoEconcenter banco, long estruturaId, CancellationToken ct = default)
