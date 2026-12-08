@@ -11,6 +11,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Econcenter.Core\Econcenter.Core.csproj" />
+    <!-- Biblioteca central 1.1.0 (cópia em lib/, para o repositório compilar sozinho): Ordenacao (mudar linhas e estruturas de lugar) -->
+    <ProjectReference Include="..\..\lib\Biblioteca.Base\Biblioteca.Base.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Scripts SQL vão embutidos na DLL: o Implantador sempre leva a versão certa -->

@@ -24,19 +24,11 @@ public class MarinaBancoTestes
 
     private static async Task<long> Longo(string sql, params (string, object?)[] p) => Convert.ToInt64(await Executar(sql, p));
 
-    /// <summary>Laudo novo (rascunho) com a estrutura Fígado e três linhas. Devolve (laudo, estrutura, linhas).</summary>
+    /// <summary>Laudo novo (rascunho), do ajudante comum <see cref="LaudoDeTeste"/>: (laudo, Fígado, linhas do Fígado).</summary>
     private static async Task<(long Laudo, long Estrutura, long[] Linhas)> NovoLaudoAsync()
     {
-        var paciente = await Longo("INSERT INTO econ.pacientes (nome) VALUES (@n) RETURNING id", ("n", "Marina V013 " + Guid.NewGuid().ToString("N")[..8]));
-        var atend = await Longo("INSERT INTO econ.atendimentos (paciente_id, data_hora) VALUES (@p, now()) RETURNING id", ("p", paciente));
-        var item = await Longo("INSERT INTO econ.atendimento_exames (atendimento_id, numero, exame_id) VALUES (@a, 1, (SELECT min(id) FROM econ.exames WHERE ativo)) RETURNING id", ("a", atend));
-        var laudo = await Longo("INSERT INTO econ.laudos (atendimento_exame_id) VALUES (@i) RETURNING id", ("i", item));
-        var est = await Longo("INSERT INTO econ.laudo_estruturas (laudo_id, nome, ordem) VALUES (@l, 'Fígado', 0) RETURNING id", ("l", laudo));
-        var linhas = new long[3];
-        for (var i = 0; i < 3; i++)
-            linhas[i] = await Longo("INSERT INTO econ.laudo_linhas (laudo_id, laudo_estrutura_id, texto_modelo, ordem) VALUES (@l, @e, @t, @o) RETURNING id",
-                ("l", laudo), ("e", est), ("t", "Linha " + i), ("o", i));
-        return (laudo, est, linhas);
+        var t = await LaudoDeTeste.NovoAsync(B);
+        return (t.Laudo, t.Figado, t.LinhasFigado);
     }
 
     private static async Task<PostgresException> FalhaAsync(string sql, params (string, object?)[] p) =>

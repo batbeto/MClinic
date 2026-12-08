@@ -1,0 +1,2 @@
+Biblioteca.Base 1.1.0 — copiada de C:\Users\Adalberto\Projects\biblioteca\dotnet\Biblioteca.Base em 08/12/2026.
+Para atualizar: copie de novo a pasta da biblioteca (sem bin/obj) e mude esta linha e a <Version> do .csproj.

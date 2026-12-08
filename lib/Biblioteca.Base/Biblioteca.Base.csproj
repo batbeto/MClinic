@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cópia da biblioteca central (C:\Users\Adalberto\Projects\biblioteca\dotnet\Biblioteca.Base), versão 1.1.0 (08/12/2026).
+       Fica aqui para o repositório compilar sozinho (GitHub, instaladores). Não edite: mude na biblioteca e copie de novo. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Peças sem banco: config.ini, senhas (PBKDF2), cofre AES-GCM, DPAPI, códigos legíveis, erros de regra, ordenação.</Description>
+    <Version>1.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+</Project>

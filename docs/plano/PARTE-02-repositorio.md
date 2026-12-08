@@ -1,6 +1,7 @@
 # Parte 02 — Repositório da Marina (.NET)
 
 > Uma sessão do Claude Code. Comece por `docs/plano/STATUS.md` (notas da parte anterior).
+> **Feita em 08/12/2026** (ver STATUS: arquivos, decisões e testes).
 
 ## Objetivo
 Toda a regra de sugestões, decisões e histórico no C#, testada, sem tela ainda.

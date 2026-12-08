@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | 00 Preparação | **pronta** | 08/12/2026 | ver `git log` (Marina P00) | build ok, 191 testes do app, protótipo 322/35/5/8 |
 | 01 Banco V013 | **pronta** | 08/12/2026 | ver `git log` (Marina P01) | V013 em database/migrations; versão 13 |
-| 02 Repositório | pendente | | | |
+| 02 Repositório | **pronta** | 08/12/2026 | ver `git log` (Marina P02) | MarinaRepositorio + AplicadorMarina; 28 testes novos/da Marina |
 | 03 Ponte WebView2 | pendente | | | |
 | 04 Laudo: sugestões | pendente | | | |
 | 05 Laudo: botões e pesquisa | pendente | | | |
@@ -29,18 +29,23 @@
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
-**Parte 01 (08/12/2026, madrugada)**
-- `database/migrations/V013__marina.sql` (veio do rascunho por `git mv`), atualizado com a especificação técnica:
-  - `marina_propostas` com **ids estáveis**: `estrutura_id`, `linha_id`, `ref_linha_id`, `ref_estrutura_id`, `destino`
-    (antes/apos/inicio/fim, nunca número) e `ordem` (jsonb); tipos novos `mover`, `trocar_pos`, `mover_estrutura`,
-    `trocar_estruturas`, `ordenar_estruturas`. Os textos (`alvo_texto`…) ficam só de apoio.
-  - `laudo_impressoes`: `saida` (impressora/celular/pdf), `pedido_em` (pc/celular), estados `na_fila` e `retirado`;
-    **fila de impressão do PC** = `vw_fila_impressao` (qualquer usuário com `ld_enviar` imprime ou tira da fila);
-    um laudo só entra uma vez na fila; sair para a impressora exige o nome dela.
-  - `marina_historico` com a ação `fila_impressao`; permissão `marina_usar` (Administrador e Médica).
-- `BancoEconcenter.VersaoEsperada = 13`; `Permissoes.MarinaUsar` (27 chaves); testes: `DadosTestes` (13 migrações),
-  catálogo 27, `MarinaBancoTestes` (6 testes de banco).
-- A V013 foi testada sobre V001–V012 em PostgreSQL 16 na nuvem: 24 de 24 verificações como `econcenter_app`.
-- A fila "Laudar hoje" do celular usa a coluna que já existe: `atendimentos.ordem_fila_laudo` (V001/V007). Nada novo.
-- **Próxima: Parte 02 (repositório)** — leitura/gravação das sugestões por id estável (`linha_id`), `LaudoRepositorio`.
+**Parte 02 (08/12/2026)**
+- `src/Econcenter.Dados/Marina/`:
+  - `PropostaMarina.cs`: `PropostaMarina` (ids estáveis: `EstruturaId`, `LinhaId`, `RefLinhaId`, `RefEstruturaId`, `Destino`, `Ordem`),
+    `LinhaNova` (texto + campos + valores, JSON igual ao protótipo), `TipoProposta`, `SituacaoProposta`, `QuemPediu`, `PassoMarina`.
+  - `AplicadorMarina.cs`: aplica cada tipo no `LaudoEdicao` em memória (sem banco); `PosicoesLaudo` traduz o número da tela → id.
+    Mudar de lugar usa `Ordenacao` da biblioteca.
+  - `MarinaRepositorio.cs`: `ProporAsync`, `PendentesAsync`, `LerAsync`, `EditarAsync`, `DecidirAsync` (id → versão vista; tudo ou
+    nada; `ConflitoEdicaoException`), `AplicarDiretoAsync` (botões da Doutora), `DesfazerAsync` (um passo por vez),
+    `RevisarAsync`/`RevisadaAsync`, `HistoricoAsync`, `RegistrarAsync` (finalizar/reabrir/imprimir/fila), `FinalizarAsync`
+    (só sem amarelo), `ReabrirAsync`, `Resumo`.
+- Decisão = mesma transação: lê o laudo (`LaudoRepositorio.LerAsync`, agora `internal`), aplica, grava
+  (`LaudoRepositorio.GravarAsync`, agora `internal`, trava otimista do laudo), guarda no histórico a **foto de antes**
+  (linhas e estruturas pelo id, inclusive tiradas) e tira a marca de revisada da estrutura que mudou.
+- Desfazer: volta a foto (nada se apaga, então volta exato). Confirmar/rejeitar da Marina → cópia pendente (o banco não deixa
+  a decidida voltar); botão da Doutora → só o laudo. "propor" ainda pendente → sugestão `desfeita`.
+- `lib/Biblioteca.Base` = cópia da biblioteca 1.1.0 (o repositório compila sozinho). Atualizar: ver `lib/Biblioteca.Base/VERSAO.txt`.
+- Testes: `MarinaAplicadorTestes` (11, sem banco), `MarinaRepositorioTestes` (11, banco), `LaudoDeTeste` (ajudante comum, usado
+  também por `MarinaBancoTestes`). Rodados antes num PostgreSQL 16 com V001–V013: 28 de 28.
+- **Próxima: Parte 03 (ponte WebView)** — o JS da Marina (kit) chama o `MarinaRepositorio` pelo app; o JS só pede, quem decide é o C#.
 
