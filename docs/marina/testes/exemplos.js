@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const pasta = ['prototipo', 'project'].map(d => path.join(__dirname, '..', '..', d)).find(d => fs.existsSync(path.join(d, 'Laudo.dc.html')));
 const store = {}; global.window = { localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => store[k] = v }, addEventListener() {}, speechSynthesis: { cancel() {}, speak() {}, getVoices: () => [] } };
 global.SpeechSynthesisUtterance = function () {}; global.DCLogic = class { constructor() {} setState(o) { Object.assign(this.state, o); } };
-const load = f => { const s = fs.readFileSync(path.join(pasta, f), 'utf8'); const js = s.split('data-dc-script')[1].split('>').slice(1).join('>').split('</script>')[0]; return eval(js + ';Component'); };
+const load = f => { const s = fs.readFileSync(path.join(pasta, f), 'utf8').replace(/\r\n/g, '\n'); const js = s.split('data-dc-script')[1].split('>').slice(1).join('>').split('</script>')[0]; return eval(js + ';Component'); };
 const pc = new (load('Laudo.dc.html'))({}); pc.renderVals();
 const D = t => { pc.mzA.processar('Marina, ' + t, 'texto'); const v = pc.renderVals(); const fala = pc.state.mz.conversa.filter(c => c.quem === 'marina').slice(-1)[0].texto; console.log('Dra.: ' + t + '\n   Marina: ' + fala); return v; };
 console.log('== AGENDA =='); ['como tá minha agenda hoje?', 'qual o meu primeiro horário amanhã?', 'tenho algum horário livre hoje à tarde?', 'quem é o próximo paciente e qual exame ele vai fazer?',

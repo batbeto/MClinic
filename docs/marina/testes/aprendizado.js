@@ -1,7 +1,7 @@
 // PROTÓTIPO — a Marina aprendendo com os laudos da Doutora (hábitos, rede e conversa do dia a dia).
 const fs = require('fs'), path = require('path');
 const achar = ['prototipo', 'project'].map(d => path.join(__dirname, '..', '..', d, 'Marina.dc.html')).find(f => fs.existsSync(f));
-const js = fs.readFileSync(achar, 'utf8').split('data-dc-script')[1].split('>').slice(1).join('>').split('</script>')[0];
+const js = fs.readFileSync(achar, 'utf8').replace(/\r\n/g, '\n').split('data-dc-script')[1].split('>').slice(1).join('>').split('</script>')[0];
 const store = {}; global.window = { localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => store[k] = v }, speechSynthesis: { cancel() {}, speak() {} } };
 global.SpeechSynthesisUtterance = function () {};
 const { MZ, MarinaAssistente } = eval(js.split('class Component extends DCLogic')[0] + '; ({ MZ, MarinaAssistente })');

@@ -1,7 +1,7 @@
 // PROTÓTIPO — reproduz o vídeo de 05/12: a Marina ouvindo a própria voz e conversa misturada com laudo.
 const fs = require('fs'), path = require('path');
 const pasta = ['prototipo', 'project'].map(d => path.join(__dirname, '..', '..', d)).find(d => fs.existsSync(path.join(d, 'Marina.dc.html')));
-const js = fs.readFileSync(path.join(pasta, 'Marina.dc.html'), 'utf8').split('data-dc-script')[1].split('>').slice(1).join('>').split('</script>')[0];
+const js = fs.readFileSync(path.join(pasta, 'Marina.dc.html'), 'utf8').replace(/\r\n/g, '\n').split('data-dc-script')[1].split('>').slice(1).join('>').split('</script>')[0];
 const store = {}; let falou = []; global.window = { localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => store[k] = v }, speechSynthesis: { cancel() { falou.push('[CALOU]'); }, speak(u) { falou.push(u.text); }, getVoices: () => [] } };
 global.SpeechSynthesisUtterance = function (t) { this.text = t; };
 const { MZ, MarinaAssistente } = eval(js.split('class Component extends DCLogic')[0] + '; ({ MZ, MarinaAssistente })');

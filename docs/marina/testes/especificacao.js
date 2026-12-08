@@ -4,12 +4,12 @@
 const fs = require('fs'), path = require('path');
 const D = path.join(__dirname, '..');
 const pasta = ['prototipo', 'project'].map(d => path.join(D, '..', d)).find(d => fs.existsSync(path.join(d, 'Marina.dc.html')));
-const pagina = fs.readFileSync(path.join(pasta, 'Marina.dc.html'), 'utf8');
+const pagina = fs.readFileSync(path.join(pasta, 'Marina.dc.html'), 'utf8').replace(/\r\n/g, '\n');
 const store = {}, falado = [];
 global.window = { localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, addEventListener() {},
   speechSynthesis: { cancel() {}, speak(u) { falado.push(u.text); }, getVoices: () => [] } };
 global.SpeechSynthesisUtterance = function (t) { this.text = t; };
-const codigo = fs.readFileSync(path.join(D, 'motor.js'), 'utf8').replace(/if \(typeof module[^\n]*/, '') + '\n' + fs.readFileSync(path.join(D, 'kit.js'), 'utf8');
+const codigo = fs.readFileSync(path.join(D, 'motor.js'), 'utf8').replace(/\r\n/g, '\n').replace(/if \(typeof module[^\n]*/, '') + '\n' + fs.readFileSync(path.join(D, 'kit.js'), 'utf8').replace(/\r\n/g, '\n');
 const { MZ, MarinaAssistente } = eval(codigo + '; ({ MZ, MarinaAssistente })');
 const js = pagina.split('data-dc-script')[1];
 const MOD = eval('(' + js.slice(js.indexOf('this.MOD = ') + 11, js.indexOf(';\n', js.indexOf('this.MOD = '))) + ')');

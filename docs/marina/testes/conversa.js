@@ -5,7 +5,7 @@ const pasta = ['prototipo', 'project'].map(d => path.join(__dirname, '..', '..',
 const store = {}; global.window = { localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => store[k] = v }, addEventListener() {}, speechSynthesis: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), 0); } } };
 global.SpeechSynthesisUtterance = function (t) { this.text = t; };
 global.DCLogic = class { constructor() {} setState(o) { Object.assign(this.state, o); } };
-const load = f => { const s = fs.readFileSync(path.join(pasta, f), 'utf8'); const js = s.split('data-dc-script')[1].split('>').slice(1).join('>').split('</script>')[0]; return eval(js + ';Component'); };
+const load = f => { const s = fs.readFileSync(path.join(pasta, f), 'utf8').replace(/\r\n/g, '\n'); const js = s.split('data-dc-script')[1].split('>').slice(1).join('>').split('</script>')[0]; return eval(js + ';Component'); };
 const pc = new (load('Laudo.dc.html'))({}); pc.renderVals();
 const cel = new (load('Marina.dc.html'))({}); let v = cel.renderVals();
 const D = t => { cel.mzA.processar(t, 'voz'); v = cel.renderVals(); console.log('Dra.: ' + t + '\n   Marina: ' + v.mzUltima + (v.mzConfOn ? '\n      (opções na tela: ' + v.mzConf.length + ')' : '')); };

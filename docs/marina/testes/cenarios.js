@@ -2,7 +2,7 @@
 // Uso: node cenarios.js   (lê o motor, o kit e os dados da tela do celular gerada pelo build2.py)
 const fs = require('fs'), path = require('path');
 const achar = ['prototipo', 'project'].map(d => path.join(__dirname, '..', '..', d, 'Marina.dc.html')).find(f => fs.existsSync(f));
-const html = fs.readFileSync(achar, 'utf8');
+const html = fs.readFileSync(achar, 'utf8').replace(/\r\n/g, '\n');
 const js = html.split('data-dc-script')[1].split('>').slice(1).join('>').split('</script>')[0];
 const store = {}; global.window = { speechSynthesis: { cancel() {}, speak() {} }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => store[k] = v } };
 global.SpeechSynthesisUtterance = function () {};
