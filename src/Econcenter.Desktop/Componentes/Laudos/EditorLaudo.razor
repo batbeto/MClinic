@@ -5,7 +5,8 @@
    linha riscada e linha verde. Quem decide é a tela Laudos (AoSugestao).
    Parte 05: botões da Doutora — "+" no topo (estrutura no começo), "+" e "+ Estrutura" em cada estrutura, "+ ✎ ×" em cada
    linha, "+" e "✎" na conclusão — com a caixa de edição e a mesma pesquisa no banco (CaixaEdicao). Entram direto (AoDireto):
-   a tela Laudos grava pelo MarinaRepositorio, com histórico "clique" e desfazer. *@
+   a tela Laudos grava pelo MarinaRepositorio, com histórico "clique" e desfazer.
+   Parte 05b: "↑ ↓" nas linhas (dentro da estrutura) e nas estruturas (levam as linhas) — direto, só muda a ordem. *@
 @using Econcenter.Core.Laudo
 @using Econcenter.Dados.Marina
 @inject Sessao Sessao
@@ -75,6 +76,16 @@
                             <label class="caixa" style="min-height: 36px; font-size: 14px"><input type="checkbox" checked="@es.Impressa" @onchange="e => { es.Impressa = e.Value is true; Mudou(); }" /> Imprimir</label>
                             @if (es.Id is not null)
                             {
+                                if (Posicao(es) > 0)
+                                {
+                                    <button type="button" class="bt-linha" title="Subir @es.Nome uma posição (as linhas vão junto)" aria-label="Subir a estrutura @es.Nome"
+                                            @onclick="() => AndarEstrutura(es, -1)">↑</button>
+                                }
+                                if (Posicao(es) < EstruturasNoLaudo - 1)
+                                {
+                                    <button type="button" class="bt-linha" title="Descer @es.Nome uma posição (as linhas vão junto)" aria-label="Descer a estrutura @es.Nome"
+                                            @onclick="() => AndarEstrutura(es, +1)">↓</button>
+                                }
                                 <button type="button" class="bt-linha" title="Incluir uma linha em @es.Nome (palavra-chave ou texto)" aria-label="Incluir linha em @es.Nome"
                                         @onclick="() => Abrir(ModoEdicao.IncluirNoFim, es, null)">+</button>
                                 <button type="button" class="btn2" style="min-height: 36px" title="Incluir outra estrutura depois de @es.Nome"
@@ -98,7 +109,9 @@
                                 Numero="@(Numeros ? Marina.Linha(ln.Id) : null)" Riscada="@Riscada(ln)"
                                 Verde="@Verde(ln)" Botoes="@ComBotoes(ln)"
                                 AoMais="() => Abrir(ModoEdicao.IncluirDepois, es, ln)" AoLapis="() => Abrir(ModoEdicao.Editar, es, ln)"
-                                AoTirar="() => Tirar(es, ln)" />
+                                AoTirar="() => Tirar(es, ln)"
+                                PodeSubir="@(ComBotoes(ln) && LugarDaLinha(es, ln) > 0)" PodeDescer="@(ComBotoes(ln) && LugarDaLinha(es, ln) < LinhasNa(es) - 1)"
+                                AoSubir="() => AndarLinha(es, ln, -1)" AoDescer="() => AndarLinha(es, ln, +1)" />
                     @if (EhAqui(ModoEdicao.IncluirDepois, es, ln) || EhAqui(ModoEdicao.Editar, es, ln)) { @Caixa() }
                     @foreach (var c in Marina.DaLinha(ln.Id))
                     {
@@ -222,6 +235,24 @@
         catch (RegraNegocioException ex) { erroEdicao = ex.Message; }
 
         static LinhaNova Linha(EscolhaEdicao x) => x.Nova ?? throw new RegraNegocioException("Escreva o texto ou escolha uma frase da pesquisa.");
+    }
+
+    // ---------- ↑ ↓ (Parte 05b): anda uma casa a partir de onde está; na ponta o botão nem aparece ----------
+    private int EstruturasNoLaudo => L.Estruturas.Count(e => !e.Removida);
+    private int Posicao(EstruturaLaudoEdicao es) => L.Estruturas.Where(e => !e.Removida).ToList().IndexOf(es);
+    private static int LinhasNa(EstruturaLaudoEdicao es) => es.Linhas.Count(x => !x.Removida);
+    private static int LugarDaLinha(EstruturaLaudoEdicao es, LinhaLaudoEdicao ln) => es.Linhas.Where(x => !x.Removida).ToList().IndexOf(ln);
+
+    private async Task AndarLinha(EstruturaLaudoEdicao es, LinhaLaudoEdicao ln, int delta)
+    {
+        try { if (AcoesDaDoutora.AndarLinha(L, es, ln, delta) is { } p) await Direto(p); }
+        catch (RegraNegocioException ex) { (edicao, erroEdicao) = (new Alvo(ModoEdicao.Editar, es, ln), ex.Message); }
+    }
+
+    private async Task AndarEstrutura(EstruturaLaudoEdicao es, int delta)
+    {
+        try { if (AcoesDaDoutora.AndarEstrutura(L, es, delta) is { } p) await Direto(p); }
+        catch (RegraNegocioException ex) { (edicao, erroEdicao) = (new Alvo(ModoEdicao.IncluirNoFim, es, null), ex.Message); }
     }
 
     /// <summary>"×": a linha sai direto (o aviso da tela oferece desfazer).</summary>

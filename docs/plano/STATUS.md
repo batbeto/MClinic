@@ -19,7 +19,7 @@
 | 03 Ponte WebView2 | **pronta** | 08/12/2026 | ver `git log` (Marina P03) | ponte JS↔C#; 13 testes C# novos (232 no total), ponte.js 18, fumaça 12 |
 | 04 Laudo: sugestões | **pronta** | 08/12/2026 | ver `git log` (Marina P04) | cartões amarelos na tela Laudos; 7 testes novos |
 | 05 Laudo: botões e pesquisa | **pronta** | 08/12/2026 | ver `git log` (Marina P05) | + ✎ × diretos, caixa com a pesquisa, desfazer; 8 testes novos |
-| 05b Ordenação | pendente (autorizada) | | | protótipo e biblioteca prontos |
+| 05b Ordenação | **pronta** | 08/12/2026 | ver `git log` (Marina P05b) | ↑ ↓ em linhas e estruturas; 7 testes novos |
 | 06 Revisão, confirmar, imprimir | pendente | | | |
 | 07 Marina no canto + voz | pendente | | | |
 | 08 Voz Francisca (Azure) | aguardando conta Azure | | | |
@@ -29,6 +29,20 @@
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
+**Parte 05b (08/12/2026)**
+- Reaproveitado: a mudança de lugar já existia no `AplicadorMarina` (Parte 02, `Ordenacao` da biblioteca 1.1.0: mover, trocar,
+  destino relativo) e os comandos de voz já estavam no kit e no `docs/marina/COMANDOS.md` ("sobe/desce a linha 5", "coloca a linha 7
+  depois da 3", "troca as linhas 4 e 5", "sobe a estrutura 3", "troca as estruturas 2 e 3") — o kit não mudou.
+- `AcoesDaDoutora`: `AndarLinha` (uma casa dentro da estrutura, a partir de onde está; na ponta devolve null), `AndarEstrutura` (as
+  linhas e as sugestões delas vão junto: as sugestões apontam o id da linha), `TrocarLinhas` (só na mesma estrutura; outra estrutura →
+  "confirme antes") e `BotaoSubstitui` (sugestão amarela de lugar do mesmo item sai quando a Doutora usa ↑ ↓, como o `moverBotao`).
+  Destino sempre relativo (depois de outra / no começo), nunca número. Só a ordem muda: id, texto, valores e histórico ficam.
+- Tela: ↑ ↓ nas linhas (`LinhaLaudo`: `PodeSubir/PodeDescer`, somem na ponta) e no cabeçalho de cada estrutura (`EditorLaudo`).
+  Entram direto (histórico "Mudou de lugar (botão)", aviso com Desfazer) e o que mudou de lugar fica verde.
+- O `LaudoRepositorio.GravarAsync` continua gravando a ordem de todas as linhas a cada gravação (já era assim); trocar por
+  `Ordenacao.OrdensQueMudaram` fica como melhoria, se um dia pesar.
+- **Próxima: Parte 06 (revisão, confirmar exame, imprimir)** — inclui "Laudo pronto" bloquear com sugestão em amarelo.
+
 **Parte 05 (08/12/2026)**
 - `Dados/Marina/AcoesDaDoutora.cs`: cada botão vira uma `PropostaMarina` (forma "clique", falou "(botão)") — `IncluirDepois`,
   `IncluirNoFim`, `Editar`, `Tirar`, `IncluirEstrutura` (depois de outra ou no começo), `Conclusao` (acrescentar/editar; a normal é
@@ -46,7 +60,7 @@
   `MarinaRepositorio.DesfazerAsync`). O histórico e o desfazer valem para todos que preenchem o laudo; o amarelo, só com `marina_usar`.
 - Valores (caixas laranja "—"): continuam como estavam (só `valores[cN]` muda). A voz "linha 8, primeiro valor 10,5" e "mostrar os
   campos vazios" já estão no kit; entram no app com a Marina falando (Parte 07).
-- **Próxima: Parte 05b (ordenação ↑ ↓ de frases e estruturas)** — autorizada em 08/12/2026.
+- (feita na Parte 05b) ordenação ↑ ↓.
 
 **Parte 04 (08/12/2026)**
 - `Dados/Marina/TelaMarina.cs`: monta o que a tela mostra (sem banco, testado): `TelaSugestoes` com números das estruturas/linhas

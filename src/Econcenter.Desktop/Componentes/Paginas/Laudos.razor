@@ -7,7 +7,8 @@
    Marina (Parte 04, permissão marina_usar): números discretos, cartões amarelos (confirmar / editar / rejeitar / confirmar e ensinar),
    "N sugestões esperando" + "Confirmar todas", linhas verdes por ~12 s depois de confirmar e o histórico do laudo.
    Parte 05: botões da Doutora (+ ✎ × e a caixa com a pesquisa) entram direto pelo MarinaRepositorio (histórico "clique",
-   foto de antes) e "↶ Desfazer" volta um passo por vez — para todos que podem preencher o laudo. *@
+   foto de antes) e "↶ Desfazer" volta um passo por vez — para todos que podem preencher o laudo.
+   Parte 05b: ↑ ↓ mudam linhas e estruturas de lugar direto; as sugestões amarelas de lugar do mesmo item saem (ela decidiu). *@
 @inherits PaginaBase
 @inject IJSRuntime JS
 @inject MarinaPonte Ponte
@@ -761,14 +762,28 @@
         if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
         var ok = await Executar(async () =>
         {
-            try { await MarinaRepositorio.AplicarDiretoAsync(Banco, p, NoPc); }
+            try
+            {
+                // ↑ ↓ da Doutora: as sugestões amarelas de lugar do mesmo item saem (ela já decidiu), como no protótipo
+                foreach (var c in marina.Cartoes.Where(c => AcoesDaDoutora.BotaoSubstitui(c.Proposta, p)).ToList())
+                    await MarinaRepositorio.RetirarAsync(Banco, c.Proposta.Id, c.Proposta.VersaoLinha, NoPc);
+                await MarinaRepositorio.AplicarDiretoAsync(Banco, p, NoPc);
+            }
             catch (ConflitoEdicaoException)
             {
                 await RecarregarComMarina();
                 throw new RegraNegocioException("O laudo mudou em outro computador ou no celular. Recarreguei: confira e faça de novo.");
             }
             await RecarregarComMarina();
-            if (laudo is { } depois) MarcarVerdes(TelaMarina.LinhasQueMudaram(l, depois));
+            if (laudo is { } depois)
+            {
+                var mexeu = TelaMarina.LinhasQueMudaram(l, depois);
+                // mudou de lugar: o texto é o mesmo, mas a Doutora acompanha onde foi parar
+                if (p.Tipo is TipoProposta.Mover or TipoProposta.TrocarPosicao && p.LinhaId is { } mv) mexeu.Add(mv);
+                if (p.Tipo is TipoProposta.MoverEstrutura or TipoProposta.TrocarEstruturas)
+                    mexeu.UnionWith(depois.Estruturas.Where(e => e.Id == p.EstruturaId).SelectMany(e => e.Linhas).Where(x => x.Id is not null).Select(x => x.Id!.Value));
+                MarcarVerdes(mexeu);
+            }
         });
         if (ok) Aviso = new(p.Tipo switch
         {
@@ -777,6 +792,8 @@
             TipoProposta.Incluir => "Linha incluída.",
             TipoProposta.IncluirEstrutura => $"Estrutura {p.Estrutura} incluída.",
             TipoProposta.Conclusao => "Conclusão atualizada.",
+            TipoProposta.Mover or TipoProposta.TrocarPosicao => "A linha mudou de lugar.",
+            TipoProposta.MoverEstrutura or TipoProposta.TrocarEstruturas => $"{p.Estrutura} mudou de lugar (com todas as linhas).",
             _ => "Pronto.",
         }, TipoAviso.Ok, DesfazerUmPasso);   // o "Desfazer" do aviso (PaginaBase.DesfazerAsync já roda dentro do Executar)
     }

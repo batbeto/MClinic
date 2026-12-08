@@ -1,6 +1,7 @@
 # Parte 05b — Ordenação de frases e estruturas
 
 > Uma sessão do Claude Code. Comece por `docs/plano/STATUS.md` (notas da parte anterior).
+> **Feita em 08/12/2026** (ver STATUS: arquivos, decisões e testes).
 
 ## Pré-requisito
 Parte 05 pronta. Autorização do Adalberto: **dada em 08/12/2026**.

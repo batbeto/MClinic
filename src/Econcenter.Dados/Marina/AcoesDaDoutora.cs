@@ -57,6 +57,67 @@ public static class AcoesDaDoutora
         };
     }
 
+    // ------------------------------------------------------------------ mudar de lugar (Parte 05b)
+
+    /// <summary>
+    /// ↑ ↓ numa linha: anda uma casa (delta −1/+1) dentro da mesma estrutura, a partir de onde está agora. Na ponta devolve null
+    /// (não faz nada). O destino fica relativo a outra linha ("depois da X" ou "no começo"), nunca um número; o id, o texto, os
+    /// valores e o histórico da linha não mudam — só a ordem.
+    /// </summary>
+    public static PropostaMarina? AndarLinha(LaudoEdicao l, EstruturaLaudoEdicao e, LinhaLaudoEdicao linha, int delta)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var lista = e.Linhas.Where(x => !x.Removida).ToList();
+        var (k0, k) = Passo(lista.IndexOf(linha), delta, lista.Count);
+        if (k == k0) return null;
+        var sem = lista.Where(x => x != linha).ToList();
+        return Base(l, TipoProposta.Mover, e) with
+        {
+            LinhaId = Id(linha), AlvoTexto = linha.Texto,
+            Destino = k == 0 ? "inicio" : "apos", RefLinhaId = k == 0 ? null : Id(sem[k - 1]),
+        };
+    }
+
+    /// <summary>↑ ↓ numa estrutura: anda uma casa no laudo; as linhas (e as sugestões delas) vão junto. Na ponta devolve null.</summary>
+    public static PropostaMarina? AndarEstrutura(LaudoEdicao l, EstruturaLaudoEdicao e, int delta)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var lista = l.Estruturas.Where(x => !x.Removida).ToList();
+        var (k0, k) = Passo(lista.IndexOf(e), delta, lista.Count);
+        if (k == k0) return null;
+        var sem = lista.Where(x => x != e).ToList();
+        return Base(l, TipoProposta.MoverEstrutura, e) with
+        {
+            Destino = k == 0 ? "inicio" : "apos",
+            RefEstruturaId = k == 0 ? null : sem[k - 1].Id ?? throw Salve(),
+        };
+    }
+
+    /// <summary>Trocar duas linhas de lugar. Só dentro da mesma estrutura: para levar a outra, é preciso perguntar antes.</summary>
+    public static PropostaMarina TrocarLinhas(LaudoEdicao l, EstruturaLaudoEdicao e, LinhaLaudoEdicao a, LinhaLaudoEdicao b)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        if (!e.Linhas.Contains(a) || !e.Linhas.Contains(b))
+            throw new RegraNegocioException("As duas linhas precisam ser da mesma estrutura. Para levar uma linha a outra estrutura, confirme antes com a Doutora.");
+        return Base(l, TipoProposta.TrocarPosicao, e) with { LinhaId = Id(a), AlvoTexto = a.Texto, RefLinhaId = Id(b) };
+    }
+
+    /// <summary>
+    /// A Doutora mudou de lugar pelo botão: as sugestões amarelas de lugar do <b>mesmo</b> item (linha ou estrutura) saem — ela já decidiu.
+    /// </summary>
+    public static bool BotaoSubstitui(PropostaMarina pendente, PropostaMarina botao)
+    {
+        ArgumentNullException.ThrowIfNull(pendente);
+        ArgumentNullException.ThrowIfNull(botao);
+        static bool DeLinha(string t) => t is TipoProposta.Mover or TipoProposta.TrocarPosicao;
+        static bool DeEstrutura(string t) => t is TipoProposta.MoverEstrutura or TipoProposta.TrocarEstruturas;
+        return (DeLinha(pendente.Tipo) && DeLinha(botao.Tipo) && pendente.LinhaId is not null && pendente.LinhaId == botao.LinhaId)
+            || (DeEstrutura(pendente.Tipo) && DeEstrutura(botao.Tipo) && pendente.EstruturaId is not null && pendente.EstruturaId == botao.EstruturaId);
+    }
+
+    private static (int K0, int K) Passo(int k0, int delta, int total) =>
+        k0 < 0 ? throw new RegraNegocioException("O laudo mudou; recarregue e tente de novo.") : (k0, Math.Clamp(k0 + delta, 0, total - 1));
+
     /// <summary>Frase do banco como linha nova: com os campos de valor; as escolhas já vêm no padrão, o resto fica vazio ("—").</summary>
     public static LinhaNova DaFrase(string texto, IReadOnlyList<CampoLaudo> campos) =>
         new(texto, [.. campos], campos.Where(c => c.Tipo == TipoCampo.Escolha && (c.Padrao ?? c.Opcoes.FirstOrDefault()) is not null)

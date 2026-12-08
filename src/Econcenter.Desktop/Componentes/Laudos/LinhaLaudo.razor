@@ -1,7 +1,8 @@
 @* Uma linha do laudo: caixa "imprimir", texto com os campos {cN} como caixas de valor (número, texto ou escolha),
    editar o texto, "+ consideração aqui" e remover (só o que foi incluído neste laudo).
    Marina (Parte 04): número discreto, riscada (sugestão vai tirar/trocar) e verde (acabou de entrar).
-   Parte 05: com Botoes, "+ ✎ ×" da Doutora (incluir depois, editar com pesquisa, tirar) — entram direto, com histórico e desfazer. *@
+   Parte 05: com Botoes, "+ ✎ ×" da Doutora (incluir depois, editar com pesquisa, tirar) — entram direto, com histórico e desfazer.
+   Parte 05b: "↑ ↓" mudam a linha de lugar dentro da estrutura (só a ordem; somem na ponta). *@
 @using System.Text.RegularExpressions
 @using Econcenter.Core.Laudo
 
@@ -48,6 +49,8 @@
                 @if (Botoes && !L.Editando)
                 {
                     <span class="bts-linha" role="group" aria-label="Botões da linha@(Numero is null ? "" : " " + Numero)">
+                        @if (PodeSubir) { <button type="button" class="bt-linha" title="Subir esta linha uma posição" aria-label="Subir linha" @onclick="AoSubir">↑</button> }
+                        @if (PodeDescer) { <button type="button" class="bt-linha" title="Descer esta linha uma posição" aria-label="Descer linha" @onclick="AoDescer">↓</button> }
                         <button type="button" class="bt-linha" title="Incluir uma linha logo depois desta" aria-label="Incluir linha depois" @onclick="AoMais">+</button>
                         <button type="button" class="bt-linha" title="Editar esta linha (com a pesquisa de frases)" aria-label="Editar linha" @onclick="AoLapis">✎</button>
                         <button type="button" class="bt-linha tirar" title="Tirar esta linha (dá para desfazer)" aria-label="Tirar linha" @onclick="AoTirar">×</button>
@@ -81,6 +84,11 @@
     [Parameter] public EventCallback AoMais { get; set; }
     [Parameter] public EventCallback AoLapis { get; set; }
     [Parameter] public EventCallback AoTirar { get; set; }
+    // Parte 05b: ↑ ↓ (some na ponta: a primeira não sobe, a última não desce)
+    [Parameter] public bool PodeSubir { get; set; }
+    [Parameter] public bool PodeDescer { get; set; }
+    [Parameter] public EventCallback AoSubir { get; set; }
+    [Parameter] public EventCallback AoDescer { get; set; }
 
     private readonly string Id = "ll-" + Guid.NewGuid().ToString("N")[..8];
 
