@@ -699,8 +699,15 @@ class MarinaMotor {
 // As mudanças no laudo viram PROPOSTAS (como um branch): o laudo só muda quando a Dra. confirma no PC.
 const MZ = {
   curto(n) { const w = String(n).split(' '), c = new Set(['da', 'das', 'de', 'do', 'dos', 'e']); const seg = w.slice(1).find(x => !c.has(x.toLowerCase())); return w[0] + (seg ? ' ' + seg : ''); },
-  ler(k) { try { const v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
-  gravar(k, v) { try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  // Armazenamento: ponto único de troca (Parte 03). No protótipo é o localStorage; no app, a ponte com o C#
+  // (wwwroot/js/marina/ponte.js chama MZ.usarArmazem). Para o kit é sempre síncrono: quem fala com o banco é a ponte.
+  armazem: {
+    ler(k) { try { const v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+    gravar(k, v) { try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  },
+  usarArmazem(a) { MZ.armazem = a; },
+  ler(k) { return MZ.armazem.ler(k); },
+  gravar(k, v) { MZ.armazem.gravar(k, v); },
   // modelos da tela Laudos ({modelo, titulo, ...}) → formato do motor
   modelosParaMotor(MOD) { const o = {}; for (const [ex, l] of Object.entries(MOD)) o[ex] = l.map(m => [m.modelo, m.titulo || '', m.tecnica || '', m.conclusao || '', m.rodape || '', (m.estruturas || []).map(e => [e.nome, e.linhas])]); return o; },
   biblioteca() { return MZ.ler('econ.marina.biblioteca') || { frases: {}, conclusoes: [] }; },
@@ -2274,6 +2281,9 @@ class MarinaAssistente {
     if (u && u.tipo === 'agenda' && (!ult || (u.ts || 0) > (ult.e.ts || 0))) { MZ.gravar('econ.atend', u.antes); if (this.o.onAgenda) this.o.onAgenda(u.antes); if (this.o.mudou) this.o.mudou();
       return this.diz('Pronto, Doutora. Desfiz a mudança na agenda.', '', { hist: h.slice(0, -1), conf: null }); }
     if (!c) return this.diz('Doutora, não tem nada meu para desfazer.');
+    // no app quem desfaz é o banco (um passo por vez); a tela pede e a Marina diz o que voltou
+    if (this.o.desfazer) { Promise.resolve(this.o.desfazer(c.ctx.key, { onde: this.o.onde, origem: this.origemAtual || 'texto' })).then(msg => {
+      if (this.o.mudou) this.o.mudou(); this.diz(msg ? 'Pronto, Doutora. ' + msg : 'Doutora, não tem nada para desfazer neste laudo.', '', { conf: null, editando: null }); }); return; }
     if (!ult) return this.diz(MZ.historico(c.ctx.key).some(e => e.acao === 'desfazer') ? 'Doutora, já desfiz tudo o que dava neste laudo.' : 'Doutora, não tem nada para desfazer neste laudo.');
     const key = c.ctx.key, e = ult.e, quem = { onde: this.o.onde, origem: this.origemAtual || 'texto' }, nome = e.est || 'Conclusão';
     const reg = (txt, extra) => MZ.registrar(key, { acao: 'desfazer', id: e.id, est: nome, tipo: e.tipo, txt, alvo: ult.chave, ...extra, ...quem });

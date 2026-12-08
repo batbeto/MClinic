@@ -47,8 +47,11 @@ public static class AplicadorMarina
             {
                 var e = AcharEstrutura(l, p, criar: true)!;
                 var nova = NovaLinha(Exigir(p.Nova), p.FraseId);
+                // depois da referência (padrão), antes dela, no começo ou no fim (o "antesT"/"inicio" do protótipo)
                 var i = p.RefLinhaId is { } r ? e.Linhas.FindIndex(x => x.Id == r) : -1;
-                if (i >= 0) e.Linhas.Insert(i + 1, nova); else e.Linhas.Add(nova);
+                if (p.Destino == "inicio") e.Linhas.Insert(0, nova);
+                else if (i >= 0) e.Linhas.Insert(p.Destino == "antes" ? i : i + 1, nova);
+                else e.Linhas.Add(nova);
                 return e;
             }
             case TipoProposta.Trocar:

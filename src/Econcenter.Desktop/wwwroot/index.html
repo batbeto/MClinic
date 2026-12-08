@@ -23,6 +23,27 @@
             focar: function (id, pos) { var e = document.getElementById(id); if (!e) return; e.focus(); if (pos >= 0) e.setSelectionRange(pos, pos); }
         };
     </script>
+    <!-- Marina (Parte 03): motor.js e kit.js são cópias de docs/marina (não editar aqui); ponte.js liga o kit ao C#. -->
+    <script src="js/marina/motor.js"></script>
+    <script src="js/marina/kit.js"></script>
+    <script src="js/marina/ponte.js"></script>
+    <script src="js/marina/teste-fumaca.js"></script>
+    <script>
+        // O C# (MarinaPonte) chama iniciar uma vez; daí em diante o kit grava as sugestões no banco, não no localStorage.
+        window.econMarina = {
+            ponte: null, ref: null,
+            iniciar: function (ref) {
+                this.ref = ref;
+                if (!this.ponte) { this.ponte = EconMarinaPonte.criar(MZ, ref, window.localStorage); MZ.usarArmazem(this.ponte.armazem); }
+            },
+            vincular: function (chave, laudoId) { return this.ponte.vincular(chave, laudoId); },
+            // página "Marina (teste)": roda o teste de fumaça e devolve [{ ok, titulo }] em JSON
+            testar: async function (tela, laudoId) {
+                var r = this.ref, res = await EconMarinaTeste.rodar(MZ, this.ponte, function () { return r.invokeMethodAsync.apply(r, arguments); }, tela, laudoId);
+                return JSON.stringify(res);
+            }
+        };
+    </script>
     <script src="_framework/blazor.webview.js"></script>
 </body>
 </html>

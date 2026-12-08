@@ -61,6 +61,23 @@ public static class MarinaRepositorio
         return r;
     }
 
+    /// <summary>
+    /// Tira uma sugestão ainda pendente sem decidir (a Marina trocou por outra ou a Doutora pediu de novo). Fica como "desfeita"
+    /// e o passo vai para o histórico. Versão vista velha ou já decidida → <see cref="ConflitoEdicaoException"/>.
+    /// </summary>
+    public static async Task RetirarAsync(BancoEconcenter banco, long id, int versaoVista, QuemPediu quem, CancellationToken ct = default)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        await using var tx = await con.BeginTransactionAsync(ct);
+        _ = await Sql.ScalarAsync<long?>(con, tx, """
+            UPDATE econ.marina_propostas SET situacao = 'desfeita'
+             WHERE id = @id AND versao_linha = @v AND situacao = 'pendente' RETURNING id
+            """, ct, ("id", id), ("v", versaoVista)) ?? throw new ConflitoEdicaoException("marina_propostas", id);
+        var p = (await ListarAsync(con, tx, "id = @id", ct, ("id", id)))[0];
+        await PassoAsync(con, tx, p.LaudoId, id, "desfazer", p.Estrutura, "Tirei a sugestão: " + Resumo(p), null, quem, ct);
+        await tx.CommitAsync(ct);
+    }
+
     // ------------------------------------------------------------------ decidir
 
     /// <summary>
@@ -194,6 +211,20 @@ public static class MarinaRepositorio
     {
         await using var con = await banco.AbrirAsync(ct);
         return await Sql.ScalarAsync<bool>(con, null, "SELECT revisada_em IS NOT NULL FROM econ.laudo_estruturas WHERE id = @e", ct, ("e", estruturaId));
+    }
+
+    /// <summary>Estruturas marcadas como revisadas neste laudo (id, nome, quando).</summary>
+    public static async Task<List<(long Id, string Nome, DateTime Em)>> RevisadasAsync(BancoEconcenter banco, long laudoId, CancellationToken ct = default)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        var lista = new List<(long, string, DateTime)>();
+        await using var c = Sql.Cmd(con, """
+            SELECT id, nome, revisada_em FROM econ.laudo_estruturas
+             WHERE laudo_id = @l AND revisada_em IS NOT NULL AND NOT removida ORDER BY ordem, id
+            """, ("l", laudoId));
+        await using var r = await c.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) lista.Add((r.GetInt64(0), r.GetString(1), r.GetDateTime(2)));
+        return lista;
     }
 
     public static async Task<List<PassoMarina>> HistoricoAsync(BancoEconcenter banco, long laudoId, CancellationToken ct = default)

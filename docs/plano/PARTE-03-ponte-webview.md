@@ -1,6 +1,7 @@
 # Parte 03 — Marina dentro do app (WebView2) e ponte com o C#
 
 > Uma sessão do Claude Code. Comece por `docs/plano/STATUS.md` (notas da parte anterior).
+> **Feita em 08/12/2026** (ver STATUS: arquivos, decisões e testes).
 
 ## Objetivo
 Rodar `motor.js` e `kit.js` **sem reescrever** dentro do app e trocar o `localStorage` do protótipo pelo banco.

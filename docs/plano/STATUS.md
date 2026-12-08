@@ -16,7 +16,7 @@
 | 00 Preparação | **pronta** | 08/12/2026 | ver `git log` (Marina P00) | build ok, 191 testes do app, protótipo 322/35/5/8 |
 | 01 Banco V013 | **pronta** | 08/12/2026 | ver `git log` (Marina P01) | V013 em database/migrations; versão 13 |
 | 02 Repositório | **pronta** | 08/12/2026 | ver `git log` (Marina P02) | MarinaRepositorio + AplicadorMarina; 28 testes novos/da Marina |
-| 03 Ponte WebView2 | pendente | | | |
+| 03 Ponte WebView2 | **pronta** | 08/12/2026 | ver `git log` (Marina P03) | ponte JS↔C#; 13 testes C# novos (232 no total), ponte.js 18, fumaça 12 |
 | 04 Laudo: sugestões | pendente | | | |
 | 05 Laudo: botões e pesquisa | pendente | | | |
 | 05b Ordenação | pendente (autorizada) | | | protótipo e biblioteca prontos |
@@ -29,6 +29,30 @@
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
+**Parte 03 (08/12/2026)**
+- Kit: `MZ.armazem` é o ponto único de troca (`MZ.ler`/`MZ.gravar` passam por ele; `MZ.usarArmazem(a)` troca). No protótipo continua o
+  localStorage (322/35/5/8 iguais). Gancho novo no `MarinaAssistente`: `opts.desfazer(key, quem)` → Promise com a frase; com ele,
+  quem desfaz é o banco. (Os ganchos `decidir`, `finalizarExame` e `imprimir` já existiam.)
+- `wwwroot/js/marina/`: `motor.js` e `kit.js` são **cópias** de `docs/marina` com 1 linha de aviso no topo (o teste `ponte.js` confere
+  que são iguais — mudou o kit, copie de novo); `ponte.js` (armazém em memória → pedidos ao C#); `teste-fumaca.js`.
+- `ponte.js`: as chaves `econ.marina.propostas|historico|revisadas` ficam em memória; cada mudança vira pedido, na ordem: sugestão nova →
+  `propor`; `nova` mudou → `editar`; saiu sem decidir → `retirar`; "confirmar"/"rejeitar" no histórico → `decidir` (seguidas viram uma, tudo
+  ou nada); botão (`falou: "(botão)"`) confirmado junto → `aplicar`; revisada → `revisar`; "conflito" → `registrar`. Erro ou desfazer →
+  volta o estado do banco (ids do kit preservados; os que vieram do banco são `b<id>`). Outras chaves ficam no localStorage do WebView2.
+  **Finalizar, reabrir, imprimir e fila de impressão não passam pela ponte**: são da tela (ganchos `finalizarExame`/`imprimir`, Parte 06).
+- C#: `Dados/Marina/TradutorKit.cs` (kit pelo nome/texto ↔ ids; `LaudoParaKit` = o "L" que o kit usa) e `PonteMarina.cs` (lote JSON →
+  `MarinaRepositorio`; resposta `{ids, erro, disse, estado}`). Repositório ganhou `RetirarAsync` e `RevisadasAsync`; o `incluir` do
+  `AplicadorMarina` agora respeita `Destino` (antes/início) para o `antesT`/`inicio` do protótipo.
+- Desktop: `Servicos/MarinaPonte.cs` (singleton; `[JSInvokable] Carregar/Executar`; exige `marina_usar`), `GarantirAsync(js)` e
+  `VincularAsync(js, "código|exame", laudoId)` — **a tela Laudos (Parte 04) chama `VincularAsync` ao abrir o exame** e recarrega o laudo no
+  `econMarina.ponte.aoMudar`. Microfone: `MainWindow` libera só `Microphone` para a origem do app (0.0.0.1/0.0.0.0), recusa as outras.
+- Página **Marina (teste)** (`/marina-teste`, só no build Debug e para admin com `marina_usar`): cria um laudo de teste no banco de
+  desenvolvimento e roda 12 conferências (amarelo, confirmar → histórico, rejeitar, revisada, botão, desfazer ×2, conflito).
+- Testes: `MarinaTradutorKitTestes` (8, sem banco), `MarinaPonteTestes` (5, banco); `node docs/marina/testes/ponte.js` (18, C# simulado).
+  Antes de enviar, rodei aqui kit + ponte.js + C# + PostgreSQL 16 de verdade: ponta a ponta 10/10 e o teste de fumaça 12/12.
+- **Próxima: Parte 04 (Laudo: sugestões)** — usar `MarinaPonte.VincularAsync` na tela Laudos e mostrar os cartões amarelos a partir de
+  `MarinaRepositorio.PendentesAsync` (ou do `econ.marina.propostas` do kit, que já vem do banco).
+
 **Parte 02 (08/12/2026)**
 - `src/Econcenter.Dados/Marina/`:
   - `PropostaMarina.cs`: `PropostaMarina` (ids estáveis: `EstruturaId`, `LinhaId`, `RefLinhaId`, `RefEstruturaId`, `Destino`, `Ordem`),
@@ -47,5 +71,5 @@
 - `lib/Biblioteca.Base` = cópia da biblioteca 1.1.0 (o repositório compila sozinho). Atualizar: ver `lib/Biblioteca.Base/VERSAO.txt`.
 - Testes: `MarinaAplicadorTestes` (11, sem banco), `MarinaRepositorioTestes` (11, banco), `LaudoDeTeste` (ajudante comum, usado
   também por `MarinaBancoTestes`). Rodados antes num PostgreSQL 16 com V001–V013: 28 de 28.
-- **Próxima: Parte 03 (ponte WebView)** — o JS da Marina (kit) chama o `MarinaRepositorio` pelo app; o JS só pede, quem decide é o C#.
+- (feito na Parte 03) o JS da Marina (kit) chama o `MarinaRepositorio` pelo app; o JS só pede, quem decide é o C#.
 
