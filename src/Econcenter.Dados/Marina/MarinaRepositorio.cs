@@ -170,24 +170,27 @@ public static class MarinaRepositorio
             (hid, acao, pid, antes) = (r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetString(3));
         }
         var p = (await ListarAsync(con, tx, "id = @id", ct, ("id", pid)))[0];
-        string disse;
+        // o histórico guarda o texto inteiro; a fala da Marina fica curta (pedido do Adalberto, 08/12)
+        string disse, registro;
+        var onde = p.Estrutura ?? "Conclusão";
         switch (acao)
         {
             case "propor":
                 await Sql.ExecAsync(con, tx, "UPDATE econ.marina_propostas SET situacao = 'desfeita' WHERE id = @id", ct, ("id", pid));
-                disse = "Tirei a sugestão: " + Resumo(p);
+                (disse, registro) = ($"Tirei a sugestão de {onde}.", "Tirei a sugestão: " + Resumo(p));
                 break;
             case "rejeitar":
                 await CopiarPendenteAsync(con, tx, pid, ct);
-                disse = "A sugestão voltou: " + Resumo(p);
+                (disse, registro) = ($"A sugestão de {onde} voltou.", "A sugestão voltou: " + Resumo(p));
                 break;
             default:   // confirmar
                 await RestaurarFotoAsync(con, tx, laudoId, antes, ct);
                 if (!p.DoBotao) await CopiarPendenteAsync(con, tx, pid, ct);
-                disse = p.DoBotao ? "Voltei o laudo a como estava." : "Voltei o laudo e a sugestão ficou em amarelo de novo: " + Resumo(p);
+                (disse, registro) = p.DoBotao ? ("Voltei o laudo a como estava.", "Voltei o laudo a como estava.")
+                    : ($"Voltei o laudo; {onde} voltou ao amarelo.", "Voltei o laudo e a sugestão ficou em amarelo de novo: " + Resumo(p));
                 break;
         }
-        await PassoAsync(con, tx, laudoId, pid, "desfazer", p.Estrutura, disse, $$"""{"desfaz": {{hid}}}""", quem, ct);
+        await PassoAsync(con, tx, laudoId, pid, "desfazer", p.Estrutura, registro, $$"""{"desfaz": {{hid}}}""", quem, ct);
         await tx.CommitAsync(ct);
         return disse;
     }

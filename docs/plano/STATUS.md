@@ -30,6 +30,10 @@
 
 ## Notas para a próxima parte
 **Parte 07 (08/12/2026)**
+- **Falas curtas** (pedido do Adalberto, 08/12, depois da P07): a Marina ficou simpática e objetiva — uma frase, cita só o
+  começo da frase do laudo, “Doutora” no máximo uma vez, sem instruções na resposta (ficam em “Comandos da Marina”). Regra em
+  `docs/marina/ESPECIFICACAO.md` §8.1 e 3 conferências novas em `testes/especificacao.js` (325). Leituras pedidas continuam inteiras.
+  O histórico do banco continua com o texto completo (`MarinaRepositorio.DesfazerAsync` fala curto e registra inteiro).
 - Canto da Marina na tela Laudos = o **mesmo do protótipo**: `docs/marina/build_app.py` lê o `WIDGET`/`MZ_CSS` do `build2.py` (sem
   regravar as telas do protótipo) e gera `wwwroot/js/marina/canto.js` + a cópia de `mini-dc.js`. Mudou o canto no protótipo → rode
   `python docs/marina/build_app.py`. O "📋 Laudo" do canto fica escondido (o laudo já está na tela), como na página de teste.

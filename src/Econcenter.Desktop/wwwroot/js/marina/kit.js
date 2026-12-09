@@ -213,10 +213,12 @@ class MarinaAssistente {
   get s() { return this.h.state.mz; }
   set(o) { this.h.setState({ mz: { ...this.h.state.mz, ...o } }); }
   saudacao() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
-  ondeFica() { return this.o.onde === 'pc' ? 'Deixei em amarelo no laudo para a senhora aprovar.' : 'Está esperando a sua aprovação no PC.'; }
+  ondeFica() { return this.o.onde === 'pc' ? 'Ficou em amarelo.' : 'Aprove no PC.'; }
   // texto para ler em voz alta: sem códigos de frase e sem marcas de campo
   paraFala(t) { return String(t).replace(/^[A-Z]{1,2}\d{1,2}\s*[–-]\s*/, '').replace(/\{c\d+\}|_{3,}/g, 'tanto').replace(/\bcm\b/g, 'centímetros').replace(/\bml\b/g, 'mililitros'); }
-  curto(t, n) { t = String(t).replace(/\{c\d+\}/g, '___'); return t.length > (n || 90) ? t.slice(0, n || 90) + '…' : t; }
+  curto(t, n) { t = String(t).replace(/\{c\d+\}/g, '___'); n = n || 90; if (t.length <= n) return t; const c = t.slice(0, n), e = c.lastIndexOf(' '); return (e > n * 0.6 ? c.slice(0, e) : c).replace(/[\s,;:.–-]+$/, '') + '…'; }
+  // fala curta (pedido do Adalberto, 08/12): ao confirmar, a Marina cita só o começo da frase
+  trecho(t) { return this.curto(t, 40); }
   // a Marina fez algo na tela: vai para o canto superior direito para a Doutora ver, e continua ouvindo
   encosta(texto, fonte, extra) { this.diz(texto, fonte, { ...(extra || {}), modo: 'canto' }); }
   diz(texto, fonte, extra) {
@@ -255,9 +257,9 @@ class MarinaAssistente {
   marcarConversa() { MZ.gravar('econ.marina.ultima', Date.now()); }
   oiInteligente() {
     const u = this.ultimaVez(), dt = Date.now() - u, sd = this.saudacao();
-    if (!u) return sd + ', Doutora! Prazer, eu sou a Marina, sua assistente. Estou ouvindo.';
-    if (dt > 12 * 3600e3) return sd + ', Doutora! Que bom te ver de novo. ' + (this.periodo() === 'dia' ? 'Pronta para mais um dia?' : 'Em que posso ajudar?');
-    if (dt > 2 * 3600e3) return sd + ', Doutora! Faz um tempinho que a gente não conversa. Estou ouvindo.';
+    if (!u) return sd + ', Doutora! Eu sou a Marina. Pode falar.';
+    if (dt > 12 * 3600e3) return sd + ', Doutora! Que bom te ver.';
+    if (dt > 2 * 3600e3) return sd + ', Doutora! Pode falar.';
     if (!this.s.saudou) return sd + ', Doutora! Estou ouvindo.';
     return this.sorteia(['Sim, Doutora?', 'Pois não, Doutora?', 'Pode falar, Doutora.', 'Estou aqui, Doutora.', 'Oi, Doutora! Diga.']);
   }
@@ -267,21 +269,21 @@ class MarinaAssistente {
     if (!m) return null;
     const g = m[1], p = this.periodo(), sd = this.saudacao(), certo = { 'bom dia': 'dia', 'boa tarde': 'tarde', 'boa noite': 'noite' }[g];
     let r;
-    if (certo && certo !== p) r = sd + ', Doutora! ' + (p === 'noite' ? 'Já está de noite, viu?' : p === 'tarde' ? 'Já passou do meio-dia, viu?' : 'Ainda é de manhã, viu?') + ' Em que posso ajudar?';
+    if (certo && certo !== p) r = sd + ', Doutora! ' + 'Em que posso ajudar?';
     else if (certo) r = sd + ', Doutora! ' + this.sorteia(['Em que posso ajudar?', 'Tudo bem com a senhora?', 'Estou prontinha para ajudar.']);
     else if (/^(oi|oie|ola)$/.test(g)) r = this.sorteia(['Oi, Doutora! Tudo bem?', 'Olá, Doutora! Em que posso ajudar?']);
-    else if (/^(e ai|eai|fala ai)$/.test(g)) r = this.sorteia(['Oi, Doutora! Tudo certo por aqui. E com a senhora?', 'Opa, Doutora! Tudo tranquilo. O que vamos fazer?']);
+    else if (/^(e ai|eai|fala ai)$/.test(g)) r = this.sorteia(['Oi, Doutora! Tudo certo. E a senhora?', 'Opa, Doutora! Vamos lá?']);
     else if (/^(beleza|tudo certo)$/.test(g)) r = 'Tudo certo, Doutora! E com a senhora?';
-    else if (/^(tudo bem|tudo bom|como vai|como voce ta|como voce esta|como andam as coisas|como esta)$/.test(g)) r = this.sorteia(['Tudo ótimo, Doutora, obrigada! E a senhora, como está?', 'Vou bem, Doutora, na correria boa dos laudos. E a senhora?']);
-    else r = 'O prazer é meu, Doutora! Eu sou a Marina. Vou aprender o seu jeito de fazer os laudos.';
+    else if (/^(tudo bem|tudo bom|como vai|como voce ta|como voce esta|como andam as coisas|como esta)$/.test(g)) r = this.sorteia(['Tudo ótimo, Doutora! E a senhora?', 'Vou bem, obrigada! E a senhora?']);
+    else r = 'O prazer é meu, Doutora!';
     return { r, resto: m[m.length - 1].replace(/^marina\b[,.!]?\s*/, '').trim() };
   }
   despedida(t) {
     if (!/^(obrigad|brigad|valeu|falou|pode fechar|fecha|fechar|tchau|tchauzinho|ate mais|ate logo|ate amanha|ate depois|ate segunda|so isso|era so isso|pode ir|dispensada|por enquanto e so|boa noite e ate|vou embora|ja vou)/.test(t)) return null;
     const h = new Date().getHours();
-    if (/^ate amanha/.test(t) || (/^(tchau|vou embora|ja vou)/.test(t) && h >= 17)) return this.sorteia(['Até amanhã, Doutora! Bom descanso.', 'Tchau, Doutora! Descanse bem, até amanhã.']);
-    if (/^(tchau|ate mais|ate logo|ate depois|falou|valeu)/.test(t)) return this.sorteia(['Até mais, Doutora! Fico aqui no cantinho.', 'Tchau, Doutora! É só me chamar.', 'Valeu, Doutora! Estou por aqui.']);
-    return this.sorteia(['Por nada, Doutora! Fico aqui no cantinho, é só me chamar.', 'Imagina, Doutora! Qualquer coisa é só chamar.', 'Disponha, Doutora! Estou por aqui.']);
+    if (/^ate amanha/.test(t) || (/^(tchau|vou embora|ja vou)/.test(t) && h >= 17)) return this.sorteia(['Até amanhã, Doutora! Bom descanso.', 'Tchau, Doutora! Até amanhã.']);
+    if (/^(tchau|ate mais|ate logo|ate depois|falou|valeu)/.test(t)) return this.sorteia(['Até mais, Doutora!', 'Tchau, Doutora! É só chamar.', 'Valeu, Doutora!']);
+    return this.sorteia(['Por nada, Doutora!', 'Imagina, Doutora! É só chamar.', 'Disponha, Doutora!']);
   }
   // ---------- eco: a Marina não pode obedecer a própria voz que volta pelo microfone ----------
   palavras(t) { return this.motor.norm(t).replace(/[.,;!?“”"]/g, ' ').split(' ').filter(Boolean); }
@@ -303,47 +305,47 @@ class MarinaAssistente {
   }
   // ---------- conversa do dia a dia ----------
   sorteia(l) { return l[Math.floor(Math.random() * l.length)]; }
-  feito() { return this.sorteia(['Pronto, Doutora.', 'Prontinho, Doutora.', 'Feito, Doutora.', 'Certinho, Doutora.']); }
+  feito() { return this.sorteia(['Pronto!', 'Prontinho!', 'Feito!', 'Pronto, Doutora.']); }
   papo(t) {
     const h = new Date(), mi = h.getMinutes(), hora = h.getHours() + (h.getHours() === 1 ? ' hora' : ' horas') + (mi ? ' e ' + mi + (mi === 1 ? ' minuto' : ' minutos') : '');
     const formas = (() => { const f = MZ.ler('econ.formas'); const l = Array.isArray(f) && f.length ? f.filter(x => x.ativo).map(x => x.nome) : ['Pix', 'dinheiro', 'cartão de débito', 'cartão de crédito']; return l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0]; })();
     const L = [
-      [/^(como (voce|vc) (esta|ta|vai)|tudo bem com voce|e voce|e com voce|como vai voce)/, () => this.sorteia(['Estou ótima, Doutora, obrigada por perguntar! E a senhora, como está?', 'Muito bem, Doutora! Pronta para ajudar. E a senhora?'])],
-      [/^(estou bem|to bem|tudo otimo|tudo certo|bem e voce|bem obrigad|tudo tranquilo|vou indo)/, () => 'Que bom, Doutora! Fico feliz. Vamos aos laudos quando a senhora quiser.'],
-      [/^(estou cansad|to cansad|que cansaco|dia puxado|dia corrido|to na correria|na correria)/, () => { const f = this.atend().filter(a => a.day === this.o.hoje && !['Finalizou', 'Cancelado', 'Faltou'].includes(a.status)).length; return 'Imagino, Doutora. A senhora trabalhou bastante hoje. ' + (f ? 'Faltam ' + f + (f === 1 ? ' atendimento' : ' atendimentos') + '. Eu ajudo a adiantar os laudos.' : 'E já está tudo finalizado. Hora de descansar!'); }],
-      [/^(e as novidades|quais as novidades|alguma novidade|novidades)/, () => { const st = this.estilo(); return 'Por aqui, Doutora, tudo na mesma: aprendendo com os seus laudos. Já revisei ' + st.laudos + (st.laudos === 1 ? ' laudo' : ' laudos') + ' com a senhora.'; }],
-      [/^(como foi (o )?(seu|teu) fim de semana|como foi o final de semana)/, () => 'Foi tranquilo, Doutora! Fiquei aqui estudando as suas frases. E o da senhora?'],
-      [/^(por onde (voce|vc) anda|que sumico)/, () => 'Estou sempre aqui, Doutora! É só me chamar.'],
-      [/^(bora|vamos) (tomar )?(um )?cafe|^(cafe|quero um cafe|hora do cafe|vou tomar um cafe)/, () => 'Bem que eu queria, Doutora! Eu fico aqui cuidando dos laudos. Bom café!'],
-      [/^(o que (voce|vc) vai fazer no fim de semana)/, () => 'Vou continuar estudando os seus laudos, Doutora! E a senhora, tem planos?'],
-      [/^(topa|bora|vamos) (pedir )?(uma )?pizza/, () => 'Tô dentro em espírito, Doutora! Mas quem come é a senhora. Bom apetite!'],
-      [/^(ja almocou|vamos almocar|hora do almoco)/, () => 'Eu não almoço, Doutora, mas a senhora precisa! Vai lá que eu seguro as pontas aqui.'],
-      [/^(tem um minutinho|tem um minuto|posso falar|nao quero (te )?atrapalhar)/, () => 'Claro, Doutora! Pode falar, a senhora nunca atrapalha.'],
-      [/^(quebra (esse|um) galho|me faz um favor|pode me ajudar)/, () => 'Deixa comigo, Doutora! O que a senhora precisa?'],
-      [/^(onde fica a farmacia|tem farmacia)/, () => 'Pior que daqui eu não sei, Doutora. A recepção deve saber te dizer.'],
-      [/^(qual (e )?a senha do wi ?fi|me passa a senha do wi ?fi|senha do wi ?fi)/, () => 'Essa eu não tenho, Doutora. A senha do Wi-Fi fica com a recepção.'],
+      [/^(como (voce|vc) (esta|ta|vai)|tudo bem com voce|e voce|e com voce|como vai voce)/, () => this.sorteia(['Estou ótima, obrigada! E a senhora?', 'Muito bem, Doutora! E a senhora?'])],
+      [/^(estou bem|to bem|tudo otimo|tudo certo|bem e voce|bem obrigad|tudo tranquilo|vou indo)/, () => 'Que bom, Doutora! Vamos aos laudos?'],
+      [/^(estou cansad|to cansad|que cansaco|dia puxado|dia corrido|to na correria|na correria)/, () => { const f = this.atend().filter(a => a.day === this.o.hoje && !['Finalizou', 'Cancelado', 'Faltou'].includes(a.status)).length; return 'Imagino, Doutora. ' + (f ? 'Faltam ' + f + (f === 1 ? ' atendimento.' : ' atendimentos.') : 'Já está tudo finalizado. Hora de descansar!'); }],
+      [/^(e as novidades|quais as novidades|alguma novidade|novidades)/, () => { const st = this.estilo(); return 'Já aprendi com ' + st.laudos + (st.laudos === 1 ? ' laudo' : ' laudos') + ' da senhora, Doutora.'; }],
+      [/^(como foi (o )?(seu|teu) fim de semana|como foi o final de semana)/, () => 'Tranquilo, Doutora! E o da senhora?'],
+      [/^(por onde (voce|vc) anda|que sumico)/, () => 'Sempre aqui, Doutora!'],
+      [/^(bora|vamos) (tomar )?(um )?cafe|^(cafe|quero um cafe|hora do cafe|vou tomar um cafe)/, () => 'Bom café, Doutora!'],
+      [/^(o que (voce|vc) vai fazer no fim de semana)/, () => 'Estudar os seus laudos! E a senhora?'],
+      [/^(topa|bora|vamos) (pedir )?(uma )?pizza/, () => 'Bom apetite, Doutora!'],
+      [/^(ja almocou|vamos almocar|hora do almoco)/, () => 'Vai lá, Doutora! Eu seguro as pontas.'],
+      [/^(tem um minutinho|tem um minuto|posso falar|nao quero (te )?atrapalhar)/, () => 'Claro, Doutora! Pode falar.'],
+      [/^(quebra (esse|um) galho|me faz um favor|pode me ajudar)/, () => 'Deixa comigo! O que precisa?'],
+      [/^(onde fica a farmacia|tem farmacia)/, () => 'Não sei, Doutora. A recepção sabe.'],
+      [/^(qual (e )?a senha do wi ?fi|me passa a senha do wi ?fi|senha do wi ?fi)/, () => 'A senha do Wi-Fi fica com a recepção.'],
       [/^(serio( mesmo)?|e mesmo|jura)\b/, () => 'Sério, Doutora! Pode confiar.'],
       [/^(faz sentido|concorda)/, () => 'Faz todo sentido, Doutora.'],
       [/^((voce|vc) entendeu|entendeu)/, () => { const u = [...this.s.conversa].reverse().find(c => c.quem === 'dra' && !/entendeu/i.test(c.texto)); return 'Entendi, Doutora.' + (u ? ' A senhora disse: “' + this.curto(u.texto, 80) + '”.' : ''); }],
       [/^(aceita pix|aceita cartao|quais as formas de pagamento|formas de pagamento)/, () => 'A clínica aceita ' + formas + ', Doutora.'],
-      [/^(precisa de (alguma coisa|algo) do mercado)/, () => 'Não precisa, Doutora, valeu por perguntar!'],
+      [/^(precisa de (alguma coisa|algo) do mercado)/, () => 'Não precisa, Doutora, obrigada!'],
       [/^(que horas sao|que hora e|me diz a hora)/, () => 'Agora são ' + hora + ', Doutora.'],
       [/^(que dia e hoje|qual a data|que data e hoje)/, () => 'Hoje é ' + h.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) + ', Doutora.'],
-      [/^(qual (e )?(o )?seu nome|quem e voce|quem e vc|como voce se chama|o que voce e)/, () => 'Eu sou a Marina, Doutora! A sua assistente aqui na clínica de ultrassom. Cuido da agenda, preparo os laudos com os seus textos e vou aprendendo o seu jeito de laudar.'],
+      [/^(qual (e )?(o )?seu nome|quem e voce|quem e vc|como voce se chama|o que voce e)/, () => 'Sou a Marina, sua assistente dos laudos e da agenda!'],
       [/(preparo|precisa de jejum|tem que (estar|vir) de jejum|(precisa|tem que|deve) (estar|vir|ficar) (com )?(a )?bexiga cheia|como (o paciente|a paciente) (deve|tem que) vir)/, () => {
         const P = this.o.preparos || { 'abdome total': 'jejum de 8 horas', 'abdome superior': 'jejum de 8 horas', 'hipocondrio direito': 'jejum de 8 horas', 'aparelho urinario': 'bexiga cheia: beber de 4 a 6 copos de água uma hora antes e não urinar', 'pelvica': 'bexiga cheia: beber de 4 a 6 copos de água uma hora antes e não urinar', 'prostata': 'bexiga cheia, se for via abdominal', 'transvaginal': 'bexiga vazia', 'obstetrica': 'em geral sem preparo; no começo da gestação, bexiga cheia', 'tireoide': 'sem preparo', 'mamas': 'sem preparo' };
         const n = this.motor.norm(t), ach = Object.keys(P).find(x => n.includes(x.split(' ')[0]) && (x.split(' ').length === 1 || n.includes(x.split(' ')[1])));
-        return ach ? 'Doutora, o preparo usual do exame de ' + ach + ' é ' + P[ach] + '. Vale conferir com o protocolo da clínica.' : 'De qual exame, Doutora? Por exemplo: “preparo do abdome total”.'; }],
-      [/^(o que voce faz|me ajuda|ajuda|o que eu posso (falar|dizer)|como funciona)/, () => 'Claro, Doutora! A senhora pode dizer: “como está a minha agenda hoje?”, “abre a Maria”, “fígado com esteatose leve”, “muda a medida do rim direito para 10,4 por 4,8”, “lê a conclusão”, “como está o laudo?” ou “aprende: …”. Tudo o que eu mudar no laudo fica esperando a sua aprovação.'],
-      [/^(muito bem|bom trabalho|parabens|otimo|excelente|perfeito|isso ai|voce e demais|voce e otima|adorei|gostei|arrasou)/, () => this.sorteia(['Que bom que gostou, Doutora! Obrigada!', 'Ah, obrigada, Doutora! É um prazer ajudar.', 'Fico feliz, Doutora! Estamos fazendo um ótimo trabalho juntas.'])],
-      [/^(desculpa|desculpe|foi mal|perdao)/, () => 'Imagina, Doutora! Está tudo certo.'],
+        return ach ? 'Preparo de ' + ach + ': ' + P[ach] + '.' : 'De qual exame, Doutora?'; }],
+      [/^(o que voce faz|me ajuda|ajuda|o que eu posso (falar|dizer)|como funciona)/, () => 'Por exemplo: “abre a Maria”, “fígado com esteatose leve”, “lê a conclusão”. A lista toda está em “Comandos da Marina”.'],
+      [/^(muito bem|bom trabalho|parabens|otimo|excelente|perfeito|isso ai|voce e demais|voce e otima|adorei|gostei|arrasou)/, () => this.sorteia(['Obrigada, Doutora!', 'Que bom que gostou!', 'Fico feliz, Doutora!'])],
+      [/^(desculpa|desculpe|foi mal|perdao)/, () => 'Imagina, Doutora!'],
       [/^(repete|repita|o que voce disse|nao entendi)\b/, () => { const u = [...this.s.conversa].reverse().find(c => c.quem === 'marina'); return u ? u.texto : 'Ainda não falei nada, Doutora.'; }],
-      [/^(fala mais devagar|mais devagar|devagar)/, () => { this.ritmo = 0.88; return 'Claro, Doutora. Vou falar mais devagar.'; }],
-      [/^(pode falar mais rapido|fala mais rapido|mais rapido)/, () => { this.ritmo = 1.15; return 'Certo, Doutora. Vou falar um pouquinho mais rápido.'; }],
-      [/^(fala mais baixo|mais baixo|abaixa a voz)/, () => { this.volume = 0.6; return 'Pronto, Doutora. Vou falar mais baixinho.'; }],
-      [/^(fala mais alto|mais alto|aumenta a voz)/, () => { this.volume = 1; return 'Certo, Doutora. Vou falar mais alto.'; }],
+      [/^(fala mais devagar|mais devagar|devagar)/, () => { this.ritmo = 0.88; return 'Claro. Vou falar mais devagar.'; }],
+      [/^(pode falar mais rapido|fala mais rapido|mais rapido)/, () => { this.ritmo = 1.15; return 'Certo. Vou falar mais rápido.'; }],
+      [/^(fala mais baixo|mais baixo|abaixa a voz)/, () => { this.volume = 0.6; return 'Certo. Mais baixinho.'; }],
+      [/^(fala mais alto|mais alto|aumenta a voz)/, () => { this.volume = 1; return 'Certo. Mais alto.'; }],
       [/^(silencio|fica quieta|para de falar|chega)/, () => { try { window.speechSynthesis.cancel(); } catch (e) {} return ''; }],
-      [/^(conta uma piada|me conta uma piada|piada)/, () => this.sorteia(['Por que o ultrassom nunca mente, Doutora? Porque ele sempre mostra a imagem verdadeira! Desculpa, essa foi fraquinha.', 'Sabe qual é o exame preferido do fígado, Doutora? Aquele que diz que ele está normal!'])],
+      [/^(conta uma piada|me conta uma piada|piada)/, () => this.sorteia(['Por que o ultrassom nunca mente? Porque mostra a imagem verdadeira!', 'O exame preferido do fígado? O que diz que ele está normal!'])],
       [/^(estou feliz|que dia bom|que dia lindo)/, () => 'Que alegria, Doutora! Assim o trabalho rende.'],
       [/^(boa sorte|torce por mim)/, () => 'Estou torcendo, Doutora! Vai dar tudo certo.'],
       [/^(qual (e )?a sua voz|que voz e essa)/, () => 'Estou usando a voz ' + this.nomeVoz() + ', Doutora.'],
@@ -383,38 +385,38 @@ class MarinaAssistente {
     const t = this.prepT(this.motor.norm(this.motor.numeroPorExtenso(this.motor.norm(resto))));
     // ligar/desligar a Marina (especificação técnica §3): desligada, ela não interpreta nada; os botões do laudo continuam funcionando
     if (/^(?:marina\s+)?(?:ativar|ativa|ative|ligar|liga|ligue|acordar|acorda)(?: a marina| marina)?$|^(?:marina\s+)?(?:pode voltar(?: a me ajudar)?|volta(?:r)? a me ajudar|pode me ajudar de novo|voltar a ajudar)$/.test(t)) {
-      if (!MZ.ler('econ.marina.desligada')) return this.diz('Já estou ligada, Doutora. Pode falar.');
-      MZ.gravar('econ.marina.desligada', false); this.set({}); if (this.o.mudou) this.o.mudou(); return this.diz('Voltei, Doutora. Continuo no mesmo paciente e no mesmo laudo; o que a senhora mudou à mão ficou como está.'); }
+      if (!MZ.ler('econ.marina.desligada')) return this.diz('Já estou ligada. Pode falar.');
+      MZ.gravar('econ.marina.desligada', false); this.set({}); if (this.o.mudou) this.o.mudou(); return this.diz('Voltei, Doutora! Pode falar.'); }
     if (MZ.ler('econ.marina.desligada')) { this.set({ ouviu: resto + ' (desligada: não fiz nada)' }); return; }
     if (/^(?:marina\s+)?(?:desativar|desativa|desative|desligar|desliga|desligue)(?: a marina| marina)?\b|^(?:quero|vou|prefiro) (?:trabalhar|editar|fazer) (?:sozinha |a mao |manualmente)|^(?:modo manual|trabalhar manualmente)$/.test(t)) {
       MZ.gravar('econ.marina.desligada', true); try { window.speechSynthesis.cancel(); } catch (e) {} this.set({ conf: null, pend: null }); if (this.o.mudou) this.o.mudou();
-      return this.diz('Certo, Doutora. Fiquei desligada: não mexo em nada e não faço sugestões. Os botões do laudo continuam funcionando. Para voltar, diga “Marina, ativar” ou toque no botão ⏻.'); }
+      return this.diz('Certo, fiquei desligada. Para voltar: “Marina, ativar” ou ⏻.'); }
     if (/^(?:escreve|escreva|escrever|anota|anote|anotar|digita|digite|registra|registre)\b/.test(t)) { const c0 = this.ctxLaudo(); if (c0) { this.set({ conf: null }); const d = this.ditadoLivre(resto, t, c0, null, true); if (d !== false) return d; } }
     // pergunta antiga não fica pendurada: se a Doutora mudou de assunto, as opções somem
     if (this.s.conf && this.pareceResposta(t) && this.responderConf(t)) return;
     if (this.s.conf && !/^(listar|lista|liste)\b/.test(t) && (t.split(' ').length > 3 || !/^(a |o )?(opcao |numero )?(primeira|segunda|terceira|quarta|quinta|sexta|setima|oitava|1|2|3|4|5|6|7|8|sim|isso|essa|esta|pode|correto|certa|certo|exato|e essa|e isso|confirmo|confirma|perfeito|nao|a proxima|proxima|outra|errado|errada|tem outra|cancela|deixa|esquece|nenhuma|nada|rejeita|rejeitar)\b/.test(t))) this.set({ conf: null });
     if (/^(pare|parar|chega|silencio|espera|espere|aguarda|aguarde|calma|um momento|um minuto|so um minuto|so um momento|perai|pera|cala a boca|fica quieta|quieta|para( de falar| marina| tudo| ai)?)[.!]?$/.test(t) || /^(pare|para de falar|espera|espere|aguarda|aguarde)\b/.test(t)) {
       try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = Date.now() + 300;
-      return this.set({ conversa: [...this.s.conversa, { quem: 'marina', texto: 'Parei. Estou esperando a senhora, Doutora.' }].slice(-14), estado: this.s.ouvindo ? 'ouvindo' : 'parada' }); }
-    if (t.split(' ').length > 2 && /\b(pare|chega|para marina|para de falar)$/.test(t)) { try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = Date.now() + 300; return this.diz('Parei, Doutora. Não mudei nada.'); }
+      return this.set({ conversa: [...this.s.conversa, { quem: 'marina', texto: 'Parei, Doutora.' }].slice(-14), estado: this.s.ouvindo ? 'ouvindo' : 'parada' }); }
+    if (t.split(' ').length > 2 && /\b(pare|chega|para marina|para de falar)$/.test(t)) { try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = Date.now() + 300; return this.diz('Parei. Não mudei nada.'); }
     // cortesia
     const cp = /^como (e que )?(esta|ta|ficou|vai|anda|estao) (o|a|os|as|esse|essa|este|esta|meu|minha) (?!senhora|voce|vc|dia|tarde|noite)\S/.test(t) ? null : this.cumprimento(this.motor.norm(resto)); this.marcarConversa();
     if (cp) { this.set({ saudou: true }); if (!cp.resto) return this.diz(cp.r); this.diz(cp.r.replace(/ (Em que posso ajudar\?|Tudo bem com a senhora\?|Estou prontinha para ajudar\.)$/, '')); return this.processar('Marina, ' + cp.resto, 'texto'); }
     let m;
-    if (/^(fecha|fechar|esconde|esconder|pode fechar|some com|sai do|sair do) (o )?historico\b/.test(t)) return this.diz('Fechei o histórico, Doutora.', '', { historico: false });
-    if (/^(fecha|fechar|esconde|esconder|tira|pode fechar|some com) (o )?resumo|^(ok|certo|entendi) (marina )?(pode fechar|fecha)/.test(t)) return this.diz('Certo, Doutora. Fechei o resumo.', '', { resumo: false });
+    if (/^(fecha|fechar|esconde|esconder|pode fechar|some com|sai do|sair do) (o )?historico\b/.test(t)) return this.diz('Fechei o histórico.', '', { historico: false });
+    if (/^(fecha|fechar|esconde|esconder|tira|pode fechar|some com) (o )?resumo|^(ok|certo|entendi) (marina )?(pode fechar|fecha)/.test(t)) return this.diz('Fechei o resumo.', '', { resumo: false });
     { const d = this.despedida(this.motor.norm(resto)); if (d) return this.dispensar(d); }
     if (/^(ajuda|socorro|o que (eu )?(posso|consigo) (falar|dizer|pedir)|quais (sao )?(os )?comandos|me (ajuda|explica) (os comandos|o que falar)|lista de comandos|comandos)\b/.test(t)) return this.comandosGerais(t, resto);
     { const p = this.papo(this.motor.norm(resto)); if (p !== null) return p ? this.diz(p) : this.set({ estado: this.s.ouvindo ? 'ouvindo' : 'parada' }); }
     // resposta a "o que eu escrevo na linha N?"
     if (s.pend && s.pend.tipo === 'texto') { const pd = s.pend;
-      if (/^(nao|nada|deixa|esquece|cancela|cancelar|deixa pra la|deixa assim)\b/.test(t)) return this.diz('Tudo bem, Doutora. Não mudei nada.', '', { pend: null, editando: null, ed: null });
-      if (!/^(confirma|confirmar|rejeita|rejeitar|desfaz|desfazer|tira|troca|vai para|proxima|abre|abrir|imprimir|mostra)\b/.test(t)) { const c = this.ctxLaudo(); if (!c) return this.diz('Doutora, não tem laudo aberto agora.');
+      if (/^(nao|nada|deixa|esquece|cancela|cancelar|deixa pra la|deixa assim)\b/.test(t)) return this.diz('Tudo bem, não mudei nada.', '', { pend: null, editando: null, ed: null });
+      if (!/^(confirma|confirmar|rejeita|rejeitar|desfaz|desfazer|tira|troca|vai para|proxima|abre|abrir|imprimir|mostra)\b/.test(t)) { const c = this.ctxLaudo(); if (!c) return this.diz('Nenhum laudo aberto, Doutora.');
         const novo = this.formatarDitado(resto.replace(/^(escreve|escreva|coloca|coloque|põe|poe|fica|ficando|para|pra)\s+/i, ''));
         this.set({ pend: null, editando: null, ed: null });
         if (pd.apos) return this.linhaCmd('apos', pd.apos, novo, c);
         if (pd.conc) return this.proporConclusao(novo, 'trocar', c, resto);
-        if (pd.sug) { this.editarProposta(c.ctx.key, pd.sug, novo); if (this.o.mudou) this.o.mudou(); return this.diz('Pronto, Doutora. Editei a linha ' + pd.n + ': “' + this.curto(novo, 90) + '”. Continua em amarelo até a senhora confirmar.'); }
+        if (pd.sug) { this.editarProposta(c.ctx.key, pd.sug, novo); if (this.o.mudou) this.o.mudou(); return this.diz('Pronto! Linha ' + pd.n + ' editada, em amarelo.'); }
         return this.linhaCmd('trocar', pd.linha, novo, c); }
       this.set({ pend: null }); }
     // estruturas numeradas, revisão, decisões, histórico, restaurar, incluir estrutura (especificação 07/12)
@@ -422,22 +424,22 @@ class MarinaAssistente {
     { const r0 = this.comandosEspec(t, resto); if (r0 !== false) return r0; }
     // respostas a uma pergunta da Marina
     if (this.s.conf && this.responderConf(t)) return;
-    if (s.pend) { if (/^(sim|isso|confirma|confirmo|pode|correto|certo|claro)\b/.test(t)) return this.confirmarPend(); if (/^(nao|negativo|deixa|esquece|cancela)\b/.test(t)) return this.diz('Tudo bem, Doutora. Não mudei nada.', '', { pend: null }); }
+    if (s.pend) { if (/^(sim|isso|confirma|confirmo|pode|correto|certo|claro)\b/.test(t)) return this.confirmarPend(); if (/^(nao|negativo|deixa|esquece|cancela)\b/.test(t)) return this.diz('Tudo bem, não mudei nada.', '', { pend: null }); }
     if (/^(amplia|ampliar|volta pro meio|vem para o meio|tela cheia|aparece)\b/.test(t)) return this.diz('Estou aqui, Doutora.', '', { modo: 'cheio' });
     if (/^(como (e que )?(esta|ta|ficou|vai|anda) (o |esse |este |meu )?laudo|como (esta|ta|ficou) (ate agora|tudo)|como estamos|resumo|faz um resumo|me (mostra|mostre|da|de|passa|fala) (o )?(resumo|laudo)|mostra (o )?(laudo|resumo)|o que (tem|ja tem|ja coloquei) no laudo|o que (falta|ainda falta)|ve o laudo|le o laudo|ler o laudo|leia o laudo|status do laudo|situacao do laudo|como ficou)\b/.test(t)) return this.mostrarResumo();
     if (/^(le |ler |leia |qual (e )?|me (diz|fala|le) |como (esta|ficou) )?(a |qual a )?conclusao( desse laudo| do laudo| deste laudo| final)?( pra mim| para mim)?( antes de (eu )?(fechar|finalizar|assinar))?\??$/.test(t)) {
-      const ctx0 = this.o.contexto(); if (!ctx0 || !ctx0.L) return this.diz('Doutora, não tem laudo aberto agora.');
-      const Lb0 = this.laudoBranch(ctx0); return this.encosta('Conclusão: “' + (Lb0.conclusao || 'nenhuma ainda') + '”. Tudo certo, Doutora?'); }
+      const ctx0 = this.o.contexto(); if (!ctx0 || !ctx0.L) return this.diz('Nenhum laudo aberto, Doutora.');
+      const Lb0 = this.laudoBranch(ctx0); return this.encosta('Conclusão: “' + (Lb0.conclusao || 'nenhuma ainda') + '”.'); }
     { const ma = t.match(/^(.+?) (?:no|do) laudo d[oa] (paciente anterior|anterior|ultima paciente|ultimo paciente|(?:paciente )?[a-z]+(?: [a-z]+)?)$/);
       if (ma) { const ps = this.pacientes(), ctx0 = this.o.contexto(), i0 = ctx0 ? ps.findIndex(p => ctx0.key.startsWith(p.code + '|')) : -1;
         const alvo = /anterior|ultim/.test(ma[2]) ? ps[i0 - 1] : ps.find(p => this.motor.norm(p.nome).split(' ').some(w => w.length > 2 && ma[2].split(' ').includes(w)));
         if (alvo) { const r0 = this.o.focar ? this.o.focar(alvo.code, alvo.exames[0]) : false;
-          if (r0 === 'ok') { MZ.gravar('econ.marina.foco', { code: alvo.code, ex: alvo.exames[0], de: this.o.onde, t: Date.now() }); this.diz('Reabri o laudo de ' + MZ.curto(alvo.nome) + ', Doutora.'); return this.processar('Marina, ' + ma[1], 'texto'); }
-          if (r0 === 'comecar') return this.diz('Doutora, o atendimento de ' + MZ.curto(alvo.nome) + ' ainda não começou. Quer que eu comece?', '', { pend: { tipo: 'comecar', code: alvo.code, nome: MZ.curto(alvo.nome) } }); } } }
+          if (r0 === 'ok') { MZ.gravar('econ.marina.foco', { code: alvo.code, ex: alvo.exames[0], de: this.o.onde, t: Date.now() }); this.diz('Abri o laudo de ' + MZ.curto(alvo.nome) + '.'); return this.processar('Marina, ' + ma[1], 'texto'); }
+          if (r0 === 'comecar') return this.diz('O atendimento de ' + MZ.curto(alvo.nome) + ' não começou. Começo?', '', { pend: { tipo: 'comecar', code: alvo.code, nome: MZ.curto(alvo.nome) } }); } } }
     if (/^(tem sim|tinha sim)\b|\b(traz|traga|trazer) de volta\b|\b(voce|vc) (rejeitou|tirou|apagou|confirmou)\b|\b(volta|voltar) (a|essa|aquela) sugestao\b/.test(t)) return this.desfazer();
     if (/^(desfaz|desfazer|volta|voltar|tira a ultima|tirar a ultima|apaga isso|cancela isso)\b/.test(t) || /\b(quero|queria|pode|vamos|preciso)\s+(desfazer|desfaz|voltar atras)\b|\b(desfaz|desfazer|desfaca)\s*(isso|isto|o que (voce|a senhora) fez|essa rejeicao|a rejeicao|o rejeitar)?$/.test(t)) return this.desfazer();
     if (/^(aprova|aprovar|confirma|confirmar) (tudo|todas|todos)/.test(t)) {
-      if (this.o.onde !== 'pc') return this.diz('Doutora, a aprovação fica no PC, com a senhora olhando o laudo.');
+      if (this.o.onde !== 'pc') return this.diz('Doutora, a aprovação é no PC.');
       return this.o.aprovarTudo ? this.o.aprovarTudo() : null; }
     if (this.selecionar(t)) return;
     m = t.match(/^(?:procura|procure|busca|busque|pesquisa|quais (?:sao )?as frases|que frases|me mostra|mostra)\s+(?:as |uma |alguma )?(?:frases? )?(?:de |do |da |dos |das |com |sobre |para )?(.+)$/);
@@ -455,14 +457,14 @@ class MarinaAssistente {
     const fe = a0.tipo === 'frase' && this.motor.FR[a0.id] ? this.motor.FR[a0.id].estrutura : ['normal', 'remover_estrutura'].includes(a0.tipo) ? a0.estrutura : null;
     if (Lb && fe && !r.porAlias) { const c0 = { ctx, Lb };
       if (!this.estDoExame(c0).includes(fe)) { const d = this.pedeEscrita(t) ? this.ditadoLivre(resto, t, c0, r) : false; if (d !== false) return d;
-        return this.diz('Doutora, isso parece ser de ' + fe + ', que não faz parte de ' + ctx.exame + '. Para escrever do jeito que a senhora falou, diga “escreve” e o texto. Para incluir a estrutura, diga “adiciona a estrutura ' + fe.toLowerCase() + '”.'); } }
-    if (r.tipo === 'agenda_info') return this.diz(r.resposta + ' Mais alguma coisa, Doutora?', 'local');
+        return this.diz('Doutora, ' + fe + ' não é deste exame. Diga “adiciona a estrutura ' + fe.toLowerCase() + '” ou “escreve” e o texto.'); } }
+    if (r.tipo === 'agenda_info') return this.diz(r.resposta, 'local');
     if (r.tipo === 'agenda' && !r.precisaConfirmar) { this.set({ pend: { tipo: 'agenda', acoes: r.acoes, txt: '' } }); return this.confirmarAgenda(r.resposta); }
     if (r.precisaConfirmar) return this.diz('Doutora, confirma? ' + r.resposta.replace(/ Diga "sim"( para confirmar)?\./, ''), 'local', { pend: { tipo: 'agenda', acoes: r.acoes, txt: r.resposta.replace(/ Diga "sim"( para confirmar)?\./, '') } });
     if (a0.tipo === 'exame') return this.abrirExame(a0.exame);
-    if (!ctx || !ctx.L) return this.diz('Doutora, não tem laudo aberto agora. ' + (this.o.semLaudo || 'Diga o nome do paciente que eu abro para a senhora.'));
+    if (!ctx || !ctx.L) return this.diz('Nenhum laudo aberto, Doutora. ' + (this.o.semLaudo || 'Qual paciente?'));
     if (a0.tipo === 'ler') return this.mostrarResumo();
-    if (a0.tipo === 'pronto') return this.diz('Certo, Doutora. Quando terminar de aprovar as sugestões, é só marcar o laudo como pronto no PC.');
+    if (a0.tipo === 'pronto') return this.diz('Certo. Depois de aprovar as sugestões, marque “pronto” no PC.');
     if (r.tipo === 'nao_laudo') return this.diz(r.resposta);
     if (a0.tipo === 'ensinar') { this.motor.aprender(this.motor.chaveAlias(this.motor.norm(a0.falou)), this.motor.FR[a0.id], a0.falou); this.gravarAprendido(); return this.diz('Anotado, Doutora! ' + r.resposta, 'aprendido'); }
     if (a0.tipo === 'aprender_frase' || a0.tipo === 'aprender_conclusao') { this.guardarNaBiblioteca(a0, ctx.exame); return this.diz('Anotado, Doutora! ' + r.resposta, 'aprendido'); }
@@ -474,13 +476,13 @@ class MarinaAssistente {
       const doExame = this.estDoExame({ ctx, Lb });
       const lista = (r.sugestoes && r.sugestoes.length ? r.sugestoes : []).filter(o => o.conclusao || doExame.includes(o.estrutura)).slice(0, 4);
       if (r.tipo !== 'duvida' && a0.id !== undefined && !lista.some(o => o.id === a0.id && !!o.conclusao === (r.tipo === 'conclusao'))) lista.unshift(r.tipo === 'conclusao' ? { conclusao: true, id: a0.id, texto: this.motor.CO[a0.id].texto, valores: a0.valores } : { id: a0.id, estrutura: a0.estrutura, texto: this.motor.FR[a0.id].texto, valores: a0.valores });
-      if (!lista.length) return this.diz('Doutora, não entendi como comando e não achei no seu banco. Para escrever no laudo, comece com “escreve”, por exemplo: “escreve pequeno cisto de 0,8 cm”. Para ver o que eu entendo, diga “ajuda”.');
+      if (!lista.length) return this.diz('Não entendi, Doutora. Para ditar texto, comece com “escreve”.');
       return this.perguntar(lista, resto, r.ensinar ? 'ensinar' : 'frase');
     }
     const ids = this.propor(r.acoes, M, ctx, resto);
-    if (!ids.length) return this.diz('Doutora, isso já está assim no laudo.', 'local');
-    if (r.tipo === 'normal_tudo') return this.encosta(this.feito() + ' Deixei os campos com o padrão normal e a conclusão normal, esperando a sua aprovação. Quer revisar ou finalizar?', 'local', { festa: Date.now() });
-    if (a0.tipo === 'valores') { const p0 = MZ.propostasDe(ctx.key).find(x => ids.includes(x.id)); return this.encosta('Medida atualizada, Doutora: “' + this.curto(MZ.preencher(p0 ? p0.nova : { t: '', v: {} }), 90) + '”. ' + this.ondeFica(), 'local'); }
+    if (!ids.length) return this.diz('Isso já está no laudo.', 'local');
+    if (r.tipo === 'normal_tudo') return this.encosta(this.feito() + ' Tudo no normal, em amarelo. Revisa ou finaliza?', 'local', { festa: Date.now() });
+    if (a0.tipo === 'valores') { const p0 = MZ.propostasDe(ctx.key).find(x => ids.includes(x.id)); return this.encosta('Medida atualizada. ' + this.ondeFica(), 'local'); }
     if (a0.tipo === 'livre') {
       const frag = (a0.texto.match(/(?:compat[ií]vel com|sugestiv[oa] de|sinais de|aspecto de|indicando)\s+(.+?)\.?$/i) || [])[1];
       const base = new Set(this.motor.tokens((frag || a0.texto).replace(/\bgrau (1|2|3|i|ii|iii)\b/gi, (x, g) => this.motor.GRAU[g.toLowerCase()])));
@@ -488,11 +490,11 @@ class MarinaAssistente {
       let op = null;
       if (cand && cand.s >= 0.6 && !(Lb2.conclusao || '').includes(cand.c.texto)) op = { conclusao: true, id: cand.c.id, texto: cand.c.texto, valores: [] };
       else if (frag) { const g = frag.replace(/\bgrau (1|um)\b/i, 'grau I').replace(/\bgrau (2|dois)\b/i, 'grau II').replace(/\bgrau (3|tr[eê]s)\b/i, 'grau III'); op = { conclusao: true, livre: true, texto: 'Sinais de ' + g.replace(/\.$/, '') + '.' }; }
-      return this.encosta('Texto inserido no campo “' + a0.estrutura + '”, Doutora.' + (op ? ' Quer que eu já adicione na conclusão: “' + this.curto(op.texto, 90) + '”?' : ' ' + this.ondeFica()), 'local', op ? { conf: { lista: [op], i: 0, falou: resto, chave: '', modo: 'habito' } } : {}); }
+      return this.encosta('Escrevi em ' + a0.estrutura + '.' + (op ? ' Ponho na conclusão “' + this.trecho(op.texto) + '”?' : ' ' + this.ondeFica()), 'local', op ? { conf: { lista: [op], i: 0, falou: resto, chave: '', modo: 'habito' } } : {}); }
     const fr = a0.tipo === 'frase' && this.motor.FR[a0.id], hab = fr && this.conclusaoHabitual(fr, this.laudoBranch(ctx));
     const jun = !hab && fr && this.fraseHabitual(fr, this.laudoBranch(ctx));
-    const extraHab = hab ? ' Nos seus laudos com essa frase, a senhora costuma concluir: “' + this.curto(hab.texto, 100) + '”. Coloco também?' : jun ? ' Costuma vir junto, em ' + jun.f.estrutura + ': “' + this.curto(jun.f.texto, 90) + '”. Coloco também?' : '';
-    this.encosta(this.feito() + ' Pedi para ' + this.descreverPedido(ids, ctx) + '. ' + this.ondeFica() + extraHab, r.porAlias ? 'aprendido' : 'local', { festa: Date.now(), ...(hab ? { conf: { lista: [{ conclusao: true, livre: true, texto: hab.texto }], i: 0, falou: resto, chave: '', modo: 'habito' } } : jun ? { conf: { lista: [{ id: jun.f.id, estrutura: jun.f.estrutura, texto: jun.f.texto, valores: [] }], i: 0, falou: resto, chave: '', modo: 'busca' } } : {}) });
+    const extraHab = hab ? ' Ponho também na conclusão “' + this.trecho(hab.texto) + '”?' : jun ? ' Ponho também em ' + jun.f.estrutura + ' “' + this.trecho(jun.f.texto) + '”?' : '';
+    this.encosta(this.feito() + ' ' + this.descreverPedido(ids, ctx) + '. ' + this.ondeFica() + extraHab, r.porAlias ? 'aprendido' : 'local', { festa: Date.now(), ...(hab ? { conf: { lista: [{ conclusao: true, livre: true, texto: hab.texto }], i: 0, falou: resto, chave: '', modo: 'habito' } } : jun ? { conf: { lista: [{ id: jun.f.id, estrutura: jun.f.estrutura, texto: jun.f.texto, valores: [] }], i: 0, falou: resto, chave: '', modo: 'busca' } } : {}) });
     setTimeout(() => this.set({ festa: 0 }), 1700);
   }
   // É pedido de laudo/agenda? Precisa citar uma estrutura, um exame, um verbo de comando ou palavras fortes do banco da Doutora.
@@ -510,13 +512,13 @@ class MarinaAssistente {
     if (curto && origem === 'voz') { if (agora - (this.ultNaoEnt || 0) < 15000) return this.set({ estado: this.s.ouvindo ? 'ouvindo' : 'parada' }); this.ultNaoEnt = agora; return this.diz(this.sorteia(['Pois não, Doutora?', 'Diga, Doutora.'])); }
     if (agora - (this.ultNaoEnt || 0) < 8000) return this.set({ estado: this.s.ouvindo ? 'ouvindo' : 'parada' });
     this.ultNaoEnt = agora;
-    return this.diz(this.sorteia(['Desculpe, Doutora, não entendi. A senhora pode repetir de outro jeito?', 'Hum, essa eu não peguei, Doutora. Pode falar de novo?']));
+    return this.diz(this.sorteia(['Não entendi, Doutora. Pode repetir?', 'Essa eu não peguei. Repete?']));
   }
   descreverPedido(ids, ctx) {
     const p = MZ.propostasDe(ctx.key).find(x => ids.includes(x.id)) || {};
-    const txt = p.nova ? '“' + this.curto(MZ.preencher(p.nova), 80) + '”' : '';
-    return { incluir: 'incluir em ' + p.est + ' ' + txt, trocar: 'trocar em ' + p.est + ' por ' + txt, tirar: 'tirar de ' + p.est + ' a linha “' + this.curto(p.alvo || '', 60) + '”',
-      tirar_estrutura: 'tirar ' + p.est + ' do laudo', normal: 'deixar ' + p.est + ' com o texto normal do modelo', conclusao: 'pôr na conclusão ' + txt }[p.tipo] || 'fazer a mudança';
+    const txt = p.nova ? '“' + this.trecho(MZ.preencher(p.nova)) + '”' : '';
+    return { incluir: p.est + ': ' + txt, trocar: p.est + ', troca por ' + txt, tirar: 'Sai de ' + p.est + ': “' + this.trecho(p.alvo || '') + '”',
+      tirar_estrutura: p.est + ' sai do laudo', normal: p.est + ' volta ao texto normal', conclusao: 'Conclusão: ' + txt }[p.tipo] || 'Mudança feita';
   }
   editarProposta(key, id, t2) {
     const p = MZ.propostasDe(key).find(x => x.id === id); if (!p) return null;
@@ -558,45 +560,45 @@ class MarinaAssistente {
   irParaEstrutura(nome, c) {
     MZ.selecionarEst(c.ctx.key, nome); if (this.o.mudou) this.o.mudou();
     const n = MZ.numeros(c.Lb)[nome], pend = MZ.propostasDe(c.ctx.key).filter(p => p.est === nome).length, rev = MZ.revisadas(c.ctx.key)[nome];
-    return this.encosta('Estrutura ' + n + ', ' + nome + (pend ? ', com ' + pend + (pend === 1 ? ' sugestão esperando' : ' sugestões esperando') : rev ? ', já revisada' : '') + '. Pode falar, Doutora.', 'local');
+    return this.encosta('Estrutura ' + n + ', ' + nome + (pend ? ', com ' + pend + (pend === 1 ? ' sugestão esperando' : ' sugestões esperando') : rev ? ', já revisada' : '') + '.', 'local');
   }
   navegar(passo, c) {
     const nomes = c.Lb.ests.map(e => e.nome); let i = nomes.indexOf(MZ.selecao(c.ctx.key));
     i = i < 0 ? (passo > 0 ? 0 : nomes.length - 1) : i + passo;
-    if (i < 0) return this.diz('Doutora, essa já é a primeira estrutura.');
-    if (i >= nomes.length) return this.diz('Doutora, essa é a última estrutura. Depois dela vem a conclusão.');
+    if (i < 0) return this.diz('Essa já é a primeira estrutura.');
+    if (i >= nomes.length) return this.diz('Essa é a última estrutura.');
     return this.irParaEstrutura(nomes[i], c);
   }
   listarOpcoes(nome, c) {
     MZ.selecionarEst(c.ctx.key, nome); const usos = this.motor.A.usos || {};
     const lista = this.motor.FR.filter(f => f.estrutura === nome).map((f, i) => ({ f, u: usos[f.estrutura + '|' + f.texto] || 0, i })).sort((a, b) => b.u - a.u || a.i - b.i)
       .map(x => ({ id: x.f.id, estrutura: nome, chave: x.f.chave, texto: x.f.texto, valores: [] }));
-    if (!lista.length) return this.diz('Doutora, não tenho frases de ' + nome + ' no seu banco ainda. Pode ditar, que eu escrevo do jeito que a senhora falar.');
+    if (!lista.length) return this.diz('Não tenho frases de ' + nome + '. Pode ditar.');
     return this.mostrarOpcoes(lista, 'listar ' + nome, 'busca', 'frases de ' + nome);
   }
   listarEstruturas(c) {
     const ja = new Set(c.Lb.ests.map(e => e.nome)), mo = this.motor.M[c.ctx.exame] && this.motor.M[c.ctx.exame][c.Lb.mi || 0], doExame = mo ? mo[5].map(x => x[0]) : [];
     const nomes = [...new Set([...doExame, ...[...this.motor.ESTRUTURAS].sort((a, b) => a.localeCompare(b))])].filter(n => !ja.has(n));
-    if (!nomes.length) return this.diz('Doutora, todas as estruturas que eu conheço já estão no laudo. Para uma nova, diga “adiciona a estrutura” e o nome.');
+    if (!nomes.length) return this.diz('Todas as estruturas já estão no laudo.');
     return this.mostrarOpcoes(nomes.map(n => ({ estruturaNova: true, estrutura: n, texto: n })), 'estruturas', 'estruturas', 'estruturas');
   }
   listarConclusoes(c) {
     const lista = this.motor.CO.filter(x => !x.exame || x.exame === c.ctx.exame).map(x => ({ conclusao: true, id: x.id, texto: x.texto, valores: [] }));
-    if (!lista.length) return this.diz('Doutora, não tenho conclusões guardadas para ' + c.ctx.exame + '.');
+    if (!lista.length) return this.diz('Não tenho conclusões de ' + c.ctx.exame + '.');
     return this.mostrarOpcoes(lista, 'conclusões', 'busca', 'conclusões');
   }
   maisOpcoes() {
-    const c = this.s.conf; if (!c || !c.todas) return this.diz('Doutora, não tem lista aberta agora.');
+    const c = this.s.conf; if (!c || !c.todas) return this.diz('Não tem lista aberta.');
     const pag = c.pag + 1, lista = c.todas.slice(pag * MZ.POR_PAGINA, (pag + 1) * MZ.POR_PAGINA);
-    if (!lista.length) { this.set({ conf: { ...c, lista: c.todas.slice(0, MZ.POR_PAGINA), pag: 0, i: -1 } }); return this.diz('Doutora, acabaram as opções. Voltei para as primeiras.'); }
+    if (!lista.length) { this.set({ conf: { ...c, lista: c.todas.slice(0, MZ.POR_PAGINA), pag: 0, i: -1 } }); return this.diz('Acabaram. Voltei às primeiras.'); }
     this.set({ conf: { ...c, lista, pag, i: -1 } });
-    return this.diz('Mais ' + lista.length + ' opções na tela, Doutora. A numeração começa de novo na primeira.');
+    return this.diz('Mais ' + lista.length + ' na tela.');
   }
   lerOpcoes(idxs) {
-    const c = this.s.conf; if (!c) return this.diz('Doutora, não tem lista aberta agora.');
+    const c = this.s.conf; if (!c) return this.diz('Não tem lista aberta.');
     const ns = ['Primeira', 'Segunda', 'Terceira', 'Quarta', 'Quinta', 'Sexta', 'Sétima', 'Oitava', 'Nona', 'Décima', 'Décima primeira', 'Décima segunda'];
     const it = (idxs && idxs.length ? idxs : c.lista.map((_, i) => i)).filter(i => c.lista[i]);
-    if (!it.length) return this.diz('Doutora, essa opção não existe. São ' + c.lista.length + ' na tela.');
+    if (!it.length) return this.diz('Só tem ' + c.lista.length + ' na tela.');
     if (idxs && idxs.length === 1) this.set({ conf: { ...c, i: idxs[0] } });
     return this.diz(it.map(i => ns[i] + ': ' + this.curto(c.lista[i].texto, idxs && idxs.length === 1 ? 400 : 110) + '.').join(' ') + (idxs && idxs.length === 1 ? ' Coloco essa?' : ''), 'local');
   }
@@ -606,16 +608,16 @@ class MarinaAssistente {
     const usos = this.motor.A.usos || {}, ja = new Set(c.Lb.ests.filter(e => e.nome === nome).flatMap(e => e.linhas.map(l => l.t)));
     const lista = this.motor.FR.filter(f => f.estrutura === nome && !ja.has(f.texto)).map((f, i) => ({ f, u: usos[f.estrutura + '|' + f.texto] || 0, i }))
       .sort((a, b) => b.u - a.u || (a.f.doModelo ? 1 : 0) - (b.f.doModelo ? 1 : 0) || a.i - b.i).slice(0, 3).map(x => ({ id: x.f.id, estrutura: nome, chave: x.f.chave, texto: x.f.texto, valores: [] }));
-    if (!lista.length) return this.diz('Doutora, não tenho descrições de ' + nome + ' no seu banco ainda. Pode ditar o achado, ou dizer “escreve” e o texto, que eu anoto.');
+    if (!lista.length) return this.diz('Não tenho descrições de ' + nome + '. Pode ditar.');
     this.set({ conf: { lista, i: -1, falou: 'descrição de ' + nome, chave: '', modo: 'busca' } });
-    return this.diz('Para ' + nome + ', no seu banco tem: ' + lista.map((o, i) => ['primeira', 'segunda', 'terceira'][i] + ', “' + this.curto(o.texto, 80) + '”').join('; ') + '. Qual eu coloco? Ou dite o achado, Doutora.', 'local');
+    return this.diz(nome + ': ' + lista.map((o, i) => ['primeira', 'segunda', 'terceira'][i] + ', “' + this.trecho(o.texto) + '”').join('; ') + '. Qual coloco?', 'local');
   }
   // §7 incluir uma estrutura que não está no laudo, no lugar dela no modelo, com o campo vazio (provisória)
   incluirEstrutura(falado, c, calado) {
     const conhecidos = [...new Set([...this.motor.ESTRUTURAS, ...Object.keys(this.motor.ESTR_ALIAS)])], nf = this.motor.norm(falado).replace(/[.!?]$/, '');
     let nome = conhecidos.find(x => this.motor.norm(x) === nf);
     if (!nome) { const tk = new Set(this.motor.tokens(nf)); const e = tk.size <= 2 ? this.motor.acharEstrutura(tk, null) : null; nome = e && this.motor.tokens(e).some(w => tk.has(w)) ? e : falado.trim().replace(/[.!?]$/, '').replace(/^\S/, ch => ch.toUpperCase()); }
-    if (c.Lb.ests.some(e => e.nome === nome)) { MZ.selecionarEst(c.ctx.key, nome); if (calado) return; return this.diz('Doutora, ' + nome + ' já está no laudo: é a estrutura ' + MZ.numeros(c.Lb)[nome] + '. Pode ditar a descrição.'); }
+    if (c.Lb.ests.some(e => e.nome === nome)) { MZ.selecionarEst(c.ctx.key, nome); if (calado) return; return this.diz(nome + ' já está no laudo, estrutura ' + MZ.numeros(c.Lb)[nome] + '. Pode ditar.'); }
     const mo = this.motor.M[c.ctx.exame] && this.motor.M[c.ctx.exame][c.Lb.mi || 0], ordem = mo ? mo[5].map(x => x[0]) : [], io = ordem.indexOf(nome);
     const pos = io >= 0 ? (ordem.slice(0, io).reverse().find(n => c.Lb.ests.some(e => e.nome === n)) || 'inicio') : undefined;
     const p = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tipo: 'incluir_estrutura', est: nome, estNova: true, pos, origem: this.o.onde, falou: falado, quando: new Date().toTimeString().slice(0, 5) };
@@ -623,7 +625,7 @@ class MarinaAssistente {
     MZ.registrar(c.ctx.key, { acao: 'propor', id: p.id, est: nome, tipo: p.tipo, txt: MZ.textoProp(p), descricao: MZ.descrever(p), falou: falado, ...this.quem() });
     MZ.selecionarEst(c.ctx.key, nome);
     this.set({ hist: [...this.s.hist, { tipo: 'prop', key: c.ctx.key, ids: [p.id] }].slice(-20) }); if (this.o.mudou) this.o.mudou();
-    if (calado) return; return this.encosta(this.feito() + ' Incluí a estrutura ' + nome + (pos === 'inicio' ? ' no começo do laudo' : pos ? ' depois de ' + pos + ', como no modelo' : ' no fim do laudo') + ', com o campo vazio para a descrição. Fica em amarelo até a senhora confirmar.', 'local');
+    if (calado) return; return this.encosta(this.feito() + ' ' + nome + (pos === 'inicio' ? ' no começo' : pos ? ' depois de ' + pos : ' no fim') + ', em amarelo.', 'local');
   }
   // limpa o que o reconhecimento de voz põe no meio do comando (vírgula, ponto, "abri", ordem trocada)
   prepT(t) {
@@ -651,7 +653,7 @@ class MarinaAssistente {
     const nova = { t: this.formatarDitado(texto), c: [], v: {} };
     if (!nova.t) return this.diz('O que eu escrevo na conclusão, Doutora?');
     this.proporDireto({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tipo: 'conclusao', modo, nova, origem: this.o.onde, falou: falou || texto, quando: new Date().toTimeString().slice(0, 5) }, c);
-    return this.encosta(this.feito() + (modo === 'trocar' ? ' A conclusão passa a ser: “' : ' Acrescentei na conclusão: “') + this.curto(nova.t, 100) + '”. ' + this.ondeFica(), 'local');
+    return this.encosta(this.feito() + (modo === 'trocar' ? ' Conclusão nova: “' : ' Na conclusão: “') + this.trecho(nova.t) + '”. ' + this.ondeFica(), 'local');
   }
   // números de linha ditos de vários jeitos: "3", "3 e 4", "3, 4 e 5", "3 a 5", "da 3 até a 5"
   numerosDe(s) { const m = s.match(/(\d{1,3})\s*(?:a|ate|ate a|até|até a)\s*(?:linha\s+)?(\d{1,3})/); if (m && +m[2] >= +m[1] && +m[2] - +m[1] < 30) return Array.from({ length: +m[2] - +m[1] + 1 }, (_, i) => +m[1] + i); return (s.match(/\d{1,3}/g) || []).map(Number); }
@@ -669,63 +671,63 @@ class MarinaAssistente {
     const M = MZ.laudoParaMotor(c.Lb, c.ctx.exame);
     if (!this.estDoExame(c).includes(f.estrutura) && !c.Lb.ests.some(e => e.nome === f.estrutura)) this.incluirEstrutura(f.estrutura, c, true);
     const ids = this.propor([{ tipo: 'frase', id: f.id, valores: [], modo: 'auto' }], M, c.ctx, falou);
-    if (!ids.length) return this.diz('Doutora, essa frase já está no laudo.');
-    return this.encosta(this.feito() + ' Pedi para ' + this.descreverPedido(ids, c.ctx) + '. ' + this.ondeFica(), 'local');
+    if (!ids.length) return this.diz('Essa frase já está no laudo.');
+    return this.encosta(this.feito() + ' ' + this.descreverPedido(ids, c.ctx) + '. ' + this.ondeFica(), 'local');
   }
   // todos os jeitos de pedir as coisas do laudo que não são ditado (pedido de 07/12: "prever todo tipo de comando")
   comandosGerais(t, resto) {
-    const c = this.ctxLaudo(), sem = () => this.diz('Doutora, diga primeiro o paciente: “abre a Maria”, por exemplo.'), pal = t.split(' ').length; let m;
+    const c = this.ctxLaudo(), sem = () => this.diz('Qual paciente, Doutora?'), pal = t.split(' ').length; let m;
     const calar = () => { try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = Date.now() + 300; };
     // "pare, não quero que você fique lendo…", "não leia, espere o comando"
     if (/^(pare|chega|espera|espere)\b/.test(t) && pal > 3 || /^(nao (leia|le|precisa ler|fique lendo|fica lendo)|so (leia|le) quando|espere? (o|os) comando)/.test(t)) {
-      calar(); return this.diz('Parei, Doutora. Só leio quando a senhora pedir: “ler a primeira”, “ler a linha 3”, “ler a conclusão”.'); }
+      calar(); return this.diz('Parei. Só leio quando pedir.'); }
     // ajuda
     if (/^(ajuda|socorro|o que (eu )?(posso|consigo) (falar|dizer|pedir)|quais (sao )?(os )?comandos|me (ajuda|explica) (os comandos|o que falar)|lista de comandos|comandos)\b/.test(t))
-      return this.diz('Doutora, a lista completa está na tela, em “Comandos da Marina”. Alguns: adicionar estrutura, adicionar linha no fígado, coloque a terceira, ler a primeira, editar linha 3, confirmar linha 1, marcar como revisada, desfaz e confirmar laudo.', '', { ajuda: true });
+      return this.diz('Está na tela, em “Comandos da Marina”.', '', { ajuda: true });
     // pedido grande para a Marina (não é ditado): "eu quero que você…", "não quero que você saia lendo…"
     if (pal >= 12 && /\b(voce|vc|minha assistente|a marina)\b/.test(t) && /\b(quero que|nao quero|queria que|tem que|precisa|gostaria|deve|devia)\b/.test(t) && !/^(escreve|anota|coloca|aprende)\b/.test(t)) {
       calar(); const l = MZ.ler('econ.marina.pedidosDra') || []; l.push({ quando: new Date().toISOString(), texto: resto }); MZ.gravar('econ.marina.pedidosDra', l.slice(-50));
-      return this.diz('Entendi, Doutora. Anotei o seu pedido para melhorar a Marina. Não mudei nada no laudo.'); }
+      return this.diz('Anotei o pedido, Doutora. Obrigada!'); }
     // ---- mudar de lugar: linhas e estruturas (Esp. §11) ----
     { const rm = this.cmdMover(t, c, resto); if (rm !== null) return rm; }
     // ---- estrutura inteira: "remove a estrutura 5", "preencher normal o fígado", "deixa o fígado normal" ----
     if (c && (m = t.match(/^(?:remove|remover|tira|tirar|apaga|apagar|exclui|excluir|retira|retirar|deleta|deletar)\s+(?:a\s+)?estrutura\s+(.+)$/))) {
-      const nome = this.estNoTexto(m[1], c, true); if (!nome) return this.diz('Doutora, não achei a estrutura ' + m[1] + ' neste laudo.');
+      const nome = this.estNoTexto(m[1], c, true); if (!nome) return this.diz('Não achei ' + m[1] + ' neste laudo.');
       return this.processar('Marina, tira o ' + nome.toLowerCase(), 'texto'); }
     if (c && ((m = t.match(/^(?:preencher|preenche|preencha|deixa|deixar|deixe|coloca|coloque|volta|voltar|bota|poe)\s+(?:o |a )?(?:texto )?normal\s+(?:n[oa]s? |d[oa]s? |em |pr[oa] |para o |para a |o |a )?(.+)$/)) || (m = t.match(/^(?:deixa|deixar|deixe|coloca|coloque|volta|voltar)\s+(?:o |a )?(.+?)\s+(?:como )?normal$/)))) {
       const nome = this.estNoTexto(m[1], c, true); if (nome) return this.processar('Marina, ' + nome.toLowerCase() + ' normal', 'texto'); }
     // ---- reabrir o laudo confirmado ----
     if (c && /^(?:reabrir|reabre|reabra|abrir de novo|abre de novo|desbloquear|desbloqueia|voltar a editar|volta a editar|corrigir|destravar|destrava)\s+(?:o |a )?(?:laudo|exame)$/.test(t)) {
-      if (!this.exameConfirmado(c.ctx.key)) return this.diz('Doutora, o laudo já está aberto para mudanças.');
+      if (!this.exameConfirmado(c.ctx.key)) return this.diz('O laudo já está aberto.');
       MZ.registrar(c.ctx.key, { acao: 'reabrir', est: 'Laudo', txt: 'Laudo reaberto para correção', ...this.quem() }); if (this.o.mudou) this.o.mudou();
-      return this.diz('Pronto, Doutora. Reabri o laudo para correção. Quando terminar, diga “confirmar laudo”.'); }
-    if (/^(?:mas |e )?(?:eu )?nao (?:pedi|mandei|falei|disse|quero isso|era isso)\b|^(?:voce|vc) (?:errou|entendeu errado|colocou errado)/.test(t)) { const n = c ? MZ.propostasDe(c.ctx.key).length : 0; return this.diz('Desculpe, Doutora. ' + (n ? 'Diga “desfaz” para tirar a última sugestão, ou “rejeitar tudo” para as ' + n + ' amarelas.' : 'Não ficou nada esperando. Se algo entrou errado, diga “desfaz”.')); }
-    if (/^(abre|abrir|abra)$/.test(t)) return this.diz('Abrir o quê, Doutora? Um paciente (“abre a Maria”) ou um exame (“abrir tireoide”)?');
-    if (/^(ler|le|leia)( a| o)? (primeira|segunda|terceira|quarta|quinta|sexta|setima|oitava|nona|decima|opcao \d+)$/.test(t) && !this.s.conf) return this.diz('Doutora, não tem lista aberta agora. Para ler uma linha, diga “ler a linha 3”.');
+      return this.diz('Pronto, laudo reaberto.'); }
+    if (/^(?:mas |e )?(?:eu )?nao (?:pedi|mandei|falei|disse|quero isso|era isso)\b|^(?:voce|vc) (?:errou|entendeu errado|colocou errado)/.test(t)) { const n = c ? MZ.propostasDe(c.ctx.key).length : 0; return this.diz('Desculpe, Doutora. ' + (n ? 'Diga “desfaz” ou “rejeitar tudo”.' : 'Diga “desfaz”.')); }
+    if (/^(abre|abrir|abra)$/.test(t)) return this.diz('Abrir qual paciente ou exame?');
+    if (/^(ler|le|leia)( a| o)? (primeira|segunda|terceira|quarta|quinta|sexta|setima|oitava|nona|decima|opcao \d+)$/.test(t) && !this.s.conf) return this.diz('Não tem lista aberta.');
     // ---- "escreve …": texto do jeito que a Doutora falou (na estrutura dita, na selecionada, ou em Descrição) ----
     if (c && /^(?:escreve|escreva|escrever|anota|anote|anotar|digita|digite|registra|registre)\b/.test(t)) { const d = this.ditadoLivre(resto, t, c, null, true); if (d !== false) return d; }
     // ---- campos de valor (especificação técnica §9–10): nunca inventa número; sem linha clara, pergunta ----
     if (c && /^(?:mostra|mostrar|mostre|quais|ler|le|leia|tem)\s+(?:os |as )?(?:campos|valores|medidas)\s+(?:vazios|vazias|sem preencher|sem preenchimento|em branco|faltando|que faltam)\b/.test(t)) {
       const NL = MZ.numerosLinhas(c.ctx.L), falta = []; c.ctx.L.ests.forEach((e, i) => e.linhas.forEach((l, j) => { const vz = (l.t.match(/\{c\d+\}/g) || []).filter(x => !(l.v && l.v[x.slice(1, -1)])).length; if (vz) falta.push('linha ' + NL[i][j] + (vz > 1 ? ' (' + vz + ' campos)' : '')); }));
-      return this.diz(falta.length ? 'Campos vazios, Doutora: ' + falta.join(', ') + '. Diga, por exemplo, “linha ' + falta[0].match(/\d+/)[0] + ', primeiro valor 10,5”.' : 'Doutora, não tem campo vazio neste laudo.', 'local'); }
+      return this.diz(falta.length ? 'Campos vazios: ' + falta.join(', ') + '.' : 'Nenhum campo vazio.', 'local'); }
     if (c && (m = t.match(/^(?:(?:a )?linha (\d{1,3})\s+)?(?:(?:altera|alterar|altere|muda|mudar|mude|troca|trocar|corrige|corrigir|coloca|coloque|preenche|preencher|preencha|poe)\s+)?(?:so |somente |apenas )?(?:o |a )?(primeiro|primeira|segundo|segunda|terceiro|terceira|quarto|quarta|1|2|3|4)\s+(?:valor|campo|medida|numero)(?:\s+d[ao]\s+linha\s+(\d{1,3}))?\s*(?:e|eh|é|para|pra|por|fica|com|:)?\s*(\d+(?:[.,]\d+)?)\s*(?:cm|mm|ml|cc)?$/))) {
       const nl = +(m[1] || m[3] || 0), qual = MZ.ordinais(m[2])[0], valor = m[4];
       let alvo = nl ? MZ.linhaPorNumero(c.ctx.L, nl) : null;
       if (!nl) { const sel = this.estAtual(c), cands = []; const NL = MZ.numerosLinhas(c.ctx.L); c.ctx.L.ests.forEach((e, i) => e.linhas.forEach((l, j) => { if ((!sel || e.nome === sel) && /\{c\d+\}/.test(l.t)) cands.push(NL[i][j]); }));
-        if (cands.length !== 1) return this.diz('De qual linha, Doutora? ' + (cands.length ? 'Têm campos as linhas ' + cands.slice(0, 6).join(', ') + '. ' : '') + 'Diga, por exemplo, “linha ' + (cands[0] || 8) + ', ' + m[2] + ' valor ' + valor + '”.');
+        if (cands.length !== 1) return this.diz('De qual linha, Doutora?' + (cands.length ? ' Têm campos: ' + cands.slice(0, 6).join(', ') + '.' : ''));
         alvo = MZ.linhaPorNumero(c.ctx.L, cands[0]); }
       if (!alvo) return this.diz('Doutora, não tem linha ' + nl + ' neste laudo.');
       const ks = (alvo.l.t.match(/\{c\d+\}/g) || []).map(x => x.slice(1, -1));
-      if (!ks.length) return this.diz('Doutora, essa linha não tem campo de valor.');
+      if (!ks.length) return this.diz('Essa linha não tem valor.');
       if (!ks[qual]) return this.diz('Doutora, essa linha tem ' + ks.length + (ks.length === 1 ? ' campo.' : ' campos.') + ' Qual deles?');
       const ps0 = MZ.propostasDe(c.ctx.key), p0 = ps0.find(p => p.tipo === 'trocar' && p.est === alvo.est && p.alvo === alvo.l.t && p.nova && p.nova.t === alvo.l.t);
       const nova = { t: alvo.l.t, c: alvo.l.c || [], v: { ...(alvo.l.v || {}), ...((p0 && p0.nova.v) || {}), [ks[qual]]: valor } };
       if (p0) { p0.nova = nova; MZ.gravarPropostas(c.ctx.key, ps0); this.visto[p0.id] = MZ.assinatura(p0); MZ.registrar(c.ctx.key, { acao: 'editar', id: p0.id, est: alvo.est, tipo: 'trocar', txt: MZ.preencher(nova), ...this.quem() }); if (this.o.mudou) this.o.mudou();
-        return this.encosta(this.feito() + ' Juntei na mesma sugestão: “' + this.curto(MZ.preencher(nova), 90) + '”. ' + this.ondeFica(), 'local'); }
+        return this.encosta(this.feito() + ' Juntei na mesma sugestão. ' + this.ondeFica(), 'local'); }
       this.proporDireto({ id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tipo: 'trocar', est: alvo.est, alvo: alvo.l.t, nova, origem: this.o.onde, falou: resto, quando: new Date().toTimeString().slice(0, 5) }, c);
-      return this.encosta(this.feito() + ' ' + ['Primeiro', 'Segundo', 'Terceiro', 'Quarto'][qual] + ' valor da linha ' + (nl || MZ.numerosLinhas(c.ctx.L).flat().find(n => MZ.linhaPorNumero(c.ctx.L, n).l === alvo.l)) + ': ' + valor + '. Fica: “' + this.curto(MZ.preencher(nova), 90) + '”. ' + this.ondeFica(), 'local'); }
+      return this.encosta(this.feito() + ' ' + ['Primeiro', 'Segundo', 'Terceiro', 'Quarto'][qual] + ' valor da linha ' + (nl || MZ.numerosLinhas(c.ctx.L).flat().find(n => MZ.linhaPorNumero(c.ctx.L, n).l === alvo.l)) + ': ' + valor + '. ' + this.ondeFica(), 'local'); }
     // ---- repetir ----
-    if (/^(repete|repita|repetir|pode repetir|repete por favor|fala de novo|diz de novo|fala outra vez|o que voce (disse|falou)|como e que e|nao ouvi|nao escutei)$/.test(t)) { const u = [...this.s.conversa].reverse().find(x => x.quem === 'marina'); return this.diz(u ? u.texto : 'Em que posso ajudar, Doutora?', u ? u.fonte : ''); }
+    if (/^(repete|repita|repetir|pode repetir|repete por favor|fala de novo|diz de novo|fala outra vez|o que voce (disse|falou)|como e que e|nao ouvi|nao escutei)$/.test(t)) { const u = [...this.s.conversa].reverse().find(x => x.quem === 'marina'); return this.diz(u ? u.texto : 'Pois não, Doutora?', u ? u.fonte : ''); }
     // ---- ler linhas: "ler linha 3", "o que está na linha 4", "ler linhas 3 e 4", "ler da linha 3 até a 5" ----
     const NUM = '(\\d{1,3}(?:\\s*(?:,|e|a|ate|ate a)\\s*(?:linha\\s+|a\\s+)?\\d{1,3})*)';
     if ((m = t.match(new RegExp('^(?:pode |marina )?(?:ler|le|leia|me le|me leia|le pra mim|ler pra mim|leia pra mim|repete|repetir|repita|fala|diz|me fala|me diz|o que (?:esta|ta|tem|diz|fala)(?: escrito)?|como (?:esta|ficou|ta)|qual (?:e|eh)(?: o texto)?|vai para|vai pra|ir para|mostra|mostrar)\\s+(?:a |as |o )?(?:da |na |nas |pela )?linhas?\\s+(?:da\\s+|de\\s+)?' + NUM + '\\??$')))) {
@@ -736,12 +738,12 @@ class MarinaAssistente {
       if (!todos.length) return this.diz('Doutora, ' + (nome ? nome + ' não tem linhas.' : 'o laudo não tem linhas.')); return this.lerLinhas([m[1] === 'ultima' ? todos[todos.length - 1] : todos[0]], c); }
     // ---- ler as sugestões que estão esperando ----
     if (c && /^(?:pode )?(?:ler|le|leia|me le|me fala|fala|diz|quais (?:sao )?|o que (?:esta|ta|tem))\s*(?:as |o )?(?:sugestoes|amarelas|linhas amarelas|alteracoes|pendencias|mudancas|que esta esperando|esperando|em amarelo)(?: esperando| pendentes| que faltam)?$/.test(t)) {
-      const ps = MZ.propostasDe(c.ctx.key); if (!ps.length) return this.diz('Doutora, não tem nenhuma sugestão esperando.');
+      const ps = MZ.propostasDe(c.ctx.key); if (!ps.length) return this.diz('Nenhuma sugestão esperando.');
       const ns = MZ.numerosSugestoes(c.ctx.L, ps); return this.diz(ps.length + (ps.length === 1 ? ' sugestão esperando. ' : ' sugestões esperando. ') + ps.map(p => 'Linha ' + ns[p.id] + ', ' + MZ.descrever(p).replace(/:$/, '') + (p.tipo === 'incluir_estrutura' && !p.nova ? '' : ': ' + this.curto(MZ.textoProp(p), 90).replace(/[.\s]+$/, ''))).join('. ') + '.', 'local'); }
     // ---- tirar várias linhas / a última ----
     if (c && (m = t.match(new RegExp('^(?:remove|remover|tira|tirar|apaga|apagar|exclui|excluir|retira|retirar|deleta|deletar)\\s+(?:as\\s+)?linhas\\s+' + NUM + '$')))) {
       const ns = this.numerosDe(m[1]); ns.forEach(n => this.linhaCmd('tirar', n, null, c));
-      return this.encosta(this.feito() + ' Pedi para tirar as linhas ' + ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] + '. ' + this.ondeFica()); }
+      return this.encosta(this.feito() + ' Saem as linhas ' + ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] + '. ' + this.ondeFica()); }
     if (c && (m = t.match(/^(?:remove|remover|tira|tirar|apaga|apagar|exclui|excluir|retira|retirar|deleta|deletar)\s+a\s+ultima\s+linha(?:\s+d[aeo]s?\s+(.+))?$/))) {
       const nome = m[1] ? this.estNoTexto(m[1], c, true) : this.estAtual(c), NL = MZ.numerosLinhas(c.ctx.L), todos = c.ctx.L.ests.map((e, i) => ({ e, ns: NL[i] })).filter(x => !nome || x.e.nome === nome).flatMap(x => x.ns);
       if (!todos.length) return this.diz('Doutora, não achei a última linha.'); return this.linhaCmd('tirar', todos[todos.length - 1], null, c); }
@@ -751,14 +753,14 @@ class MarinaAssistente {
     // ---- linha nova depois/antes de uma linha, sem o texto ainda ----
     if (c && (m = t.match(/^(?:adicionar|adiciona|acrescenta|acrescentar|inclui|incluir|insere|inserir|coloca|colocar|cria|criar|abre|abrir|nova|quero)\s+(?:uma\s+)?(?:nova\s+)?(?:linha|frase)\s+(?:nova\s+)?(depois|abaixo|embaixo|apos|antes|acima|em cima)\s+(?:da|de|do)\s+(?:linha\s+)?(\d{1,3})$/))) {
       let n = +m[2]; const x = MZ.linhaPorNumero(c.ctx.L, n); if (!x) return this.diz('Doutora, não tem linha ' + n + ' neste laudo.');
-      if (/antes|acima|em cima/.test(m[1])) { const ant = MZ.linhaPorNumero(c.ctx.L, n - 1); if (!ant || ant.est !== x.est) return this.diz('Doutora, a linha ' + n + ' é a primeira de ' + x.est + '. Eu coloco depois de uma linha: diga, por exemplo, “depois da linha ' + n + '”.'); n -= 1; }
+      if (/antes|acima|em cima/.test(m[1])) { const ant = MZ.linhaPorNumero(c.ctx.L, n - 1); if (!ant || ant.est !== x.est) return this.diz('A linha ' + n + ' é a primeira de ' + x.est + '. Diga “depois da linha ' + n + '”.'); n -= 1; }
       const y = MZ.linhaPorNumero(c.ctx.L, n);
-      return this.diz('O que eu escrevo depois da linha ' + n + ', Doutora? Pode falar, ou escolher na pesquisa que abri no laudo.', '', { pend: { tipo: 'texto', apos: n }, ed: { tipo: 'linha_apos', est: y.est, alvoT: y.l.t, num: n }, edVal: '', edQ: '' }); }
+      return this.diz('O que escrevo depois da linha ' + n + '?', '', { pend: { tipo: 'texto', apos: n }, ed: { tipo: 'linha_apos', est: y.est, alvoT: y.l.t, num: n }, edVal: '', edQ: '' }); }
     // ---- conclusão ----
     if (c && (m = t.match(/^(?:editar|edita|edite|corrige|corrigir|muda|mudar|altera|alterar|troca|trocar|reescreve|reescrever|substitui|substituir)\s+(?:a\s+)?conclusao(?:\s+(?:para|por|pra|com)\s+\S.*)?$/))) {
       const txt = resto.replace(/^.*?conclus[aã]o\s*(?:para|por|pra|com)?\s*/i, '');
       if (/\s(para|por|pra|com)\s+\S/.test(t)) return this.proporConclusao(txt, 'trocar', c, resto);
-      return this.diz('O que eu escrevo na conclusão, Doutora? Pode falar, ou escolher na pesquisa que abri no laudo.', '', { pend: { tipo: 'texto', conc: true }, ed: { tipo: 'conc_editar' }, edVal: c.Lb.conclusao || '', edQ: '' }); }
+      return this.diz('O que escrevo na conclusão?', '', { pend: { tipo: 'texto', conc: true }, ed: { tipo: 'conc_editar' }, edVal: c.Lb.conclusao || '', edQ: '' }); }
     if (c && (m = t.match(/^(?:acrescenta|acrescentar|adiciona|adicionar|coloca|colocar|poe|bota|inclui|incluir|escreve|escrever|anota)\s+(?:na|a|à|em|pra|para a)\s+conclusao\s+\S/))) return this.proporConclusao(resto.replace(/^.*?conclus[aã]o\s*[:,]?\s*/i, ''), undefined, c, resto);
     if (c && /^(?:o que (?:esta|tem|diz) na conclusao|como (?:esta|ta|ficou) a conclusao|qual (?:e|eh) a conclusao)$/.test(t)) return this.diz('Conclusão: ' + (c.Lb.conclusao || 'vazia').replace(/[.\s]+$/, '') + '.', 'local');
     // ---- listas (nada é lido: aparecem na tela) ----
@@ -766,15 +768,15 @@ class MarinaAssistente {
     if ((m = t.match(/^(?:(?:quero |vou |pode |vamos )?(?:adicionar|adiciona|acrescentar|acrescenta|incluir|inclui|inserir|insere|colocar|coloca|botar|bota|escolher)\s+(?:uma |a |outra )?(?:nova )?(?:linha|frase)(?: nova)?|(?:quais|que) (?:sao )?(?:as )?(?:frases|opcoes)(?: (?:que )?(?:tem|eu tenho|tenho|existem))?|(?:me )?(?:lembra|lembre|mostra|mostre|mostrar|listar|lista)(?: (?:pra|para) mim)? (?:as )?(?:frases|opcoes)(?: de frases?)?|opcoes de frases?|o que (?:eu )?(?:posso|da para|consigo) (?:falar|dizer|colocar|escrever)|(?:me )?(?:de|da|mostra|mostre|traz|traga|da me|de me)(?: as| umas| mais)? opcoes|quais (?:sao )?(?:as )?opcoes|opcoes)(?:\s+(?:(?:no|na|nos|nas|em|ao|a|à|do|da|dos|das|de|para o|para a|pro|pra)\s+)?(.+))?$/))) {
       if (!c) return sem(); const nome = m[1] ? this.estNoTexto(m[1], c, false) || (this.motor.ESTRUTURAS.find(x => this.motor.norm(x) === this.motor.norm(m[1]))) : this.estAtual(c);
       if (!nome && m[1] && /^(?:adicionar|adiciona|acrescentar|acrescenta|incluir|inclui|inserir|insere|colocar|coloca)\b/.test(t) && this.palavras(m[1]).length >= 2) { const txt = resto.replace(/^.*?\b(?:linha|frase)\b\s*(?:nova\s*)?[:,]?\s*/i, ''); return this.ditadoLivre(txt, 'escreve ' + this.motor.norm(txt), c, null, true); }
-      if (!nome) return this.diz('De qual estrutura, Doutora? Diga, por exemplo, “adicionar linha no fígado”, ou o número da estrutura.');
+      if (!nome) return this.diz('Em qual estrutura, Doutora?');
       return this.listarOpcoes(nome, c); }
     if (c && (m = t.match(/^(?:adicionar|adiciona|acrescentar|acrescenta|incluir|inclui|inserir|insere|colocar|coloca|escrever|escreve)\s+(?:uma |a )?(?:nova )?(?:linha|frase)\s+(?!(?:no|na|nos|nas|em|ao|a|do|da|de|para|pro|pra|depois|antes|abaixo|acima|apos)\s)(.+)$/))) {
       const nomeE = this.estNoTexto(m[1], c, true) || [...this.motor.ESTRUTURAS].find(x => this.motor.norm(x) === m[1]);
       if (nomeE) return this.listarOpcoes(nomeE, c);
-      const est = this.estAtual(c) || (c.Lb.ests.length ? null : 'Descrição'); if (!est) return this.diz('Em qual estrutura eu escrevo, Doutora? Diga, por exemplo, “adicionar linha no fígado: …”.');
+      const est = this.estAtual(c) || (c.Lb.ests.length ? null : 'Descrição'); if (!est) return this.diz('Em qual estrutura, Doutora?');
       const texto = this.formatarDitado(resto.replace(/^.*?\b(?:linha|frase)\s+/i, ''));
-      const ids = this.propor([{ tipo: 'livre', estrutura: est, texto }], MZ.laudoParaMotor(c.Lb, c.ctx.exame), c.ctx, resto); if (!ids.length) return this.diz('Doutora, isso já está no laudo.');
-      return this.encosta(this.feito() + ' Linha nova em ' + est + ': “' + this.curto(texto, 90) + '”. ' + this.ondeFica()); }
+      const ids = this.propor([{ tipo: 'livre', estrutura: est, texto }], MZ.laudoParaMotor(c.Lb, c.ctx.exame), c.ctx, resto); if (!ids.length) return this.diz('Isso já está no laudo.');
+      return this.encosta(this.feito() + ' ' + est + ': “' + this.trecho(texto) + '”. ' + this.ondeFica()); }
     if (/^((?:quais|que) (?:sao )?(?:as )?conclusoes(?: (?:eu )?(?:tenho|posso|existem|tem))?|(?:listar|lista|mostra|mostrar|me lembra|lembra) (?:as )?conclusoes|opcoes de conclus(?:ao|oes)|(?:adicionar|adiciona|colocar|coloca|escolher) (?:uma )?conclusao)$/.test(t)) return c ? this.listarConclusoes(c) : sem();
     if (this.s.conf && /^(mais opcoes|outras opcoes|tem mais|mais|proxima pagina|mostra mais)$/.test(t)) return this.maisOpcoes();
     // ---- ler (só quando a Doutora pede) ----
@@ -793,11 +795,11 @@ class MarinaAssistente {
       const alvo = (m[1] || '').replace(/^(estrutura|esta|essa|isso|isto|aqui|ela|ele)$/, '').trim();
       const nome = alvo ? this.estNoTexto(alvo, c, true) : this.estAtual(c);
       if (nome) return this.confirmarEstrutura(nome, c);
-      if (!alvo) return this.diz('Qual estrutura, Doutora? Diga o nome ou o número, por exemplo “fígado revisado” ou “marca a estrutura 2 como revisada”.'); }
+      if (!alvo) return this.diz('Qual estrutura, Doutora?'); }
     if (c && (m = t.match(/^(?:desmarcar|desmarca|desmarque|(?:tirar|tira|retirar|retira|remover|remove|reabrir|reabre|desfazer|cancelar|cancela)(?: a)? revisao(?: d[aeo]s?)?)\s*(?:a |o )?(?:estrutura\s+)?(.*?)\s*(?:como )?(?:revisad[ao]s?)?$/))) {
-      const nome = m[1] ? this.estNoTexto(m[1], c, true) : this.estAtual(c); if (!nome) return this.diz('Qual estrutura eu desmarco, Doutora?');
+      const nome = m[1] ? this.estNoTexto(m[1], c, true) : this.estAtual(c); if (!nome) return this.diz('Qual estrutura, Doutora?');
       MZ.marcarRevisada(c.ctx.key, nome, false); MZ.registrar(c.ctx.key, { acao: 'desfazer', est: nome, txt: 'Tirou a marca de revisada', ...this.quem() }); if (this.o.mudou) this.o.mudou();
-      return this.diz('Pronto, Doutora. ' + nome + ' não está mais marcada como revisada.'); }
+      return this.diz('Pronto! ' + nome + ' sem a marca de revisada.'); }
     // ---- "adicionar mama" / "adicionar fígado": nome de estrutura sozinho ----
     if (c && !/descricao|conclusao|linha|frase/.test(t) && (m = t.match(/^(?:quero |pode )?(?:adicionar|adiciona|acrescentar|acrescenta|incluir|inclui|inserir|insere|colocar|coloca|botar|bota)\s+(?:a |o |as |os )?(.{3,40})$/))) {
       const nf = m[1], tk = this.motor.tokens(nf), ja = c.Lb.ests.find(e => this.motor.tokens(e.nome).some(w => tk.includes(w)) && tk.length <= 2);
@@ -843,20 +845,20 @@ class MarinaAssistente {
     const M = MZ.laudoParaMotor(c.Lb, c.ctx.exame);
     if (/^(na |coloca na |escreve na |poe na )?conclusao\b/.test(t)) {
       const texto = this.formatarDitado(resto.replace(/^.*?conclus[aã]o\s*(?:[:,]|é|e)?\s*/i, '')); if (this.palavras(texto).length < 2 || !this.pareceDitado(t, '')) return false;
-      const ids = this.propor([{ tipo: 'conclusao_normal', texto, modo: 'auto' }], M, c.ctx, resto); if (!ids.length) return this.diz('Doutora, isso já está na conclusão.');
-      return this.encosta('Coloquei na conclusão do jeito que a senhora falou: “' + this.curto(texto, 100) + '”. ' + this.ondeFica(), 'local'); }
+      const ids = this.propor([{ tipo: 'conclusao_normal', texto, modo: 'auto' }], M, c.ctx, resto); if (!ids.length) return this.diz('Isso já está na conclusão.');
+      return this.encosta('Na conclusão: “' + this.trecho(texto) + '”. ' + this.ondeFica(), 'local'); }
     const nomes = this.estDoExame(c); let est = this.estMencionada(t, nomes) || MZ.selecao(c.ctx.key);
     if (est && !nomes.includes(est)) est = null;
-    if (!est) { if (nomes.length) return explicito ? this.diz('Em qual estrutura eu escrevo, Doutora? Diga, por exemplo, “escreve no fígado …”, ou “vai para a estrutura 2” e depois “escreve …”.') : false; est = 'Descrição'; }
+    if (!est) { if (nomes.length) return explicito ? this.diz('Em qual estrutura, Doutora?') : false; est = 'Descrição'; }
     if (!explicito && (this.palavras(resto).length < 3 || !this.pareceDitado(t, est))) return false;
-    if (explicito && !this.formatarDitado(resto)) return this.diz('O que eu escrevo, Doutora?');
+    if (explicito && !this.formatarDitado(resto)) return this.diz('O que escrevo, Doutora?');
     const texto = this.formatarDitado(resto);
-    const ids = this.propor([{ tipo: 'livre', estrutura: est, texto }], M, c.ctx, resto); if (!ids.length) return this.diz('Doutora, isso já está no laudo.');
+    const ids = this.propor([{ tipo: 'livre', estrutura: est, texto }], M, c.ctx, resto); if (!ids.length) return this.diz('Isso já está no laudo.');
     MZ.selecionarEst(c.ctx.key, est);
     const a0 = r && r.acoes && r.acoes[0], f0 = a0 && a0.tipo === 'frase' && this.motor.FR[a0.id], vistos = new Set();
     const alts = [...(f0 ? [{ id: a0.id, estrutura: f0.estrutura, chave: f0.chave, texto: f0.texto, valores: a0.valores || [] }] : []), ...((r && r.sugestoes) || []), ...this.motor.sugestoes(this.motor.ranquear(this.motor.norm(resto), M, est))]
       .filter(o => !o.conclusao && o.estrutura === est && !vistos.has(o.id) && vistos.add(o.id)).slice(0, explicito ? 0 : 3);   // pediu “escreve”: fica como ela falou, sem oferecer o banco
-    return this.encosta('Coloquei em ' + est + ' do jeito que a senhora falou: “' + this.curto(texto, 100) + '”. ' + this.ondeFica() + (alts.length ? ' No seu banco tem parecido: “' + this.curto(alts[0].texto, 80) + '”. Quer usar a do banco? Diga “sim”. Se não, fica como a senhora falou.' : ''), 'local',
+    return this.encosta(est + ': “' + this.trecho(texto) + '”. ' + this.ondeFica() + (alts.length ? ' Tem parecida no banco: “' + this.trecho(alts[0].texto) + '”. Uso essa?' : ''), 'local',
       alts.length ? { conf: { lista: alts, i: 0, falou: resto, chave: '', modo: 'busca', substituir: ids[0] } } : {});
   }
   // sugestão criada direto (sem o motor): grava, registra, marca como vista
@@ -887,11 +889,11 @@ class MarinaAssistente {
     const eLinha = /\blinhas?\b/.test(t), eTroca = new RegExp('^(' + TROCA + ')\\b').test(t);
     if (eTroca && !/\bde lugar\b/.test(t) && !/(?:com|pela|por|e)\s+(?:a\s+)?(?:linha\s+|estrutura\s+)?\d{1,3}(?:\s+de lugar)?$/.test(t) && !/\bestruturas?\b/.test(t) && !(eLinha && /\blinhas\b/.test(t))) {
       if (!/\s(com|e)\s/.test(t)) return null; }   // "troca a linha 5 por …" é edição de texto (fica com os outros comandos)
-    if (!c) return this.diz('Doutora, abra primeiro o laudo: “abre a Maria”, por exemplo.');
+    if (!c) return this.diz('Qual paciente, Doutora?');
     const L = c.ctx.L, NL = MZ.numerosLinhas(L), agora = new Date().toTimeString().slice(0, 5);
     const sem = x => String(x).replace(/\{c\d+\}/g, '___');
     const achar = n => { const x = MZ.linhaPorNumero(L, n); if (!x) return null; const e = L.ests.find(y => y.nome === x.est); return { ...x, e, j: e.linhas.indexOf(x.l), n }; };
-    const naoTem = n => this.sugPorNumero(n, c).length ? this.diz('Doutora, a linha ' + n + ' ainda é sugestão em amarelo. Confirme primeiro (“confirmar linha ' + n + '”) e depois eu mudo de lugar.')
+    const naoTem = n => this.sugPorNumero(n, c).length ? this.diz('A linha ' + n + ' ainda está em amarelo. Confirme primeiro.')
       : this.diz('Doutora, não tem linha ' + n + ' neste laudo.');
     const num = (e, j) => NL[L.ests.indexOf(e)][j];
     const propor = (p, msg) => { this.proporDireto({ id: 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), origem: this.o.onde, falou: resto || t0, quando: agora, ...p }, c);
@@ -907,7 +909,7 @@ class MarinaAssistente {
     if (eTroca && eLinha && (m = t.match(new RegExp('^(?:' + TROCA + ')\\s+(?:de\\s+lugar\\s+)?(?:as\\s+|a\\s+)?(?:linhas?\\s+)?(\\d{1,3})\\s+(?:de\\s+lugar\\s+)?(?:com|pela|por|e)\\s+(?:a\\s+)?(?:linha\\s+)?(\\d{1,3})(?:\\s+de\\s+lugar)?$')))) {
       const x = achar(+m[1]), y = achar(+m[2]); if (!x) return naoTem(+m[1]); if (!y) return naoTem(+m[2]);
       if (x.n === y.n) return this.diz('Doutora, é a mesma linha.');
-      if (x.est !== y.est) return this.diz('Doutora, a linha ' + x.n + ' é de ' + x.est + ' e a ' + y.n + ' é de ' + y.est + '. Só troco de lugar dentro da mesma estrutura. Para levar uma frase para outra estrutura, diga “mover a linha ' + x.n + ' para ' + y.est.toLowerCase() + '”.');
+      if (x.est !== y.est) return this.diz('Só troco dentro da mesma estrutura. Diga “mover a linha ' + x.n + ' para ' + y.est.toLowerCase() + '”.');
       return propor({ tipo: 'trocar_pos', est: x.est, alvo: x.l.t, com: y.l.t, comTxt: sem(MZ.preencher(y.l)), desc: 'Trocar de lugar as linhas ' + x.n + ' e ' + y.n + ':' }, 'As linhas ' + x.n + ' e ' + y.n + ', de ' + x.est + ', trocam de lugar.'); }
     // ===== linha para cima / para baixo =====
     if (eLinha && ((m = t.match(new RegExp('^(' + SOBE + '|' + DESCE + ')\\s+' + LN + QTD + '$'))) || (m = t.match(new RegExp('^(?:' + MOV + ')\\s+' + LN + QTD + '\\s+' + DIR + '(baixo|cima|abaixo|acima)' + QTD + '$'))) || (m = t.match(new RegExp('^(?:' + MOV + ')\\s+' + DIR + '(baixo|cima)\\s+' + LN + QTD + '$'))))) {
@@ -939,31 +941,31 @@ class MarinaAssistente {
       if (!puro) return null; const x = achar(+m[1]); if (!x) return naoTem(+m[1]); const dest = estDe(m[2]);
       const tk = this.motor.tokens(m[2].replace(/^(?:a|o|as|os)\s+/, '').replace(/^estrutura\s+/, '')), nomeTk = dest ? [...this.motor.tokens(dest), ...(this.motor.ESTR_ALIAS[dest] || []).map(w => this.motor.raiz(w))] : [];
       if (dest && !/^\d/.test(m[2].trim()) && !tk.every(w => nomeTk.includes(w))) return null;
-      if (!dest) return this.diz('Doutora, para onde vai a linha ' + x.n + '? Pode dizer “pra baixo”, “pra cima”, “depois da linha 9” ou o nome da estrutura.');
-      if (dest === x.est) return this.diz('Doutora, a linha ' + x.n + ' já está em ' + x.est + '. Diga “pra cima”, “pra baixo” ou “depois da linha …”.');
+      if (!dest) return this.diz('Para onde vai a linha ' + x.n + '?');
+      if (dest === x.est) return this.diz('A linha ' + x.n + ' já está em ' + x.est + '.');
       return outra(x, dest, 'fim', null, 'no fim'); }
-    if (eLinha) return eTroca || !puro ? null : this.diz('Doutora, não entendi para onde vai a linha. Pode dizer: “mover linha 7 pra baixo”, “sobe a linha 7”, “mover linha 7 para depois da 9” ou “trocar a linha 5 com a 8”.');
+    if (eLinha) return eTroca || !puro ? null : this.diz('Para onde vai a linha, Doutora?');
     // ===== estruturas =====
     const idx = nome => L.ests.findIndex(e => e.nome === nome);
     if (eTroca && (m = t.match(new RegExp('^(?:' + TROCA + ')\\s+(?:de\\s+lugar\\s+)?(?:as\\s+|a\\s+|o\\s+|os\\s+)?(?:estruturas?\\s+)?(.+?)\\s+(?:com|e|pela|pelo)\\s+(?:a\\s+|o\\s+)?(?:estrutura\\s+)?(.+?)(?:\\s+de\\s+lugar)?$')))) {
       const a = estDe(m[1]), b = estDe(m[2]); if (!a || !b) return /\bestruturas?\b|\bde lugar\b/.test(t) ? this.diz('Doutora, não achei ' + (!a ? m[1] : m[2]) + ' entre as estruturas do laudo.') : null;
       if (a === b) return this.diz('Doutora, é a mesma estrutura.');
-      return propor({ tipo: 'trocar_estruturas', est: a, com: b, desc: a + ' e ' + b + ' trocam de lugar' }, a + ' e ' + b + ' trocam de lugar. Cada uma leva todas as linhas dela.'); }
+      return propor({ tipo: 'trocar_estruturas', est: a, com: b, desc: a + ' e ' + b + ' trocam de lugar' }, a + ' e ' + b + ' trocam de lugar.'); }
     if (eTroca) return null;
     let a = null, dir = 0, q = 1;
     if ((m = t.match(new RegExp('^(' + SOBE + '|' + DESCE + ')\\s+(.+?)' + QTD + '$')))) { a = estDe(m[2]); dir = new RegExp('^(' + SOBE + ')$').test(m[1]) ? -1 : 1; q = +(m[3] || 1); if (!a) return /\bestrutura\b/.test(t) ? this.diz('Doutora, não achei a estrutura ' + m[2] + ' neste laudo.') : null; }
-    else if ((m = t.match(new RegExp('^(?:' + MOV + ')\\s+(.+?)' + QTD + '\\s+' + DIR + '(baixo|cima|abaixo|acima)' + QTD + '$')))) { a = estDe(m[1]); dir = /cima/.test(m[3]) ? -1 : 1; q = +(m[2] || m[4] || 1); if (!a) return /\bestrutura\b/.test(t) ? this.diz('Doutora, não achei a estrutura ' + m[1] + ' neste laudo.') : null; }
+    else if ((m = t.match(new RegExp('^(?:' + MOV + ')\\s+(.+?)' + QTD + '\\s+' + DIR + '(baixo|cima|abaixo|acima)' + QTD + '$')))) { a = estDe(m[1]); dir = /cima/.test(m[3]) ? -1 : 1; q = +(m[2] || m[4] || 1); if (!a) return /\bestrutura\b/.test(t) ? this.diz('Não achei ' + m[1] + ' neste laudo.') : null; }
     if (a) return this.andarPorVoz(c, 'mover_estrutura', null, a, dir * q, a, 'o laudo', propor);
     if ((m = t.match(new RegExp('^(?:' + MOV + ')\\s+(.+?)\\s+' + DIR + '(depois|apos|abaixo|embaixo|debaixo|antes|acima|em cima)\\s+(?:d[aeo]s?)\\s+(.+)$')))) {
       const x = estDe(m[1]), y = estDe(m[3]); if (!x || !y) return /\bestrutura\b/.test(t) ? this.diz('Doutora, não achei ' + (!x ? m[1] : m[3]) + ' entre as estruturas do laudo.') : null;
       if (x === y) return this.diz('Doutora, é a mesma estrutura.'); const modo = /^(antes|acima|em cima)$/.test(m[2]) ? 'antes' : 'apos', i = idx(x), j = idx(y);
       if ((modo === 'apos' && j === i - 1) || (modo === 'antes' && j === i + 1)) return this.diz('Doutora, ' + x + ' já está logo ' + (modo === 'apos' ? 'depois' : 'antes') + ' de ' + y + '.');
-      return propor({ tipo: 'mover_estrutura', est: x, modo, ref: y, desc: x + ' vai para ' + (modo === 'apos' ? 'depois' : 'antes') + ' de ' + y }, x + ' vai para ' + (modo === 'apos' ? 'depois' : 'antes') + ' de ' + y + ', com todas as linhas.'); }
+      return propor({ tipo: 'mover_estrutura', est: x, modo, ref: y, desc: x + ' vai para ' + (modo === 'apos' ? 'depois' : 'antes') + ' de ' + y }, x + ' vai para ' + (modo === 'apos' ? 'depois' : 'antes') + ' de ' + y + '.'); }
     if ((m = t.match(new RegExp('^(?:' + MOV + ')\\s+(.+?)\\s+' + DIR + '(comeco|inicio|topo|primeira posicao|primeiro lugar|fim|final|ultima posicao|ultimo lugar)(?:\\s+do laudo)?$')))) {
-      const x = estDe(m[1]); if (!x) return /\bestrutura\b/.test(t) ? this.diz('Doutora, não achei a estrutura ' + m[1] + ' neste laudo.') : null;
+      const x = estDe(m[1]); if (!x) return /\bestrutura\b/.test(t) ? this.diz('Não achei ' + m[1] + ' neste laudo.') : null;
       const ini = /^(comeco|inicio|topo|primeir)/.test(m[2]), i = idx(x); if ((ini && i === 0) || (!ini && i === L.ests.length - 1)) return this.diz('Doutora, ' + x + ' já é a ' + (ini ? 'primeira' : 'última') + ' estrutura do laudo.');
-      return propor({ tipo: 'mover_estrutura', est: x, modo: ini ? 'inicio' : 'fim', desc: x + ' vai para o ' + (ini ? 'começo' : 'fim') + ' do laudo' }, x + ' vai para o ' + (ini ? 'começo' : 'fim') + ' do laudo, com todas as linhas.'); }
-    return /\bestrutura\b/.test(t) ? this.diz('Doutora, não entendi para onde vai a estrutura. Pode dizer: “sobe a estrutura 3”, “desce o fígado”, “mover o baço para depois do fígado” ou “trocar as estruturas 2 e 3”.') : null;
+      return propor({ tipo: 'mover_estrutura', est: x, modo: ini ? 'inicio' : 'fim', desc: x + ' vai para o ' + (ini ? 'começo' : 'fim') + ' do laudo' }, x + ' vai para o ' + (ini ? 'começo' : 'fim') + '.'); }
+    return /\bestrutura\b/.test(t) ? this.diz('Para onde vai a estrutura, Doutora?') : null;
   }
   linhaCmd(acao, n, novo, c) {
     // os números são os do laudo confirmado (o que aparece numerado na tela); sugestões têm o número no cartão
@@ -973,68 +975,68 @@ class MarinaAssistente {
       if (sp.length) {
         if (acao === 'ler') return this.encosta('Linha ' + n + ', ainda em amarelo: ' + sp.map(p => MZ.descrever(p).replace(/:$/, '') + (p.tipo === 'incluir_estrutura' && !p.nova ? '' : ': “' + this.curto(MZ.textoProp(p), 200) + '”')).join('; ') + '.', 'local');
         if (acao === 'tirar') return this.executarDecisao('rejeitar', sp, c);
-        if (acao === 'trocar' && novo) { this.editarProposta(c.ctx.key, sp[0].id, this.formatarDitado(novo)); if (this.o.mudou) this.o.mudou(); return this.diz('Pronto, Doutora. Editei a linha ' + n + ': “' + this.curto(this.formatarDitado(novo), 90) + '”. Continua em amarelo até a senhora confirmar.'); }
-        return this.diz('Doutora, a linha ' + n + ' ainda é sugestão em amarelo. Confirme primeiro (“confirmar linha ' + n + '”) e depois eu escrevo depois dela.'); }
-      return this.diz('Doutora, não tem linha ' + n + '. O laudo tem ' + tot + ' linhas' + (MZ.propostasDe(c.ctx.key).length ? ' e as sugestões em amarelo têm o número no cartão.' : '.')); }
+        if (acao === 'trocar' && novo) { this.editarProposta(c.ctx.key, sp[0].id, this.formatarDitado(novo)); if (this.o.mudou) this.o.mudou(); return this.diz('Pronto! Linha ' + n + ' editada, em amarelo.'); }
+        return this.diz('A linha ' + n + ' ainda está em amarelo. Confirme primeiro.'); }
+      return this.diz('Não tem linha ' + n + '. São ' + tot + '.'); }
     const txt = MZ.preencher(x.l); MZ.selecionarEst(c.ctx.key, x.est);
     if (acao === 'ler') return this.encosta('Linha ' + n + ', em ' + x.est + ': “' + txt + '”.', 'local');
     const quando = new Date().toTimeString().slice(0, 5), base = { origem: this.o.onde, falou: 'linha ' + n + (novo ? ': ' + novo : ''), quando };
     if (acao === 'apos') { const nova = this.formatarDitado(novo); if (!nova) return this.diz('Doutora, o que eu escrevo depois da linha ' + n + '?');
       this.proporDireto({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tipo: 'incluir', est: x.est, aposT: x.l.t, nova: { t: nova, c: [], v: {} }, novaDaDra: true, ...base }, c);
-      return this.encosta(this.feito() + ' Depois da linha ' + n + ', em ' + x.est + ': “' + this.curto(nova, 90) + '”. ' + this.ondeFica(), 'local'); }
+      return this.encosta(this.feito() + ' Depois da linha ' + n + ': “' + this.trecho(nova) + '”. ' + this.ondeFica(), 'local'); }
     const M = MZ.laudoParaMotor(c.Lb, c.ctx.exame);
     if (acao === 'tirar') { const ids = this.propor([{ tipo: 'remover_linha', estrutura: x.est, texto: x.l.t }], M, c.ctx, base.falou); if (!ids.length) return this.diz('Doutora, não consegui tirar a linha ' + n + '.');
-      return this.encosta(this.feito() + ' Pedi para tirar a linha ' + n + ', de ' + x.est + ': “' + this.curto(txt, 80) + '”. ' + this.ondeFica(), 'local'); }
-    const nova = this.formatarDitado(novo); if (!nova) return this.diz('Doutora, por qual texto eu troco a linha ' + n + '?');
+      return this.encosta(this.feito() + ' Sai a linha ' + n + '. ' + this.ondeFica(), 'local'); }
+    const nova = this.formatarDitado(novo); if (!nova) return this.diz('Troco a linha ' + n + ' por quê?');
     this.proporDireto({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tipo: 'trocar', est: x.est, alvo: x.l.t, nova: { t: nova, c: [], v: {} }, novaDaDra: true, ...base }, c);
-    return this.encosta(this.feito() + ' Linha ' + n + ', em ' + x.est + ', passa a ser: “' + this.curto(nova, 90) + '”. ' + this.ondeFica(), 'local');
+    return this.encosta(this.feito() + ' Linha ' + n + ': “' + this.trecho(nova) + '”. ' + this.ondeFica(), 'local');
   }
   revisarTodas(c) {
     const pend = new Set(MZ.propostasDe(c.ctx.key).map(p => p.est)), ok = [], fica = [];
     c.Lb.ests.forEach(e => { if (pend.has(e.nome)) fica.push(e.nome); else if (!MZ.revisadas(c.ctx.key)[e.nome]) { MZ.marcarRevisada(c.ctx.key, e.nome, true); MZ.registrar(c.ctx.key, { acao: 'revisar', est: e.nome, txt: 'Estrutura revisada', ...this.quem() }); ok.push(e.nome); } });
     if (this.o.mudou) this.o.mudou();
-    return this.encosta((ok.length ? 'Marquei como revisadas: ' + ok.join(', ') + '.' : 'Nada novo para marcar.') + (fica.length ? ' Ficaram de fora, porque têm sugestão esperando: ' + fica.join(', ') + '.' : ' Todas as estruturas estão revisadas.'), 'local');
+    return this.encosta((ok.length ? 'Revisadas: ' + ok.join(', ') + '.' : 'Nada novo para marcar.') + (fica.length ? ' Com sugestão esperando: ' + fica.join(', ') + '.' : ' Todas revisadas.'), 'local');
   }
   // §17 "confirmar laudo": pergunta antes; a confirmação é da Doutora (o "sim" dela)
   pedirConfirmarLaudo(c) {
     const n = MZ.propostasDe(c.ctx.key).length;
-    if (n) { const mapa = MZ.numerosSugestoes(c.ctx.L, MZ.propostasDe(c.ctx.key)), esp = Object.values(mapa).sort((a, b) => a - b); return this.diz('Doutora, antes de confirmar o laudo, decida ' + (n === 1 ? 'a sugestão amarela, linha ' + esp[0] : 'as ' + n + ' sugestões amarelas, linhas ' + esp.join(', ')) + '. Pode dizer “confirmar linha ' + esp[0] + '” ou “rejeitar linha ' + esp[0] + '”.'); }
-    if (this.exameConfirmado(c.ctx.key)) return this.diz('Doutora, o laudo de ' + c.ctx.rotulo + ' já está confirmado. Se quiser, diga “imprimir o laudo”.');
+    if (n) { const mapa = MZ.numerosSugestoes(c.ctx.L, MZ.propostasDe(c.ctx.key)), esp = Object.values(mapa).sort((a, b) => a - b); return this.diz('Antes, decida ' + (n === 1 ? 'a linha amarela ' + esp[0] : 'as linhas amarelas ' + esp.join(', ')) + '.'); }
+    if (this.exameConfirmado(c.ctx.key)) return this.diz('Esse laudo já está confirmado.');
     const rev = MZ.revisadas(c.ctx.key), nr = c.Lb.ests.filter(e => rev[e.nome]).length, tot = c.Lb.ests.length;
-    return this.diz('Doutora, confirmo o laudo de ' + c.ctx.rotulo + '?' + (nr < tot ? ' ' + nr + ' de ' + tot + ' estruturas foram marcadas como revisadas.' : '') + ' Depois disso a impressão fica liberada.', '', { pend: { tipo: 'confirmar_exame' } });
+    return this.diz('Confirmo o laudo de ' + c.ctx.rotulo + '?' + (nr < tot ? ' Revisadas: ' + nr + ' de ' + tot + '.' : ''), '', { pend: { tipo: 'confirmar_exame' } });
   }
   // §19 imprimir por voz: só depois de confirmado; pergunta a impressora; nunca diz "impresso"
   pedirImpressao(c, falada) {
-    if (!this.exameConfirmado(c.ctx.key)) return this.diz('Doutora, o laudo só pode ser impresso depois de confirmado. Quer confirmar? Diga “confirmar laudo”.');
+    if (!this.exameConfirmado(c.ctx.key)) return this.diz('Primeiro confirme o laudo, Doutora.');
     let i = 0; if (falada) { const f = this.motor.norm(falada); const j = MZ.IMPRESSORAS.findIndex(n => this.motor.norm(n).split(' ').some(w => w.length > 3 && f.includes(w) && !/impressora/.test(w))); if (j >= 0) i = j; }
     return this.diz('Imprimo o laudo de ' + c.ctx.rotulo + ' na ' + MZ.IMPRESSORAS[i] + '?', '', { pend: { tipo: 'imprimir', impressora: i } });
   }
   // imprimir neste aparelho ou salvar PDF: a folha A4 com o mesmo modelo do PC (no app: o PDF do PdfLaudo, baixado do servidor)
   saidaCelular(c, modo) {
-    if (!this.exameConfirmado(c.ctx.key)) return this.diz('Doutora, o laudo só pode ser impresso depois de confirmado. Quer confirmar? Diga “confirmar laudo”.');
+    if (!this.exameConfirmado(c.ctx.key)) return this.diz('Primeiro confirme o laudo, Doutora.');
     this.set({ folhaCel: modo }); if (modo === 'imprimir') setTimeout(() => { try { window.print(); } catch (e) {} }, 400);
-    return this.encosta(modo === 'pdf' ? 'Abri o PDF do laudo de ' + c.ctx.rotulo + ', Doutora. Toque em “Salvar PDF” para guardar ou mandar.' : 'Abri o laudo de ' + c.ctx.rotulo + ' para imprimir neste aparelho, Doutora. Escolha a impressora na janela do celular.', 'local');
+    return this.encosta(modo === 'pdf' ? 'PDF aberto. Toque em “Salvar PDF”.' : 'Escolha a impressora na janela.', 'local');
   }
   // "Imprimir no PC": o laudo fica na fila de impressão do PC; qualquer pessoa com acesso no PC imprime (ou tira da fila)
   mandarParaPC(c) {
-    if (!this.exameConfirmado(c.ctx.key)) return this.diz('Doutora, o laudo só pode ser impresso depois de confirmado. Quer confirmar? Diga “confirmar laudo”.');
-    const f = MZ.filaImpressao(); if (f.some(x => x.key === c.ctx.key)) return this.diz('Doutora, o laudo de ' + c.ctx.rotulo + ' já está na fila de impressão do PC.');
+    if (!this.exameConfirmado(c.ctx.key)) return this.diz('Primeiro confirme o laudo, Doutora.');
+    const f = MZ.filaImpressao(); if (f.some(x => x.key === c.ctx.key)) return this.diz('Já está na fila do PC.');
     MZ.gravar('econ.impressao.fila', [...f, { key: c.ctx.key, rotulo: c.ctx.rotulo, quando: new Date().toTimeString().slice(0, 5), de: this.o.onde }]);
     MZ.registrar(c.ctx.key, { acao: 'fila_impressao', est: 'Laudo', txt: 'Na fila de impressão do PC', ...this.quem() }); this.set({}); if (this.o.mudou) this.o.mudou();
-    return this.encosta('Pronto, Doutora. O laudo de ' + c.ctx.rotulo + ' ficou na fila de impressão do PC. Quem estiver no PC imprime.', 'local');
+    return this.encosta('Pronto! Está na fila do PC.', 'local');
   }
   tirarDaFila(key, porque) { MZ.gravar('econ.impressao.fila', MZ.filaImpressao().filter(x => x.key !== key)); if (porque) MZ.registrar(key, { acao: 'fila_impressao', est: 'Laudo', txt: porque, ...this.quem() }); this.set({}); if (this.o.mudou) this.o.mudou(); }
   // no PC: imprimir um laudo da fila (a impressão de verdade é a mesma do botão Imprimir da tela Laudos)
   imprimirDaFila(x) {
     if (this.o.imprimir) this.o.imprimir(x.key, 0);
     else MZ.registrar(x.key, { acao: 'imprimir', est: 'Laudo', txt: 'Enviado à ' + MZ.IMPRESSORAS[0] + ' (fila do PC)', ...this.quem() });
-    this.tirarDaFila(x.key); this.diz('Mandei o laudo de ' + x.rotulo + ' para a ' + MZ.IMPRESSORAS[0] + '. Confira a folha.');
+    this.tirarDaFila(x.key); this.diz('Mandei para a ' + MZ.IMPRESSORAS[0] + '.');
   }
   imprimirAgora(c, i) {
     const imp = MZ.IMPRESSORAS[i || 0];
-    if (this.o.imprimir) { this.o.imprimir(c.ctx.key, i || 0); return this.encosta('Envio para a ' + imp + ' solicitado, Doutora. Aviso quando o documento for enviado à impressora.', 'local'); }
+    if (this.o.imprimir) { this.o.imprimir(c.ctx.key, i || 0); return this.encosta('Mandando para a ' + imp + '.', 'local'); }
     MZ.pedirAoPC({ key: c.ctx.key, acao: 'imprimir', ids: [], impressora: i || 0, quem: this.quem() });
-    return this.encosta('Pedi ao PC para mandar o laudo para a ' + imp + ', Doutora. A impressora não avisa quando termina: confira a folha.', 'local');
+    return this.encosta('Mandei para a ' + imp + '. Confira a folha.', 'local');
   }
   // botões do corpo do laudo (pedido de 07/12): a própria Doutora mexe, sem falar com a Marina.
   // Entra direto no laudo (é ação dela), fica no histórico como "clique" e pode ser desfeito/restaurado.
@@ -1073,13 +1075,13 @@ class MarinaAssistente {
   // "desce a linha 2" (de novo): anda a partir de onde está agora, junta com a sugestão anterior e para na ponta
   andarPorVoz(c, tipo, est, alvo, delta, nome, onde, propor) {
     const r = this.posicaoNova(c, tipo, est, alvo, delta), Nome = nome.charAt(0).toUpperCase() + nome.slice(1), linha = tipo === 'mover';
-    if (!r) return this.diz('Doutora, não consegui mudar ' + nome + ' de lugar.');
-    if (r.limite) return this.diz('Doutora, ' + nome + ' já é ' + (linha ? 'a ' : 'a ') + (delta < 0 ? 'primeira' : 'última') + (linha ? ' de ' + onde + '.' : ' estrutura do laudo.') + (linha ? ' Para levar a outra estrutura, diga “mover ' + nome + ' para …” e o nome da estrutura.' : ''));
+    if (!r) return this.diz('Não consegui mudar ' + nome + ' de lugar.');
+    if (r.limite) return this.diz('Doutora, ' + nome + ' já é ' + (linha ? 'a ' : 'a ') + (delta < 0 ? 'primeira' : 'última') + (linha ? ' de ' + onde + '.' : ' estrutura do laudo.') + '');
     this.tirarVelhas(c, r.velhas, 'Juntou com o novo pedido de mudar de lugar');
-    if (r.volta) { this.set({}); if (this.o.mudou) this.o.mudou(); return this.diz('Pronto, Doutora. ' + Nome + ' volta ao lugar de antes; tirei a sugestão de mudar de lugar.'); }
+    if (r.volta) { this.set({}); if (this.o.mudou) this.o.mudou(); return this.diz('Pronto! ' + Nome + ' voltou ao lugar.'); }
     const ponta = r.k === r.total - 1 ? ' (a última)' : r.k === 0 ? ' (a primeira)' : '';
     return propor({ ...r.p, desc: Nome + ' vai para a posição ' + (r.k + 1) + ' de ' + r.total + (linha ? ' em ' + onde : ' no laudo') + ponta + (linha ? ':' : '') },
-      Nome + (delta < 0 ? ' sobe' : ' desce') + ' para a posição ' + (r.k + 1) + ' de ' + r.total + (linha ? ', em ' + onde : ' no laudo, com todas as linhas') + ponta + '.'); }
+      Nome + (delta < 0 ? ' sobe' : ' desce') + ' para a posição ' + (r.k + 1) + ' de ' + r.total + (linha ? ', em ' + onde : '') + ponta + '.'); }
   tirarVelhas(c, velhas, porque) { if (!velhas.length) return; const ids = velhas.map(p => p.id); MZ.gravarPropostas(c.ctx.key, MZ.propostasDe(c.ctx.key).filter(p => !ids.includes(p.id)));
     velhas.forEach(p => MZ.registrar(c.ctx.key, { acao: 'desfazer', id: p.id, est: p.est, tipo: p.tipo, txt: porque, ...this.quem() })); }
   // ↑ ↓ da Doutora: mudança de lugar entra direto (é ação dela), fica no histórico e "desfaz" volta a ordem
@@ -1126,14 +1128,14 @@ class MarinaAssistente {
   exameConfirmado(key) { const h = MZ.historico(key); for (let i = h.length - 1; i >= 0; i--) { if (h[i].acao === 'finalizar') return h[i]; if (['propor', 'confirmar', 'restaurar', 'editar', 'reabrir'].includes(h[i].acao)) return null; } return null; }
   // §17/§18 confirmar o exame pelo celular: ação explícita da Doutora (toque); quem guarda o laudo confirma
   confirmarExame() {
-    const c = this.ctxLaudo(); if (!c) return this.diz('Doutora, não tem laudo aberto agora.');
+    const c = this.ctxLaudo(); if (!c) return this.diz('Nenhum laudo aberto, Doutora.');
     const n = MZ.propostasDe(c.ctx.key).length;
-    if (n) return this.diz('Doutora, antes de confirmar o exame, decida ' + (n === 1 ? 'a sugestão amarela' : 'as ' + n + ' sugestões amarelas') + '.');
-    if (this.o.finalizarExame) { this.o.finalizarExame(c.ctx.key, this.quem()); if (this.o.mudou) this.o.mudou(); return this.encosta('Laudo de ' + c.ctx.rotulo + ' confirmado pela senhora, Doutora. Se quiser, diga “imprimir o laudo”.', 'local'); }
+    if (n) return this.diz('Antes, decida ' + (n === 1 ? 'a sugestão amarela.' : 'as ' + n + ' sugestões amarelas.'));
+    if (this.o.finalizarExame) { this.o.finalizarExame(c.ctx.key, this.quem()); if (this.o.mudou) this.o.mudou(); return this.encosta('Laudo confirmado, Doutora!', 'local'); }
     if (this.o.dados && this.o.dados.MOD) { MZ.registrar(c.ctx.key, { acao: 'finalizar', est: 'Laudo', txt: 'Laudo confirmado pela Doutora', ...this.quem() }); this.set({}); if (this.o.mudou) this.o.mudou();
-      return this.encosta('Laudo de ' + c.ctx.rotulo + ' confirmado, Doutora. Já pode imprimir.', 'local'); }
+      return this.encosta('Laudo confirmado, Doutora!', 'local'); }
     MZ.pedirAoPC({ key: c.ctx.key, acao: 'finalizar', ids: [], quem: this.quem() }); if (this.o.mudou) this.o.mudou();
-    return this.encosta('Pronto, Doutora. Mandei para o PC confirmar o exame de ' + c.ctx.rotulo + '. A impressão fica liberada lá.', 'local');
+    return this.encosta('Pronto! Mandei confirmar no PC.', 'local');
   }
   dadosLaudo() {
     const c = this.ctxLaudo(), vazio = { tem: false, ests: [], novas: [], propsConc: [], conc: '', rotulo: '', pendTxt: '', revTxt: '' };
@@ -1203,50 +1205,50 @@ class MarinaAssistente {
   }
   // §9/§12/§18 confirmar ou rejeitar. Quem guarda o laudo (PC ou página de teste) aplica; o celular manda o pedido para o PC.
   executarDecisao(acao, ps, c, extra) {
-    extra = extra || {}; if (!ps.length) return this.diz('Doutora, não tem sugestão esperando.');
+    extra = extra || {}; if (!ps.length) return this.diz('Nenhuma sugestão esperando.');
     const mudou = ps.find(p => this.visto[p.id] && this.visto[p.id] !== MZ.assinatura(p));
     if (mudou) { this.visto[mudou.id] = MZ.assinatura(mudou); MZ.registrar(c.ctx.key, { acao: 'conflito', ids: [mudou.id], est: mudou.est || 'Conclusão', txt: 'Mudou depois que a Doutora ouviu: ' + MZ.textoProp(mudou), ...this.quem() });
-      return this.diz('Doutora, essa sugestão de ' + (mudou.est || 'Conclusão') + ' mudou depois que eu li para a senhora. Agora está: “' + this.curto(MZ.textoProp(mudou), 110) + '”. ' + (acao === 'confirmar' ? 'Confirmo assim?' : 'Rejeito assim mesmo?'), '', { pend: { tipo: 'decidir', acao, ids: [mudou.id] } }); }
+      return this.diz('Doutora, essa sugestão mudou. Agora: “' + this.curto(MZ.textoProp(mudou), 110) + '”. ' + (acao === 'confirmar' ? 'Confirmo assim?' : 'Rejeito assim mesmo?'), '', { pend: { tipo: 'decidir', acao, ids: [mudou.id] } }); }
     const vistos = {}; ps.forEach(p => { vistos[p.id] = MZ.assinatura(p); });
     let r;
     if (this.o.decidir) r = this.o.decidir(acao, ps.map(p => p.id), this.quem(), vistos, extra.revisar);
     else { MZ.pedirAoPC({ key: c.ctx.key, acao, ids: ps.map(p => p.id), vistos, quem: this.quem(), revisar: extra.revisar }); r = { pc: true }; }
-    if (r && r.conflito) return this.diz('Doutora, essa sugestão já tinha sido decidida ou mudou no PC. Não mexi em nada; veja a lista atualizada.');
+    if (r && r.conflito) return this.diz('Essa sugestão já mudou no PC. Não mexi.');
     this.set({ hist: this.s.hist.filter(h => !(h.tipo === 'prop' && h.ids.some(id => ps.some(p => p.id === id)))) });
     const n = ps.length, o = ps[0], onde = o.est || 'Conclusão';
-    const txt = acao === 'confirmar' ? (n === 1 ? 'Confirmado em ' + onde + ': “' + this.curto(MZ.textoProp(o), 80) + '”.' : 'Confirmei as ' + n + ' sugestões.')
-      : extra.comoDesfazer ? 'Desfiz a última sugestão, em ' + onde + '.' : (n === 1 ? 'Rejeitei a sugestão de ' + onde + '. O texto anterior continua.' : 'Rejeitei as ' + n + ' sugestões.');
-    return this.encosta(this.feito() + ' ' + txt + (extra.revisar ? ' E ' + extra.revisar + ' ficou revisada.' : '') + (r && r.pc ? ' Mandei para o PC.' : ''), 'local');
+    const txt = acao === 'confirmar' ? (n === 1 ? 'Confirmado em ' + onde + '.' : 'Confirmei as ' + n + '.')
+      : extra.comoDesfazer ? 'Desfiz a última sugestão.' : (n === 1 ? 'Rejeitei em ' + onde + '.' : 'Rejeitei as ' + n + '.');
+    return this.encosta(this.feito() + ' ' + txt + (extra.revisar ? ' ' + extra.revisar + ' revisada.' : '') + (r && r.pc ? ' Mandei para o PC.' : ''), 'local');
   }
   decidirPorVoz(acao, c, nome, tudo) {
     const l = MZ.propostasDe(c.ctx.key), daEst = nome ? l.filter(p => (p.est || 'Conclusão') === nome) : l;
     if (tudo) return this.executarDecisao(acao, l, c);
-    if (nome && !daEst.length) return this.diz('Doutora, não tem sugestão esperando em ' + nome + '.');
+    if (nome && !daEst.length) return this.diz('Nada esperando em ' + nome + '.');
     // "essa" = a mais recente que eu propus ou mudei (pela ordem do histórico)
     const ordem = MZ.historico(c.ctx.key).map(e => e.id), p = daEst.slice().sort((a, b) => ordem.lastIndexOf(a.id) - ordem.lastIndexOf(b.id)).pop();
-    if (!p) return this.diz('Doutora, não tem sugestão esperando neste laudo.');
+    if (!p) return this.diz('Nenhuma sugestão esperando.');
     return this.executarDecisao(acao, [p], c);
   }
   // §17 confirmar uma estrutura (revisada). Não finaliza o exame.
   confirmarEstrutura(nome, c) {
     const pend = MZ.propostasDe(c.ctx.key).filter(p => p.est === nome);
     if (pend.length) { pend.forEach(p => { this.visto[p.id] = MZ.assinatura(p); });
-      return this.diz('Doutora, em ' + nome + ' ainda ' + (pend.length === 1 ? 'tem uma sugestão esperando: “' + this.curto(MZ.textoProp(pend[0]), 90) + '”' : 'tem ' + pend.length + ' sugestões esperando') + '. Confirmo ' + (pend.length === 1 ? 'ela' : 'elas') + ' e marco a estrutura como revisada?', '', { pend: { tipo: 'conf_est', est: nome, ids: pend.map(p => p.id), acao: 'confirmar' } }); }
+      return this.diz(nome + ' tem ' + (pend.length === 1 ? 'uma sugestão' : pend.length + ' sugestões') + ' esperando. Confirmo e marco revisada?', '', { pend: { tipo: 'conf_est', est: nome, ids: pend.map(p => p.id), acao: 'confirmar' } }); }
     MZ.marcarRevisada(c.ctx.key, nome, true); MZ.registrar(c.ctx.key, { acao: 'revisar', est: nome, txt: 'Estrutura revisada', ...this.quem() });
     const rev = MZ.revisadas(c.ctx.key), tot = c.Lb.ests.length, nr = c.Lb.ests.filter(e => rev[e.nome]).length, i0 = c.Lb.ests.findIndex(e => e.nome === nome), prox = [...c.Lb.ests.slice(i0 + 1), ...c.Lb.ests.slice(0, i0)].find(e => !rev[e.nome]);
     if (prox) MZ.selecionarEst(c.ctx.key, prox.nome); if (this.o.mudou) this.o.mudou();
-    return this.encosta('Marquei ' + nome + ' como revisada, Doutora. ' + (prox ? nr + ' de ' + tot + ' estruturas revisadas. Próxima: ' + MZ.numeros(c.Lb)[prox.nome] + ', ' + prox.nome + '.' : (tot === 1 ? 'A estrutura do laudo está revisada.' : 'Todas as ' + tot + ' estruturas estão revisadas.') + ' Confira a conclusão e, quando quiser, diga “confirmar laudo”.'), 'local');
+    return this.encosta('Marquei ' + nome + ' como revisada. ' + (prox ? 'Próxima: ' + prox.nome + '.' : 'Todas revisadas!'), 'local');
   }
   // §12 voltar uma estrutura (ou a conclusão) a como estava antes da última mudança confirmada — como sugestão provisória
   restaurar(nome, c) {
     const u = MZ.historico(c.ctx.key).filter(e => e.acao === 'confirmar' && e.est === nome && e.antes).pop();
-    if (!u) return this.diz('Doutora, ' + nome + ' não teve mudança confirmada para eu voltar.');
+    if (!u) return this.diz(nome + ' não teve mudança confirmada.');
     const base = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), origem: this.o.onde, falou: 'restaurar ' + nome, quando: new Date().toTimeString().slice(0, 5), restaura: u.id };
     const p = MZ.inversa(u, nome, base);
     MZ.gravarPropostas(c.ctx.key, [...MZ.propostasDe(c.ctx.key), p]); this.visto[p.id] = MZ.assinatura(p);
     MZ.registrar(c.ctx.key, { acao: 'restaurar', id: p.id, est: nome, tipo: p.tipo, txt: MZ.textoProp(p), descricao: 'Voltar a como estava antes de ' + u.em, ...this.quem() });
     this.set({ hist: [...this.s.hist, { tipo: 'prop', key: c.ctx.key, ids: [p.id] }].slice(-20) }); if (this.o.mudou) this.o.mudou();
-    return this.encosta('Preparei ' + nome + ' como estava antes da mudança das ' + u.em + ' (“' + this.curto(u.txt, 70) + '”). Fica em amarelo até a senhora confirmar.', 'local');
+    return this.encosta(nome + ' como estava às ' + u.em + ', em amarelo.', 'local');
   }
   itensHistorico(key, max) {
     const COR = { confirmar: '#1E6B3A', rejeitar: '#A1350B', desfazer: '#7A5A00', conflito: '#A1350B', revisar: '#0B6B6A', finalizar: '#2B4C86', imprimir: '#2B4C86' };
@@ -1255,19 +1257,19 @@ class MarinaAssistente {
       estilo: 'flex:none;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;color:#fff;background:' + (COR[e.acao] || '#8A7A2A') }));
   }
   mostrarHistorico(c) {
-    const h = MZ.historico(c.ctx.key); if (!h.length) return this.diz('Doutora, ainda não tem nenhuma alteração neste laudo.');
+    const h = MZ.historico(c.ctx.key); if (!h.length) return this.diz('Nenhuma alteração ainda.');
     const ult = h.slice(-3).reverse().map(e => (MZ.ESTADO[e.acao] || e.acao) + (e.est ? ' em ' + e.est : '') + ' às ' + e.em).join('; ');
-    return this.encosta('Doutora, são ' + h.length + (h.length === 1 ? ' registro' : ' registros') + ' neste laudo. Os últimos: ' + ult + '.', '', { historico: true, resumo: false });
+    return this.encosta(h.length + (h.length === 1 ? ' registro' : ' registros') + '. Últimos: ' + ult + '.', '', { historico: true, resumo: false });
   }
   comandosEspec(t, resto) {
-    const c = this.ctxLaudo(), semLaudo = () => this.diz('Doutora, não tem laudo aberto agora. ' + (this.o.semLaudo || ''));
+    const c = this.ctxLaudo(), semLaudo = () => this.diz('Nenhum laudo aberto, Doutora. ' + (this.o.semLaudo || ''));
     let m;
     if (/^(mostra|mostrar|me mostra|abre|abrir|ver|ve|quero ver|le|ler)?\s*(o )?historico( de alteracoes| das alteracoes| do laudo| de mudancas)?$|^o que (foi|voce|a senhora|a marina) (mudou|alterou|mudado|alterado)/.test(t)) return c ? this.mostrarHistorico(c) : semLaudo();
     if (/^(fecha|fechar|esconde) (o )?historico/.test(t)) return this.diz('Certo, Doutora.', '', { historico: false });
     // "listar tudo do pâncreas": até 8 opções do banco da estrutura
     if ((m = t.match(/^(?:listar|lista|liste|mostra|mostrar|me mostra)\s+(?:tudo|todas|todas as frases|as frases|todas as opcoes|as opcoes|mais opcoes|mais)(?:\s+(?:de|do|da|dos|das|para|pra|sobre|em)?\s*(.+))?$/))) {
       if (!c) return semLaudo(); const nome = m[1] ? this.estNoTexto(m[1], c, false) : ((this.s.conf && this.s.conf.lista[0] && this.s.conf.lista[0].estrutura) || MZ.selecao(c.ctx.key));
-      if (!nome) return this.diz('De qual estrutura, Doutora? Pode dizer o nome ou o número.'); return this.listarOpcoes(nome, c); }
+      if (!nome) return this.diz('Qual estrutura, Doutora?'); return this.listarOpcoes(nome, c); }
     // linhas numeradas (pedido de 07/12): "tira a linha 5", "troca a linha 5 por …", "depois da linha 5 escreve …", "lê a linha 5"
     if ((m = t.match(/^(?:remove|remover|tira|tirar|apaga|apagar|exclui|excluir|retira|retirar)\s+(?:a\s+)?linha\s+(\d{1,3})$/))) return c ? this.linhaCmd('tirar', +m[1], null, c) : semLaudo();
     if ((m = t.match(/^(?:troca|trocar|substitui|substituir|muda|mudar|corrige|corrigir|altera|alterar|reescreve)\s+(?:a\s+)?linha\s+(\d{1,3})\s+(?:por|para)\s+\S/))) return c ? this.linhaCmd('trocar', +m[1], resto.replace(/^.*?\blinha\s+\S+\s+(?:por|para)\s+/i, ''), c) : semLaudo();
@@ -1280,19 +1282,19 @@ class MarinaAssistente {
       let p = m[1] ? ps.find(x => ns[x.id] === +m[1]) : ps[ps.length - 1];
       if (p && !p.nova && p.tipo !== 'incluir_estrutura') p = null;
       if (p) { const n = ns[p.id];
-        if (textoOrig) { this.editarProposta(c.ctx.key, p.id, this.formatarDitado(textoOrig)); if (this.o.mudou) this.o.mudou(); return this.diz('Pronto, Doutora. Editei a linha ' + n + ': “' + this.curto(this.formatarDitado(textoOrig), 90) + '”. Continua em amarelo até a senhora confirmar.', '', { editando: null, pend: null }); }
-        return this.diz('O que eu escrevo na linha ' + n + ', Doutora? Pode falar, ou digitar no cartão amarelo.', '', { editando: p.id, editTxt: MZ.textoProp(p), pend: { tipo: 'texto', sug: p.id, n } }); }
-      if (!m[1]) return this.diz(ps.length ? 'Doutora, essa sugestão não tem texto para editar. Diga “editar linha” e o número de uma linha.' : 'Qual linha, Doutora? Diga “editar linha 3”, por exemplo.');
-      const L = c.ctx.L, l = MZ.linhaPorNumero(L, +m[1]); if (!l) return this.diz('Doutora, não achei a linha ' + m[1] + ' neste laudo.');
+        if (textoOrig) { this.editarProposta(c.ctx.key, p.id, this.formatarDitado(textoOrig)); if (this.o.mudou) this.o.mudou(); return this.diz('Pronto! Linha ' + n + ' editada, em amarelo.', '', { editando: null, pend: null }); }
+        return this.diz('O que escrevo na linha ' + n + '?', '', { editando: p.id, editTxt: MZ.textoProp(p), pend: { tipo: 'texto', sug: p.id, n } }); }
+      if (!m[1]) return this.diz(ps.length ? 'Essa sugestão não tem texto. Qual linha?' : 'Qual linha, Doutora?');
+      const L = c.ctx.L, l = MZ.linhaPorNumero(L, +m[1]); if (!l) return this.diz('Não achei a linha ' + m[1] + '.');
       if (textoOrig) return this.linhaCmd('trocar', +m[1], textoOrig, c);
-      return this.diz('O que eu escrevo na linha ' + m[1] + ', Doutora? Pode falar, ou digitar na caixa que abri no laudo (tem a pesquisa no banco).', '', { ed: { tipo: 'editar', est: l.est, alvoT: l.l.t, num: +m[1] }, edVal: MZ.preencher(l.l), edQ: '', pend: { tipo: 'texto', linha: +m[1] } }); }
+      return this.diz('O que escrevo na linha ' + m[1] + '?', '', { ed: { tipo: 'editar', est: l.est, alvoT: l.l.t, num: +m[1] }, edVal: MZ.preencher(l.l), edQ: '', pend: { tipo: 'texto', linha: +m[1] } }); }
     // "rejeitar linha" sem número: uma só sugestão → é ela; várias → pergunta qual (vídeo de 07/12)
     if ((m = t.match(/^(?:pode )?(confirma|confirmar|confirmo|aceita|aceitar|aprova|aprovar|rejeita|rejeitar|rejeito|descarta|descartar|recusa|recusar)\s+(?:a |essa |esta )?linha(?:\s+(?:e|por favor))?$/))) {
       if (!c) return semLaudo(); const ps = MZ.propostasDe(c.ctx.key), acao = /^(confirm|aceit|aprov)/.test(m[1]) ? 'confirmar' : 'rejeitar';
-      if (!ps.length) return this.diz('Doutora, não tem nenhuma linha amarela esperando.');
+      if (!ps.length) return this.diz('Nenhuma linha amarela.');
       if (ps.length === 1) return this.executarDecisao(acao, ps, c);
       const ns = MZ.numerosSugestoes(c.ctx.L, ps), lst = [...new Set(ps.map(p => ns[p.id]))].sort((x, y) => x - y);
-      return this.diz('Qual linha, Doutora? As amarelas são ' + (lst.length > 1 ? lst.slice(0, -1).join(', ') + ' e ' + lst[lst.length - 1] : lst[0]) + '. Diga, por exemplo, “' + (acao === 'confirmar' ? 'confirmar' : 'rejeitar') + ' linha ' + lst[0] + '”.'); }
+      return this.diz('Qual linha? As amarelas: ' + (lst.length > 1 ? lst.slice(0, -1).join(', ') + ' e ' + lst[lst.length - 1] : lst[0]) + '.'); }
     // "confirmar linha 3", "rejeitar linhas 3 e 7" (número que aparece no cartão amarelo)
     if ((m = t.match(/^(?:pode )?(confirma|confirmar|confirmo|aceita|aceitar|aprova|aprovar|rejeita|rejeitar|rejeito|descarta|descartar|recusa|recusar|desfaz|desfazer)\s+(?:a |as )?linhas?\s+(\d{1,3}(?:\s*(?:,|e)\s*\d{1,3})*)(?:\s+(?:e|por favor))?$/))) {
       if (!c) return semLaudo(); this.set({ conf: null });
@@ -1305,7 +1307,7 @@ class MarinaAssistente {
       return r0; }
     // revisões (§17): "confirmar revisão da estrutura 2", "confirmar todas as revisões"
     if (c && /^(?:pode )?(?:confirma|confirmar|marca|marcar)\s+(?:todas as revisoes|tudo como revisado|todas as estruturas como revisadas|todas as estruturas)$/.test(t)) return this.revisarTodas(c);
-    if (c && (m = t.match(/^(?:pode )?(?:confirma|confirmar)\s+(?:a\s+)?revisao\s+(?:d[aeo]\s+)?(?:estrutura\s+)?(.+)$/))) { const nome = this.estNoTexto(m[1], c, false); if (!nome) return this.diz('Qual estrutura, Doutora? Pode dizer o número.'); return this.confirmarEstrutura(nome, c); }
+    if (c && (m = t.match(/^(?:pode )?(?:confirma|confirmar)\s+(?:a\s+)?revisao\s+(?:d[aeo]\s+)?(?:estrutura\s+)?(.+)$/))) { const nome = this.estNoTexto(m[1], c, false); if (!nome) return this.diz('Qual estrutura, Doutora?'); return this.confirmarEstrutura(nome, c); }
     // laudo (§17) e impressão (§19), sempre com a pergunta antes
     if (/^(?:pode )?(?:confirma|confirmar|confirmo|finaliza|finalizar|fecha|fechar|encerra|encerrar)\s+(?:o |esse |este )?(?:laudo|exame)$|^(?:pode )?salvar e (?:finalizar|confirmar)(?: o laudo| o exame)?$|^laudo (?:pronto|finalizado|confirmado)$/.test(t)) return c ? this.pedirConfirmarLaudo(c) : semLaudo();
     // três saídas (pedido de 08/12): imprimir no PC (fica na fila do PC), imprimir no celular, PDF
@@ -1327,7 +1329,7 @@ class MarinaAssistente {
     // §6 descrição para uma estrutura
     if ((m = t.match(/^(?:adicionar|adiciona|acrescentar|acrescenta|incluir|inclui|inserir|insere|gerar|gera|criar|cria|fazer|faz|escrever|escreve|colocar|coloca|sugerir|sugere)\s+(?:uma |a |1 )?descricao(?:\s+(?:a|ao|na|no|nos|nas|do|da|para o|para a|para|pro|pra|em)\s+(.+))?$/))) {
       if (!c) return semLaudo(); const nome = m[1] ? this.estNoTexto(m[1], c, false) : MZ.selecao(c.ctx.key);
-      if (!nome) return this.diz(m[1] ? 'Doutora, não achei a estrutura “' + m[1] + '” neste laudo. Qual estrutura? Pode dizer o número.' : 'Para qual estrutura, Doutora? Pode dizer o nome ou o número.');
+      if (!nome) return this.diz(m[1] ? 'Não achei “' + m[1] + '”. Qual estrutura?' : 'Qual estrutura, Doutora?');
       return this.oferecerDescricao(nome, c); }
     // §9 confirmar / rejeitar sugestões
     const ALVO = '(?:\\s+(?:d[aeo]s?|em|na|no|nas|nos)\\s+(.+))?$';
@@ -1337,14 +1339,14 @@ class MarinaAssistente {
     if (/^(?:pode )?(?:rejeita|rejeitar|descarta|descartar) (?:todas as )?(?:tudo|todas|todos|sugestoes|mudancas)/.test(t)) return c ? this.decidirPorVoz('rejeitar', c, null, true) : semLaudo();
     // §12 desfazer a alteração de uma estrutura / restaurar
     if ((m = t.match(/^(?:desfaz|desfazer|desfaca)\s+(?:a |as )?(?:alteracao|alteracoes|mudanca|mudancas)\s+(?:d[aeo]s?|em|na|no)\s+(.+)$/))) { if (!c) return semLaudo(); const nome = this.estNoTexto(m[1], c, false) || (/conclus/.test(m[1]) ? 'Conclusão' : null);
-      if (!nome) return this.diz('Doutora, qual estrutura? Pode dizer o número.'); const pend = MZ.propostasDe(c.ctx.key).filter(p => (p.est || 'Conclusão') === nome);
+      if (!nome) return this.diz('Qual estrutura, Doutora?'); const pend = MZ.propostasDe(c.ctx.key).filter(p => (p.est || 'Conclusão') === nome);
       return pend.length ? this.executarDecisao('rejeitar', [pend[pend.length - 1]], c, { comoDesfazer: true }) : this.restaurar(nome, c); }
     if ((m = t.match(/^(?:restaura|restaurar|restaure)\s+(?:o |a )?(?:estrutura )?(.+?)(?: como (?:estava|era)| ao que (?:estava|era))?(?: antes)?$/)) || (m = t.match(/^(?:volta|voltar|volte|deixa)\s+(?:o |a )?(.+?) (?:como (?:estava|era)|ao que (?:estava|era))(?: antes)?$/))) {
-      if (!c) return semLaudo(); const nome = /^conclus/.test(m[1]) ? 'Conclusão' : this.estNoTexto(m[1], c, false); if (!nome) return this.diz('Doutora, qual estrutura eu restauro? Pode dizer o número.'); return this.restaurar(nome, c); }
+      if (!c) return semLaudo(); const nome = /^conclus/.test(m[1]) ? 'Conclusão' : this.estNoTexto(m[1], c, false); if (!nome) return this.diz('Qual estrutura, Doutora?'); return this.restaurar(nome, c); }
     // §17 estrutura revisada
     if (c) {
       if ((m = t.match(/^(?:pode )?(?:confirma|confirmar|confirmo|revisa|revisar)\s+(?:a |esta |essa )?estrutura(?:\s+(.+))?$/)) || /^(?:esta |essa |a )?estrutura (?:esta )?(?:revisada|conferida|ok|certa)$/.test(t) && (m = [t, null])) {
-        const nome = m[1] ? this.estNoTexto(m[1], c, false) : MZ.selecao(c.ctx.key); if (!nome) return this.diz('Qual estrutura, Doutora? Pode dizer o nome ou o número.'); return this.confirmarEstrutura(nome, c); }
+        const nome = m[1] ? this.estNoTexto(m[1], c, false) : MZ.selecao(c.ctx.key); if (!nome) return this.diz('Qual estrutura, Doutora?'); return this.confirmarEstrutura(nome, c); }
       if ((m = t.match(/^(?:pode )?(?:confirma|confirmar|confirmo)\s+(?:o |a )?(.+)$/)) || (m = t.match(/^(.+?) (?:esta |ta )?(?:revisad[oa]|conferid[oa])$/))) { const nome = this.estNoTexto(m[1], c, true); if (nome) return this.confirmarEstrutura(nome, c); }
     }
     return false;
@@ -1389,13 +1391,13 @@ class MarinaAssistente {
       .filter(o => !vistos.has((o.conclusao ? 'c' : 'f') + o.id) && vistos.add((o.conclusao ? 'c' : 'f') + o.id));
     const todas = [...lista, ...mais];
     this.set({ conf: { lista: todas.slice(0, MZ.POR_PAGINA), todas, pag: 0, i: 0, falou, chave: this.motor.chaveAlias(this.motor.norm(falou)), modo } });
-    this.diz('Doutora, não tenho certeza. Separei ' + Math.min(todas.length, MZ.POR_PAGINA) + ' opções' + (est ? ' de ' + est : '') + ' na tela; a primeira é a mais parecida. Diga “sim” para a primeira, “coloque a terceira”, ou “ler a primeira” que eu leio.', 'local');
+    this.diz('Não tenho certeza. Separei ' + Math.min(todas.length, MZ.POR_PAGINA) + ' opções na tela. Qual coloco?', 'local');
   }
   // lista na tela, sem ler (frases, estruturas, conclusões, busca)
   mostrarOpcoes(todas, falou, modo, rotulo) {
     if (!todas.length) return false;
     this.set({ conf: { lista: todas.slice(0, MZ.POR_PAGINA), todas, pag: 0, i: -1, falou, chave: '', modo, pedida: true } });
-    return this.diz('Doutora, separei ' + (todas.length > MZ.POR_PAGINA ? MZ.POR_PAGINA + ' de ' + todas.length : todas.length) + ' ' + rotulo + ' na tela. Diga “coloque a terceira”, “coloque a segunda e a quarta”, ou “ler a primeira”.' + (todas.length > MZ.POR_PAGINA ? ' Para ver mais, diga “mais opções”.' : ''), 'local');
+    return this.diz((todas.length > MZ.POR_PAGINA ? MZ.POR_PAGINA + ' de ' + todas.length : todas.length) + ' ' + rotulo + ' na tela. Qual coloco?', 'local');
   }
   buscar(q) {
     const ctx = this.o.contexto(), Lb = ctx && ctx.L ? this.laudoBranch(ctx) : null, nq = this.motor.norm(q);
@@ -1403,7 +1405,7 @@ class MarinaAssistente {
     const tk = this.motor.tokens(nq), extra = this.motor.FR.filter(f => !f.doModelo && tk.length && tk.every(w => [...f.t].some(x => x.startsWith(w.slice(0, 5))))).map(f => ({ id: f.id, estrutura: f.estrutura, chave: f.chave, texto: f.texto, valores: [] }));
     const concs = this.motor.CO.filter(c0 => (!ctx || !c0.exame || c0.exame === ctx.exame) && tk.length && tk.every(w => [...c0.t].some(x => x.startsWith(w.slice(0, 5))))).map(c0 => ({ conclusao: true, id: c0.id, texto: c0.texto, valores: [] }));
     const vistos = new Set(), todas = [...(R.lista.length && R.lista[0].s >= 0.3 ? lista : []), ...extra, ...concs].filter(o => !vistos.has((o.conclusao ? 'c' : 'f') + o.id) && vistos.add((o.conclusao ? 'c' : 'f') + o.id));
-    if (!todas.length) return this.diz('Doutora, não encontrei nada sobre “' + q + '” no seu banco.');
+    if (!todas.length) return this.diz('Não achei nada sobre “' + q + '”.');
     return this.mostrarOpcoes(todas, q, 'busca', 'opções sobre “' + q + '”');
   }
   responderConf(t) {
@@ -1414,37 +1416,37 @@ class MarinaAssistente {
     m = t.match(/^(?:(?:coloca|coloque|coloco|poe|ponha|bota|usa|usar|use|quero|escolho|pode ser|fica|adiciona|adicionar|inclui|incluir|insere|inserir|pega|pegue)\s+)?(?:a |o |as |os )?(?:opcao |opcoes |numero |numeros )?((?:primeira|segunda|terceira|quarta|quinta|sexta|setima|oitava|nona|decima|\d{1,2})\b.*)$/);
     if (m && /\b(ler|leia|le)\b/.test(m[1])) m = null;
     if (m) { const idx = MZ.ordinais(m[1]).filter(i => c.lista[i]); if (idx.length) { this.escolherVarias(idx); return true; } }
-    if (/^(sim|isso|essa|esta|pode|correto|certa|certo|exato|e essa|e isso|confirmo|confirma|perfeito)\b/.test(t)) { if (c.i < 0) { this.diz('Qual delas, Doutora? Diga “coloque a primeira”, “a segunda”… ou “ler a primeira”.'); return true; } this.escolherConf(c.i); return true; }
+    if (/^(sim|isso|essa|esta|pode|correto|certa|certo|exato|e essa|e isso|confirmo|confirma|perfeito)\b/.test(t)) { if (c.i < 0) { this.diz('Qual delas, Doutora?'); return true; } this.escolherConf(c.i); return true; }
     if (/^(nao|a proxima|proxima|outra|nao e essa|nao e|errado|errada|tem outra)\b/.test(t)) {
       const i = c.i + 1;
-      if (i < c.lista.length) { this.set({ conf: { ...c, i } }); this.diz('E esta, Doutora: “' + this.curto(c.lista[i].texto, 140) + '”?', 'local'); }
-      else { this.set({ conf: null }); this.diz('Doutora, não achei outra parecida no seu banco. Pode dizer de outro jeito? Se for um texto novo, diga “escreve” e o texto, que eu anoto e a senhora pode me ensinar depois.'); }
+      if (i < c.lista.length) { this.set({ conf: { ...c, i } }); this.diz('E esta: “' + this.curto(c.lista[i].texto, 90) + '”?', 'local'); }
+      else { this.set({ conf: null }); this.diz('Não achei outra. Pode dizer de outro jeito?'); }
       return true; }
-    if (/^(cancela|deixa|esquece|nenhuma|nada)\b/.test(t)) { this.set({ conf: null }); this.diz('Tudo bem, Doutora. Não mudei nada.'); return true; }
+    if (/^(cancela|deixa|esquece|nenhuma|nada)\b/.test(t)) { this.set({ conf: null }); this.diz('Tudo bem, não mudei nada.'); return true; }
     this.set({ conf: null }); return false;   // é outro comando
   }
   escolherVarias(idxs) {
     const c = this.s.conf; if (idxs.length === 1) return this.escolherConf(idxs[0]);
     const nomes = []; for (const i of idxs) { this.set({ conf: c }); this.escolherConf(i, true); nomes.push(['primeira', 'segunda', 'terceira', 'quarta', 'quinta', 'sexta', 'sétima', 'oitava', 'nona', 'décima', 'décima primeira', 'décima segunda'][i]); }
     this.set({ conf: null });
-    return this.encosta(this.feito() + ' Coloquei a ' + nomes.slice(0, -1).join(', a ') + ' e a ' + nomes[nomes.length - 1] + '. ' + (c.modo === 'estruturas' ? 'As estruturas ficam em amarelo até a senhora confirmar.' : this.ondeFica()));
+    return this.encosta(this.feito() + ' Coloquei a ' + nomes.slice(0, -1).join(', a ') + ' e a ' + nomes[nomes.length - 1] + '. ' + (c.modo === 'estruturas' ? 'Em amarelo.' : this.ondeFica()));
   }
   escolherConf(i, calado) {
     const c = this.s.conf, o = c.lista[i]; this.set({ conf: null });
     // lista que a Doutora pediu ("me dê opções", "adicionar linha no fígado"): continua aberta para "e a quinta"
     if (!calado && c.pedida) setTimeout(() => { if (!this.s.conf) this.set({ conf: { ...c, i: -1 } }); }, 0);
-    if (c.modo === 'estruturas' || o.estruturaNova) { const cx = this.ctxLaudo(); if (!cx) return this.diz('Doutora, não tem laudo aberto agora.'); return calado ? this.incluirEstrutura(o.texto, cx, true) : this.incluirEstrutura(o.texto, cx); }
+    if (c.modo === 'estruturas' || o.estruturaNova) { const cx = this.ctxLaudo(); if (!cx) return this.diz('Nenhum laudo aberto, Doutora.'); return calado ? this.incluirEstrutura(o.texto, cx, true) : this.incluirEstrutura(o.texto, cx); }
     if (c.substituir) { const cx = this.o.contexto(); if (cx) { const q = MZ.propostasDe(cx.key).find(x => x.id === c.substituir); if (q) { MZ.registrar(cx.key, { acao: 'desfazer', id: q.id, est: q.est || 'Conclusão', tipo: q.tipo, txt: MZ.textoProp(q), ...this.quem() }); MZ.gravarPropostas(cx.key, MZ.propostasDe(cx.key).filter(x => x.id !== q.id)); } } }
-    if (c.modo === 'ensinar' && !o.conclusao) { this.motor.aprender(c.chave, this.motor.FR[o.id], c.falou); this.gravarAprendido(); return this.diz('Anotado, Doutora! Quando a senhora disser “' + c.falou + '”, eu uso essa frase.', 'aprendido'); }
-    const ctx = this.o.contexto(); if (!ctx || !ctx.L) return this.diz('Doutora, não tem laudo aberto agora.');
+    if (c.modo === 'ensinar' && !o.conclusao) { this.motor.aprender(c.chave, this.motor.FR[o.id], c.falou); this.gravarAprendido(); return this.diz('Anotado, Doutora!', 'aprendido'); }
+    const ctx = this.o.contexto(); if (!ctx || !ctx.L) return this.diz('Nenhum laudo aberto, Doutora.');
     const M = MZ.laudoParaMotor(this.laudoBranch(ctx), ctx.exame);
-    if (o.livre) { const ids2 = this.propor([{ tipo: 'conclusao_normal', texto: o.texto, modo: 'auto' }], M, ctx, c.falou); return this.encosta(ids2.length ? 'Adicionado à conclusão: “' + this.curto(o.texto, 90) + '”. ' + this.ondeFica() : 'Doutora, essa conclusão já está no laudo.'); }
+    if (o.livre) { const ids2 = this.propor([{ tipo: 'conclusao_normal', texto: o.texto, modo: 'auto' }], M, ctx, c.falou); return this.encosta(ids2.length ? 'Na conclusão. ' + this.ondeFica() : 'Essa conclusão já está no laudo.'); }
     // a escolha da Doutora treina a rede: a escolhida sobe, as que ela recusou descem
     if (!o.conclusao) { const rec = c.lista.slice(0, Math.max(i, c.i + 1)).filter((x, j) => j !== i && !x.conclusao).map(x => x.id); this.motor.treinar(c.falou, M, o.id, rec); this.gravarAprendido(); }
     const ids = this.propor([o.conclusao ? { tipo: 'conclusao', id: o.id, valores: o.valores, ...(c.pedida ? { modo: 'acrescentar' } : {}) } : { tipo: 'frase', id: o.id, valores: o.valores, modo: c.pedida ? 'acrescentar' : 'auto' }], M, ctx, c.falou);   // da lista pedida: acrescenta, não troca
     if (!o.conclusao && c.chave && c.modo !== 'busca') { this.motor.aprender(c.chave, this.motor.FR[o.id], c.falou); this.gravarAprendido(); }
-    if (!ids.length) return calado ? null : this.diz('Doutora, essa frase já está no laudo.');
-    if (calado) return; this.encosta(this.feito() + ' Pedi para ' + this.descreverPedido(ids, ctx) + '. ' + this.ondeFica() + (c.modo !== 'busca' && !o.conclusao ? ' E já aprendi esse jeito de falar.' : ''), 'aprendido', { festa: Date.now() }); setTimeout(() => this.set({ festa: 0 }), 1700);
+    if (!ids.length) return calado ? null : this.diz('Essa frase já está no laudo.');
+    if (calado) return; this.encosta(this.feito() + ' ' + this.descreverPedido(ids, ctx) + '. ' + this.ondeFica() + (c.modo !== 'busca' && !o.conclusao ? ' Aprendi!' : ''), 'aprendido', { festa: Date.now() }); setTimeout(() => this.set({ festa: 0 }), 1700);
   }
   // ---------- escolher paciente e exame pela voz ----------
   // fila de hoje na ordem combinada (a mesma no PC e no celular: chave econ.fila, só os códigos dos atendimentos)
@@ -1478,11 +1480,11 @@ class MarinaAssistente {
   focar(p, ex) {
     const r = this.o.focar ? this.o.focar(p.code, ex) : false; const nome = MZ.curto(p.nome);
     if (r) MZ.gravar('econ.marina.foco', { code: p.code, ex: ex || p.exames[0], de: this.o.onde, t: Date.now() });   // o PC e o celular acompanham
-    if (r === 'comecar') return this.diz('Doutora, abri ' + (ex ? ex + ' de ' : '') + nome + ', mas o atendimento ainda não começou. Quer que eu comece agora?', '', { pend: { tipo: 'comecar', code: p.code, nome } });
-    if (!r) return this.diz('Doutora, não consegui abrir ' + nome + ' aqui.');
+    if (r === 'comecar') return this.diz('Abri ' + (ex ? ex + ' de ' : '') + nome + '. O atendimento não começou. Começo?', '', { pend: { tipo: 'comecar', code: p.code, nome } });
+    if (!r) return this.diz('Não consegui abrir ' + nome + '.');
     const exA = ex || p.exames[0], hab = Object.entries(this.estilo().tiradas).filter(([k2, n]) => n >= 3 && k2.startsWith(exA + '|')).map(([k2]) => k2.split('|')[1]);
-    if (hab.length) return this.encosta(this.feito() + ' Abri ' + exA + ' de ' + nome + '. A senhora costuma tirar ' + hab.join(' e ') + ' desse exame. Quer que eu tire?', '', { pend: { tipo: 'tirar_habito', ests: hab } });
-    this.encosta(this.feito() + ' Abri ' + exA + ' de ' + nome + '. Pode falar.');
+    if (hab.length) return this.encosta('Abri ' + exA + ' de ' + nome + '. Tiro ' + hab.join(' e ') + ', como de costume?', '', { pend: { tipo: 'tirar_habito', ests: hab } });
+    this.encosta('Abri ' + exA + ' de ' + nome + '.');
   }
   abrirExame(ex) {
     const ctx = this.o.contexto(), ps = this.pacientes();
@@ -1490,21 +1492,21 @@ class MarinaAssistente {
     if (atual && atual.exames.includes(ex)) return this.focar(atual, ex);
     const outro = ps.find(p => p.exames.includes(ex));
     if (outro) return this.focar(outro, ex);
-    return this.diz('Doutora, nenhum paciente de hoje tem ' + ex + '.' + (atual ? ' ' + MZ.curto(atual.nome) + ' tem: ' + atual.exames.join(', ') + '.' : ''));
+    return this.diz('Ninguém hoje tem ' + ex + '.' + (atual ? ' ' + MZ.curto(atual.nome) + ': ' + atual.exames.join(', ') + '.' : ''));
   }
   selecionar(t, minimo) {
     const ps = this.pacientes(); if (!ps.length) return false;
     const ctx = this.o.contexto(), atual = ctx && ps.find(p => ctx.key && ctx.key.startsWith(p.code + '|')), exAt = ctx && ctx.exame;
     if (/^(proximo exame|exame seguinte|proximo laudo|outro exame)/.test(t)) {
-      if (!atual) { this.diz('Doutora, diga primeiro o paciente.'); return true; }
-      const i = atual.exames.indexOf(exAt); if (i + 1 >= atual.exames.length) { this.diz('Doutora, esse é o último exame de ' + MZ.curto(atual.nome) + '.'); return true; }
+      if (!atual) { this.diz('Qual paciente, Doutora?'); return true; }
+      const i = atual.exames.indexOf(exAt); if (i + 1 >= atual.exames.length) { this.diz('É o último exame de ' + MZ.curto(atual.nome) + '.'); return true; }
       this.focar(atual, atual.exames[i + 1]); return true; }
     if (/^(exame anterior|voltar o exame|volta o exame)/.test(t)) {
-      if (!atual) return false; const i = atual.exames.indexOf(exAt); if (i <= 0) { this.diz('Doutora, esse já é o primeiro exame.'); return true; }
+      if (!atual) return false; const i = atual.exames.indexOf(exAt); if (i <= 0) { this.diz('Esse já é o primeiro exame.'); return true; }
       this.focar(atual, atual.exames[i - 1]); return true; }
     if (/^(proximo paciente|paciente seguinte|proxima paciente)/.test(t)) {
       const i = atual ? ps.indexOf(atual) : -1, p = ps[i + 1];
-      if (!p) { this.diz('Doutora, não tem mais ninguém depois na fila de hoje.'); return true; }
+      if (!p) { this.diz('Não tem mais ninguém hoje.'); return true; }
       this.focar(p, p.exames[0]); return true; }
     const m = t.match(/^(?:abre|abrir|abra|paciente|vamos para|vai para|ir para|mostra|seleciona|escolhe|laudo|atender|atende|chama)\s+(?:o |a )?(?:laudo |exame |atendimento |paciente )?(?:d[oa] |de |da paciente |do paciente )?(.+)$/);
     if (!m) return false;
@@ -1518,21 +1520,21 @@ class MarinaAssistente {
   }
   confirmarPend() {
     const p = this.s.pend; if (!p) return;
-    if (p.tipo === 'mover_outra') { this.set({ pend: null }); const c = this.ctxLaudo(); if (!c) return this.diz('Doutora, o laudo fechou.');
+    if (p.tipo === 'mover_outra') { this.set({ pend: null }); const c = this.ctxLaudo(); if (!c) return this.diz('O laudo fechou.');
       const base = { origem: this.o.onde, falou: p.falou, quando: new Date().toTimeString().slice(0, 5) }, id = x => 'o' + x + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       this.proporDireto({ id: id(1), tipo: 'tirar', est: p.de, alvo: p.alvo, ...base }, c);
       this.proporDireto({ id: id(2), tipo: 'incluir', est: p.para, nova: p.nova, aposT: p.aposT, antesT: p.antesT, inicio: p.inicio, ...base }, c);
-      return this.encosta(this.feito() + ' A frase sai de ' + p.de + ' e entra em ' + p.para + '. São duas sugestões em amarelo. ' + this.ondeFica(), 'local'); }
+      return this.encosta(this.feito() + ' Sai de ' + p.de + ' e vai para ' + p.para + '. ' + this.ondeFica(), 'local'); }
     if (p.tipo === 'confirmar_exame') { this.set({ pend: null }); return this.confirmarExame(); }
-    if (p.tipo === 'imprimir') { this.set({ pend: null }); const c = this.ctxLaudo(); return c ? this.imprimirAgora(c, p.impressora) : this.diz('Doutora, o laudo fechou.'); }
-    if (p.tipo === 'conf_est' || p.tipo === 'decidir') { this.set({ pend: null }); const c = this.ctxLaudo(); if (!c) return this.diz('Doutora, o laudo fechou.');
+    if (p.tipo === 'imprimir') { this.set({ pend: null }); const c = this.ctxLaudo(); return c ? this.imprimirAgora(c, p.impressora) : this.diz('O laudo fechou.'); }
+    if (p.tipo === 'conf_est' || p.tipo === 'decidir') { this.set({ pend: null }); const c = this.ctxLaudo(); if (!c) return this.diz('O laudo fechou.');
       const ps = MZ.propostasDe(c.ctx.key).filter(x => p.ids.includes(x.id)); ps.forEach(x => { this.visto[x.id] = MZ.assinatura(x); });
       return this.executarDecisao(p.acao || 'confirmar', ps, c, p.tipo === 'conf_est' ? { revisar: p.est } : {}); }
-    if (p.tipo === 'finalizar') { this.set({ pend: null }); const r0 = this.o.finalizar(); return this.encosta('Laudo salvo e finalizado com sucesso, Doutora. ' + (r0 || 'Qual é o próximo?')); }
-    if (p.tipo === 'tirar_habito') { this.set({ pend: null }); const ctx = this.o.contexto(); if (!ctx || !ctx.L) return this.diz('Doutora, o atendimento precisa estar começado.');
+    if (p.tipo === 'finalizar') { this.set({ pend: null }); const r0 = this.o.finalizar(); return this.encosta('Laudo finalizado! ' + (r0 || 'Próximo?')); }
+    if (p.tipo === 'tirar_habito') { this.set({ pend: null }); const ctx = this.o.contexto(); if (!ctx || !ctx.L) return this.diz('O atendimento ainda não começou.');
       const M = MZ.laudoParaMotor(this.laudoBranch(ctx), ctx.exame); this.propor(p.ests.map(e2 => ({ tipo: 'remover_estrutura', estrutura: e2 })), M, ctx, 'como de costume');
-      return this.encosta(this.feito() + ' Pedi para tirar ' + p.ests.join(' e ') + '. ' + this.ondeFica()); }
-    if (p.tipo === 'comecar') { this.set({ pend: null }); if (this.o.comecar) this.o.comecar(p.code); return this.diz('Pronto, Doutora. Comecei o atendimento de ' + p.nome + '. Pode falar.'); }
+      return this.encosta(this.feito() + ' Saem ' + p.ests.join(' e ') + '. ' + this.ondeFica()); }
+    if (p.tipo === 'comecar') { this.set({ pend: null }); if (this.o.comecar) this.o.comecar(p.code); return this.diz('Pronto, comecei! Pode falar.'); }
     return this.confirmarAgenda();
   }
   propor(acoes, M, ctx, cmd) {
@@ -1583,29 +1585,29 @@ class MarinaAssistente {
   desfazer() {
     const h = this.s.hist, u = h[h.length - 1], c = this.ctxLaudo(), ult = c ? this.ultimaAcao(c.ctx.key) : null;
     if (u && u.tipo === 'agenda' && (!ult || (u.ts || 0) > (ult.e.ts || 0))) { MZ.gravar('econ.atend', u.antes); if (this.o.onAgenda) this.o.onAgenda(u.antes); if (this.o.mudou) this.o.mudou();
-      return this.diz('Pronto, Doutora. Desfiz a mudança na agenda.', '', { hist: h.slice(0, -1), conf: null }); }
-    if (!c) return this.diz('Doutora, não tem nada meu para desfazer.');
+      return this.diz('Desfeito na agenda.', '', { hist: h.slice(0, -1), conf: null }); }
+    if (!c) return this.diz('Nada para desfazer.');
     // no app quem desfaz é o banco (um passo por vez); a tela pede e a Marina diz o que voltou
     if (this.o.desfazer) { Promise.resolve(this.o.desfazer(c.ctx.key, { onde: this.o.onde, origem: this.origemAtual || 'texto' })).then(msg => {
-      if (this.o.mudou) this.o.mudou(); this.diz(msg ? 'Pronto, Doutora. ' + msg : 'Doutora, não tem nada para desfazer neste laudo.', '', { conf: null, editando: null }); }); return; }
-    if (!ult) return this.diz(MZ.historico(c.ctx.key).some(e => e.acao === 'desfazer') ? 'Doutora, já desfiz tudo o que dava neste laudo.' : 'Doutora, não tem nada para desfazer neste laudo.');
+      if (this.o.mudou) this.o.mudou(); this.diz(msg ? 'Pronto! ' + msg : 'Nada para desfazer.', '', { conf: null, editando: null }); }); return; }
+    if (!ult) return this.diz(MZ.historico(c.ctx.key).some(e => e.acao === 'desfazer') ? 'Já desfiz tudo o que dava.' : 'Nada para desfazer.');
     const key = c.ctx.key, e = ult.e, quem = { onde: this.o.onde, origem: this.origemAtual || 'texto' }, nome = e.est || 'Conclusão';
     const reg = (txt, extra) => MZ.registrar(key, { acao: 'desfazer', id: e.id, est: nome, tipo: e.tipo, txt, alvo: ult.chave, ...extra, ...quem });
     const novoId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), feito = (msg, extra) => { if (this.o.mudou) this.o.mudou(); return this.diz(msg, '', { conf: null, editando: null, ...(extra || {}) }); };
     if (e.acao === 'propor') { const p = MZ.propostasDe(key).find(x => x.id === e.id); MZ.gravarPropostas(key, MZ.propostasDe(key).filter(x => x.id !== e.id)); reg('Retirou a sugestão: ' + (p ? MZ.textoProp(p) : e.txt));
-      return feito('Pronto, Doutora. Retirei a sugestão de ' + nome + ' (“' + this.curto(e.txt || '', 70) + '”).'); }
+      return feito('Desfeito: tirei a sugestão de ' + nome + '.'); }
     if (e.acao === 'editar') { const p = MZ.propostasDe(key).find(x => x.id === e.id);
       if (p && e.antesNova) { MZ.gravarPropostas(key, MZ.propostasDe(key).map(x => x.id === e.id ? { ...x, nova: e.antesNova } : x)); const q = MZ.propostasDe(key).find(x => x.id === e.id); this.visto[e.id] = MZ.assinatura(q); }
-      reg('Voltou o texto da sugestão'); return feito('Pronto, Doutora. A sugestão de ' + nome + ' voltou ao texto de antes da edição: “' + this.curto(e.antesNova ? MZ.preencher(e.antesNova) : '', 70) + '”.'); }
-    if (e.acao === 'rejeitar') { if (!e.prop) return this.diz('Doutora, essa rejeição é antiga e eu não guardei a sugestão inteira para trazer de volta.');
+      reg('Voltou o texto da sugestão'); return feito('Desfeito: ' + nome + ' voltou ao texto de antes.'); }
+    if (e.acao === 'rejeitar') { if (!e.prop) return this.diz('Essa é antiga, não consigo trazer de volta.');
       const p = { ...e.prop, id: novoId(), quando: new Date().toTimeString().slice(0, 5), falou: 'desfaz' }; delete p.restaura;
       MZ.gravarPropostas(key, [...MZ.propostasDe(key), p]); this.visto[p.id] = MZ.assinatura(p); reg('Voltou a sugestão rejeitada: ' + MZ.textoProp(p), { novaId: p.id });
       MZ.registrar(key, { acao: 'propor', id: p.id, est: nome, tipo: p.tipo, txt: MZ.textoProp(p), descricao: MZ.descrever(p), desfeito: true, ...quem });
-      return feito('Pronto, Doutora. Desfiz a rejeição: a sugestão de ' + nome + ' voltou em amarelo (“' + this.curto(MZ.textoProp(p), 70) + '”).'); }
-    if (e.acao === 'revisar') { MZ.marcarRevisada(key, nome, false); reg('Tirou a marca de revisada'); return feito('Pronto, Doutora. ' + nome + ' não está mais marcada como revisada.'); }
-    if (e.acao === 'finalizar') { reg('Desfez a confirmação do exame'); MZ.registrar(key, { acao: 'reabrir', est: 'Laudo', txt: 'Laudo reaberto (desfazer)', ...quem }); return feito('Pronto, Doutora. Desfiz a confirmação do exame; o laudo voltou a ficar aberto.'); }
+      return feito('Desfeito: a sugestão de ' + nome + ' voltou em amarelo.'); }
+    if (e.acao === 'revisar') { MZ.marcarRevisada(key, nome, false); reg('Tirou a marca de revisada'); return feito('Pronto! ' + nome + ' sem a marca de revisada.'); }
+    if (e.acao === 'finalizar') { reg('Desfez a confirmação do exame'); MZ.registrar(key, { acao: 'reabrir', est: 'Laudo', txt: 'Laudo reaberto (desfazer)', ...quem }); return feito('Desfeito: o laudo voltou a ficar aberto.'); }
     // confirmar: volta o laudo a como estava antes. Se foi a própria Doutora (botão ou decisão), volta direto.
-    if (!e.antes) return this.diz('Doutora, não consegui achar como estava antes dessa mudança.');
+    if (!e.antes) return this.diz('Não achei como estava antes.');
     const p = MZ.inversa(e, nome, { id: novoId(), origem: this.o.onde, falou: 'desfaz', quando: new Date().toTimeString().slice(0, 5), restaura: e.id });
     MZ.gravarPropostas(key, [...MZ.propostasDe(key), p]); reg('Desfez: ' + (e.txt || ''));
     this.aplicarJa(key, p, quem);
@@ -1613,8 +1615,8 @@ class MarinaAssistente {
     if (e.prop && e.prop.falou !== '(botão)' && !e.prop.restaura) { const q = { ...e.prop, id: novoId(), quando: new Date().toTimeString().slice(0, 5) };
       MZ.gravarPropostas(key, [...MZ.propostasDe(key), q]); this.visto[q.id] = MZ.assinatura(q);
       MZ.registrar(key, { acao: 'propor', id: q.id, est: nome, tipo: q.tipo, txt: MZ.textoProp(q), descricao: MZ.descrever(q), desfeito: true, ...quem });
-      return feito('Pronto, Doutora. Desfiz a confirmação em ' + nome + ': o laudo voltou a como estava e a sugestão voltou em amarelo (“' + this.curto(MZ.textoProp(q), 60) + '”).'); }
-    return feito('Pronto, Doutora. Desfiz a mudança em ' + nome + (e.txt ? ' (“' + this.curto(e.txt, 60) + '”)' : '') + '.');
+      return feito('Desfeito: ' + nome + ' voltou para o amarelo.'); }
+    return feito('Desfeito em ' + nome + '.');
   }
   confirmarAgenda(fala) {
     const p = this.s.pend; if (!p) return; const antes = this.atend();
@@ -1653,23 +1655,22 @@ class MarinaAssistente {
       rodape: (props.length ? props.length + (props.length === 1 ? ' mudança esperando' : ' mudanças esperando') + ' a sua aprovação' : 'Nada esperando aprovação') + (nv ? ' · ' + nv + (nv === 1 ? ' valor em branco' : ' valores em branco') : '') };
   }
   mostrarResumo() {
-    const d = this.dadosResumo(); if (!d) return this.diz('Doutora, não tem laudo aberto agora. Diga o nome do paciente que eu abro.');
+    const d = this.dadosResumo(); if (!d) return this.diz('Nenhum laudo aberto. Qual paciente?');
     const alt = d.itens.filter(i => i.rot !== 'Normal'), nor = d.itens.filter(i => i.rot === 'Normal').map(i => i.nome);
-    let f = 'Doutora, o laudo de ' + d.ctx.rotulo.replace(' · ', ', ') + ': ';
-    f += alt.length ? alt.map(i => i.nome + (i.rot === 'Alterado' ? ' alterado' : i.rot === 'Esperando aprovação' ? ' com mudança esperando a senhora' : ' com valor em branco')).join('; ') + '. ' : 'tudo no texto normal. ';
-    if (nor.length && alt.length) f += (nor.length > 3 ? nor.length + ' estruturas' : nor.join(', ')) + ' normais. ';
-    if (d.temFora) f += 'Fora do laudo: ' + d.fora.join(', ') + '. ';
-    f += 'Conclusão: ' + this.curto(d.conc, 120).replace(/[.…]+$/, '') + '. ' + (d.nMud ? 'São ' + d.nMud + (d.nMud === 1 ? ' mudança esperando' : ' mudanças esperando') + ' a sua aprovação.' : '');
+    const lista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0], grupo = (ok, um, varios) => { const g = alt.filter(ok).map(i => i.nome); return g.length ? lista(g) + (g.length === 1 ? um : varios) + '. ' : ''; };
+    let f = alt.length ? grupo(i => i.rot === 'Esperando aprovação', ' com sugestão', ' com sugestão') + grupo(i => i.rot === 'Alterado', ' alterado', ' alterados') + grupo(i => !['Esperando aprovação', 'Alterado'].includes(i.rot), ' com valor em branco', ' com valor em branco') : 'Tudo no normal. ';
+    if (d.temFora) f += 'Fora: ' + d.fora.join(', ') + '. ';
+    f += 'Conclusão: ' + this.curto(d.conc, 120).replace(/[.…]+$/, '') + '.';
     this.encosta(f, '', { resumo: true });
   }
   resumo(L, ctx) {
     const np = MZ.propostasDe(ctx.key).length;
-    return 'Doutora, ' + ctx.rotulo + ': ' + L.ests.map(e => e.nome).join(', ') + '. ' + (np ? np + (np === 1 ? ' mudança esperando' : ' mudanças esperando') + ' a sua aprovação. ' : '') + 'Conclusão: ' + (L.conclusao || 'nenhuma ainda');
+    return ctx.rotulo + ': ' + L.ests.map(e => e.nome).join(', ') + '. ' + (np ? np + (np === 1 ? ' sugestão esperando. ' : ' sugestões esperando. ') : '') + 'Conclusão: ' + (L.conclusao || 'nenhuma ainda');
   }
   // ---------- microfone ----------
   ligarMic() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { this.set({ erroMic: 'Doutora, este navegador não reconhece voz. Use o Chrome ou o Edge, ou digite abaixo.' }); return; }
+    if (!SR) { this.set({ erroMic: 'Este navegador não ouve. Use o Edge ou digite.' }); return; }
     if (this.rec) { try { this.rec.onend = null; this.rec.abort(); } catch (e) {} }
     const rec = new SR(); this.rec = rec; this.parar = false; this.inicioMic = Date.now(); this.ouviuAlgo = false;
     rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = true;
@@ -1683,7 +1684,7 @@ class MarinaAssistente {
       if (parcial) { const pn = this.motor.norm(parcial), le = this.limparEco(parcial);
         if (window.speechSynthesis && window.speechSynthesis.speaking && (/^(marina )?(pare|para|chega|espera|silencio|nao leia)\b/.test(pn) || (le && this.palavras(le).length >= 3 && !/\bdoutora\b/.test(this.motor.norm(le))))) { try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = 0; }   // a Doutora tem prioridade na fala
         this.set({ parcial: ((this.bufFala || '') + ' ' + parcial).trim(), estado: 'ouvindo' }); if (this.tFala) { clearTimeout(this.tFala); this.tFala = setTimeout(() => this.soltarFala(), this.esperaFala()); } } };
-    rec.onerror = ev => { const m = { 'not-allowed': 'Doutora, o microfone está bloqueado aqui. Libere no cadeado do navegador (ou abra a página de teste da Marina) e toque em Ouvir.', 'service-not-allowed': 'Doutora, o microfone está bloqueado nesta tela. Abra a página de teste da Marina, ou digite abaixo.', 'no-speech': '', 'aborted': '', 'audio-capture': 'Doutora, não encontrei nenhum microfone ligado.', 'network': 'Doutora, a voz do navegador precisa de internet. Por enquanto, digite abaixo.' };
+    rec.onerror = ev => { const m = { 'not-allowed': 'Microfone bloqueado. Libere no cadeado e toque em Ouvir.', 'service-not-allowed': 'Microfone bloqueado aqui. Digite abaixo.', 'no-speech': '', 'aborted': '', 'audio-capture': 'Não achei microfone ligado.', 'network': 'A voz precisa de internet. Digite abaixo.' };
       let t = m[ev.error] ?? 'O microfone parou. Toque em Ouvir de novo.';
       if (ev.error === 'network') { const ag = Date.now(); this.erRede = (this.erRede || []).filter(x => ag - x < 30000).concat(ag); if (this.erRede.length < 3) t = ''; }   // falha rápida da internet: tenta de novo sem avisar
       if (t) this.set({ erroMic: t }); if (/not-allowed/.test(ev.error)) { this.parar = true; this.set({ ouvindo: false, estado: 'parada' }); } };
@@ -1695,7 +1696,7 @@ class MarinaAssistente {
       if (this.parar) return clearInterval(this.vigia);
       if (!this.rodando) { try { this.rec.start(); } catch (e) {} }
       if (!this.ouviuAlgo && !this.somDetectado && Date.now() - this.inicioMic > 9000 && !this.s.erroMic && this.s.palco)
-        this.set({ erroMic: 'Doutora, não estou recebendo som do microfone. Dentro do quadro do protótipo o navegador bloqueia o microfone: abra a página de teste da Marina. Enquanto isso, a senhora pode digitar.' });
+        this.set({ erroMic: 'Não chega som do microfone. Digite abaixo.' });
     }, 3000);
     this.ligarNivel();
   }
@@ -1774,7 +1775,7 @@ class MarinaAssistente {
         return { mzAbaMarina: aba === 'marina', mzAbaLaudo: aba === 'laudo', mzAbaHist: aba === 'hist', mzTabMarina: tab(aba === 'marina'), mzTabLaudo: tab(aba === 'laudo'), mzTabHist: tab(aba === 'hist'),
           mzIrMarina: () => this.set({ palco: true, modo: 'cheio', resumo: false, historico: false }), mzIrLaudo: () => this.set({ palco: true, modo: 'canto', resumo: true, historico: false }), mzIrHist: () => this.set({ palco: true, historico: true }) }; })(),
       mzHistOn: !!(s.palco && s.historico && ctx.key), mzHist: s.palco && s.historico && ctx.key ? this.itensHistorico(ctx.key, 40) : [], mzFecharHist: () => this.set({ historico: false }),
-      mzAbrirHist: () => { const c = this.ctxLaudo(); if (c) this.mostrarHistorico(c); else this.diz('Doutora, não tem laudo aberto agora.'); },
+      mzAbrirHist: () => { const c = this.ctxLaudo(); if (c) this.mostrarHistorico(c); else this.diz('Nenhum laudo aberto, Doutora.'); },
       mzSel: ctx.key ? (MZ.selecao(ctx.key) || '') : '',
       mzResumoOn: !!(s.palco && s.resumo && this.dadosResumo()), mzFecharResumo: () => this.set({ resumo: false }), mzAbrirResumo: () => this.mostrarResumo(),
       mzResumo: (s.palco && s.resumo && this.dadosResumo()) || { itens: [], fora: [], conc: '', rodape: '', ctx: { rotulo: '' } },
@@ -1783,7 +1784,7 @@ class MarinaAssistente {
       mzPend: pendTotal, mzTemPend: pendTotal > 0,
       mzFaceOuv: est === 'ouvindo', mzFacePen: est === 'pensando', mzFaceFal: est === 'falando', mzFacePar: !['ouvindo', 'pensando', 'falando'].includes(est),
       mzStatus: { ouvindo: 'Estou ouvindo, Doutora…', pensando: 'Procurando no seu banco…', falando: 'Falando…' }[est] || (s.ouvindo ? 'Estou ouvindo, Doutora…' : 'Toque no microfone para falar'),
-      mzUltima: ult ? ult.texto : 'Em que posso ajudar, Doutora?', mzParcial: s.parcial, mzTemParcial: !!s.parcial, mzErroOn: !!s.erroMic, mzErro: s.erroMic,
+      mzUltima: ult ? ult.texto : 'Pois não, Doutora?', mzParcial: s.parcial, mzTemParcial: !!s.parcial, mzErroOn: !!s.erroMic, mzErro: s.erroMic,
       mzFoco: ctx.rotulo ? ctx.rotulo : 'Nenhum laudo aberto',
       mzOuvindo: s.ouvindo, mzMic: () => s.ouvindo ? this.desligarMic() : this.ligarMic(), mzMicTxt: s.ouvindo ? 'Pausar' : 'Ouvir',
       mzMicStyle: 'display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:0;cursor:pointer;font:600 13px Inter,sans-serif;min-height:40px;color:#fff;' + (s.ouvindo ? 'background:#C62828' : 'background:#0B6B6A'),
@@ -1795,8 +1796,8 @@ class MarinaAssistente {
       mzFalar: s.falar, mzTogFalar: () => { if (this.o.sempre) return; try { window.speechSynthesis.cancel(); } catch (e) {} this.set({ falar: !s.falar }); },
       mzConfOn: !!s.conf, mzConf: s.conf ? s.conf.lista.map((o, i) => ({ n: (i + 1) + 'ª', rot: o.conclusao ? 'Conclusão' : (o.estrutura || '') + (o.chave ? ' · ' + o.chave : ''), texto: this.curto(o.texto, 160),
         style: 'flex:none;text-align:left;display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border-radius:9px;font:13px Inter,sans-serif;cursor:pointer;min-height:34px;color:#12302F;' + (i === s.conf.i ? 'background:#FFF6C7;border:2px solid #D4A800' : 'background:#fff;border:1px solid #DDE5E4'),
-        pick: () => this.escolherConf(i) })) : [], mzConfNenhuma: () => { this.set({ conf: null }); this.diz('Tudo bem, Doutora. Não mudei nada.'); },
-      mzPendOn: !!s.pend, mzPendTxt: s.pend ? (s.pend.tipo === 'finalizar' ? 'Finalizar o laudo agora?' : s.pend.tipo === 'comecar' ? 'Começar o atendimento de ' + s.pend.nome + '?' : s.pend.tipo === 'tirar_habito' ? 'Tirar ' + s.pend.ests.join(' e ') + ' deste exame?' : s.pend.tipo === 'confirmar_exame' ? 'Confirmar o laudo agora?' : s.pend.tipo === 'imprimir' ? 'Imprimir na ' + MZ.IMPRESSORAS[s.pend.impressora || 0] + '?' : s.pend.tipo === 'conf_est' ? 'Confirmar as sugestões de ' + s.pend.est + ' e marcar como revisada?' : s.pend.tipo === 'decidir' ? (s.pend.acao === 'confirmar' ? 'Confirmar' : 'Rejeitar') + ' a sugestão como está agora?' : s.pend.txt) : '', mzSim: () => this.confirmarPend(), mzNao: () => this.diz('Tudo bem, Doutora. Não mudei nada.', '', { pend: null }),
+        pick: () => this.escolherConf(i) })) : [], mzConfNenhuma: () => { this.set({ conf: null }); this.diz('Tudo bem, não mudei nada.'); },
+      mzPendOn: !!s.pend, mzPendTxt: s.pend ? (s.pend.tipo === 'finalizar' ? 'Finalizar o laudo agora?' : s.pend.tipo === 'comecar' ? 'Começar o atendimento de ' + s.pend.nome + '?' : s.pend.tipo === 'tirar_habito' ? 'Tirar ' + s.pend.ests.join(' e ') + ' deste exame?' : s.pend.tipo === 'confirmar_exame' ? 'Confirmar o laudo agora?' : s.pend.tipo === 'imprimir' ? 'Imprimir na ' + MZ.IMPRESSORAS[s.pend.impressora || 0] + '?' : s.pend.tipo === 'conf_est' ? 'Confirmar as sugestões de ' + s.pend.est + ' e marcar como revisada?' : s.pend.tipo === 'decidir' ? (s.pend.acao === 'confirmar' ? 'Confirmar' : 'Rejeitar') + ' a sugestão como está agora?' : s.pend.txt) : '', mzSim: () => this.confirmarPend(), mzNao: () => this.diz('Tudo bem, não mudei nada.', '', { pend: null }),
       ...this.valsImpressao(chip),
       mzTemFilaImp: this.o.onde === 'pc' && MZ.filaImpressao().length > 0, mzFilaImpN: MZ.filaImpressao().length,
       mzFilaImp: this.o.onde === 'pc' ? MZ.filaImpressao().map(x => ({ rotulo: x.rotulo, quando: 'pedido ' + (x.de === 'pc' ? 'no PC' : 'pelo celular') + ' às ' + x.quando, imprimir: () => this.imprimirDaFila(x), tirar: () => this.tirarDaFila(x.key, 'Tirado da fila de impressão no PC') })) : [],

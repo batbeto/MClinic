@@ -1,21 +1,21 @@
 
 === Abdome total ===
-  ✓ “fígado com esteatose grau 1”  →  Prontinho, Doutora. Pedi para incluir em Fígado “Discreto aumento da ecogenicidade do parênquima hepático, difusamente, com leve …”. Está esperando a sua aprovação no PC.
-  ✓ “vesícula com cálculo de 1,5 centímetros”  →  Certinho, Doutora. Pedi para trocar em Vesícula biliar por “O cálculo mede 1,5 cm.”. Está esperando a sua aprovação no PC.
-  ✓ “rim esquerdo mede nove vírgula oito por quatro vírgula um”  →  Pronto, Doutora. Pedi para trocar em Rins por “Rim esquerdo mede: 9,8 por 4,1 cm.”. Está esperando a sua aprovação no PC.
-  ✓ “corrige o rim esquerdo para 10 por 4”  →  Medida atualizada, Doutora: “”. Está esperando a sua aprovação no PC.
-  ✓ “tira o baço”  →  Pronto, Doutora. Pedi para tirar Baço do laudo. Está esperando a sua aprovação no PC.
-  ✓ “troca homogênea por heterogênea no fígado”  →  Certinho, Doutora. Pedi para trocar em Fígado por “A ecotextura do parênquima é heterogênea e as bordas são regulares.”. Está esperando a sua aprovação no PC.
-  ✓ “tira a linha da veia porta”  →  Prontinho, Doutora. Pedi para tirar de Fígado a linha “Distribuição vascular preservada, com calibre normal da veia…”. Está esperando a sua aprovação no PC.
-  ✓ “escreve bexiga com paredes discretamente espessadas”  →  perguntou: Texto inserido no campo “Bexiga”, Doutora. Quer que eu já adicione na conclusão: “Discreto espessamento da par… | Dra.: “sim” | Certinho, Doutora. Pedi para pôr na conclusão “Discreto espessamento da parede vesical.”. Está esperando a sua aprovação no PC.
-  ✓ “conclusão esteatose hepática”  →  Feito, Doutora. Pedi para pôr na conclusão “Aspecto ecográfico sugestivo de esteatose hepática.”. Está esperando a sua aprovação no PC.
-  ✓ “acrescenta na conclusão colelitíase”  →  Pronto, Doutora. Pedi para pôr na conclusão “134 – Colecistopatia calculosa.”. Está esperando a sua aprovação no PC.
-  ✓ “pâncreas normal”  →  Pronto, Doutora. Pedi para deixar Pâncreas com o texto normal do modelo. Está esperando a sua aprovação no PC.
-  ✓ “desfazer”  →  Pronto, Doutora. Retirei o último pedido.
-  ✓ “baço normal”  →  Pronto, Doutora. Pedi para deixar Baço com o texto normal do modelo. Está esperando a sua aprovação no PC.
-  ✓ “troca a frase do baço por baço aumentado”  →  Certinho, Doutora. Pedi para trocar em Baço por “E5 – Baço de dimensões aumentadas e ecotextura homogênea.”. Está esperando a sua aprovação no PC.
-  ✓ “remove a vesícula”  →  Prontinho, Doutora. Pedi para tirar Vesícula biliar do laudo. Está esperando a sua aprovação no PC.
-  — laudo final (11 sugestões aprovadas):
+  ✓ “fígado com esteatose grau 1”  →  Pronto! Fígado: “Discreto aumento da ecogenicidade do…”. Aprove no PC.
+  ✓ “vesícula com cálculo de 1,5 centímetros”  →  Pronto! Vesícula biliar, troca por “O cálculo mede 1,5 cm.”. Aprove no PC.
+  ✓ “rim esquerdo mede nove vírgula oito por quatro vírgula um”  →  Feito! Rins, troca por “Rim esquerdo mede: 9,8 por 4,1 cm.”. Aprove no PC.
+  ✓ “corrige o rim esquerdo para 10 por 4”  →  Medida atualizada. Aprove no PC.
+  ✓ “tira o baço”  →  Pronto! Baço sai do laudo. Aprove no PC.
+  ✓ “troca homogênea por heterogênea no fígado”  →  Prontinho! Fígado, troca por “A ecotextura do parênquima é…”. Aprove no PC.
+  ✓ “tira a linha da veia porta”  →  Pronto, Doutora. Sai de Fígado: “Distribuição vascular preservada, com…”. Aprove no PC.
+  ✓ “escreve bexiga com paredes discretamente espessadas”  →  Bexiga: “Bexiga com paredes discretamente…”. Aprove no PC.
+  ✓ “conclusão esteatose hepática”  →  Prontinho! Conclusão: “Aspecto ecográfico sugestivo de…”. Aprove no PC.
+  ✓ “acrescenta na conclusão colelitíase”  →  Pronto, Doutora. Na conclusão: “Colelitíase.”. Aprove no PC.
+  ✓ “pâncreas normal”  →  Feito! Pâncreas volta ao texto normal. Aprove no PC.
+  ✓ “desfazer”  →  Desfeito: tirei a sugestão de Pâncreas.
+  ✓ “baço normal”  →  Pronto, Doutora. Baço volta ao texto normal. Aprove no PC.
+  ✓ “troca a frase do baço por baço aumentado”  →  Feito! Baço, troca por “E5 – Baço de dimensões aumentadas e…”. Aprove no PC.
+  ✓ “remove a vesícula”  →  Pronto, Doutora. Vesícula biliar sai do laudo. Aprove no PC.
+  — laudo final (10 sugestões aprovadas):
     FÍGADO: Fígado de tamanho, forma e posição normal. A ecotextura do parênquima é heterogênea e as bordas são regulares. Não há evidência de lesões focais ou difusas. Discreto aumento da ecogenicidade do parênquima hepático, difusamente, co
     VIAS BILIARES: Ductos biliares intra-hepáticos sem alterações. Colédoco de calibre normal: ____ cm (VN até 0,7 cm e 1,0 cm pós colecistectomia).
     PÂNCREAS: Pâncreas de dimensões, contornos, morfologia e textura ecográfica normal.
@@ -23,22 +23,22 @@
     RINS: Rins em topografia habitual, com dimensões normais. Ecotextura do parênquima renal preservada. Delimitação córtico-medular preservada. Espessura do parênquima renal direito: ____ cm. esquerdo: ____ cm. (VN>/= 1,3 cm na mulher e >/
     RETROPERITÔNIO: Aorta e seus ramos principais sem alterações de nota. Veia cava inferior pérvia.
     BEXIGA: Bexiga parcialmente cheia, paredes finas, sem alterações no seu lúmen. Ureteres distais sem anormalidades com jatos presentes bilateralmente. Bexiga com paredes discretamente espessadas.
-    CONCLUSÃO: Discreto espessamento da parede vesical. Aspecto ecográfico sugestivo de esteatose hepática. 134 – Colecistopatia calculosa.
+    CONCLUSÃO: Aspecto ecográfico sugestivo de esteatose hepática. Colelitíase.
 
 === Tireoide ===
-  ✓ “nódulo na tireoide de 1,2 por 0,8 centímetros”  →  Certinho, Doutora. Pedi para incluir em Tireoide “Presença de nódulo sólido hipoecóico e heterogêneo de margens regulares com fino…”. Está esperando a sua aprovação no PC.
-  ✓ “tira a linha do nódulo”  →  Prontinho, Doutora. Pedi para fazer a mudança. Está esperando a sua aprovação no PC.
-  ✓ “tireoide normal”  →  Pronto, Doutora. Pedi para deixar Tireoide com o texto normal do modelo. Está esperando a sua aprovação no PC.
-  ✓ “conclusão tireoide normal”  →  Pronto, Doutora. Pedi para pôr na conclusão “Tireóide ecograficamente normal.”. Está esperando a sua aprovação no PC.
+  ✓ “nódulo na tireoide de 1,2 por 0,8 centímetros”  →  Feito! Tireoide: “Presença de nódulo sólido hipoecóico e…”. Aprove no PC.
+  ✓ “tira a linha do nódulo”  →  Feito! Mudança feita. Aprove no PC.
+  ✓ “tireoide normal”  →  Feito! Tireoide volta ao texto normal. Aprove no PC.
+  ✓ “conclusão tireoide normal”  →  Feito! Conclusão: “Tireóide ecograficamente normal.”. Aprove no PC.
   — laudo final (2 sugestões aprovadas):
     TIREOIDE: Tireoide tópica de volume e forma normais. Os contornos são regulares. A ecotextura do parênquima tireoidiano é homogênea em ambos os lobos e ligeiramente hiperecóica em relação aos músculos regionais. Não conseguimos identificar 
     CONCLUSÃO: Tireóide ecograficamente normal.
 
 === Transvaginal ===
-  ✓ “endométrio mede 0,8 cm”  →  Prontinho, Doutora. Pedi para trocar em Útero por “A espessura endometrial é 0,8 cm (medidas realizadas em corte longitudinal)”. Está esperando a sua aprovação no PC.
-  ✓ “cisto no ovário direito de 3 cm”  →  Pronto, Doutora. Pedi para trocar em Ovários por “Ovário direito/esquerdo apresentando formação cística com conteúdo anecoico com …”. Está esperando a sua aprovação no PC.
-  ✓ “útero com miomatose”  →  perguntou: Doutora, não tenho certeza. A frase mais parecida que encontrei em Útero foi: “A ecotextura miometrial é homog… | Dra.: “sim” | Certinho, Doutora. Pedi para trocar em Útero por “A ecotextura miometrial é homogênea/ levemente heterogênea/ heterogênea. Presenç…”. Está esperando a sua aprovação no PC. E já aprendi esse jeito de falar.
-  ✓ “conclusão cisto anexial direito”  →  Prontinho, Doutora. Pedi para pôr na conclusão “Cisto anexial direito ____.”. Está esperando a sua aprovação no PC.
+  ✓ “endométrio mede 0,8 cm”  →  Prontinho! Útero, troca por “A espessura endometrial é 0,8 cm…”. Aprove no PC.
+  ✓ “cisto no ovário direito de 3 cm”  →  Feito! Ovários, troca por “Ovário direito/esquerdo apresentando…”. Aprove no PC.
+  ✓ “útero com miomatose”  →  perguntou: Não tenho certeza. Separei 4 opções na tela. Qual coloco?… | Dra.: “sim” | Prontinho! Útero, troca por “A ecotextura miometrial é homogênea/…”. Aprove no PC. Aprendi!
+  ✓ “conclusão cisto anexial direito”  →  Pronto! Conclusão: “Cisto anexial direito ____.”. Aprove no PC.
   — laudo final (4 sugestões aprovadas):
     BEXIGA: Bexiga cheia, paredes finas, sem alterações no seu lúmen.
     ÚTERO: Útero em anteversão/medioversão/retroversão de dimensões  normais/compatíveis com a paridade/aumentadas medindo aproximadamente ____ por ____ por ____ cm, no diâmetro longitudinal, transversal e ântero-posterior, respectivamente. 
@@ -46,29 +46,29 @@
     CONCLUSÃO: Cisto anexial direito ____.
 
 === Próstata ===
-  ✓ “próstata aumentada”  →  Doutora, isso já está assim no laudo.
-  ✓ “bexiga com resíduo pós miccional de 50 ml”  →  Prontinho, Doutora. Pedi para incluir em Bexiga “Volume residual pós miccional de 50 ml.”. Está esperando a sua aprovação no PC.
-  ✓ “conclusão aumento prostático”  →  Pronto, Doutora. Pedi para pôr na conclusão “Aumento do volume prostático.”. Está esperando a sua aprovação no PC.
+  ✓ “próstata aumentada”  →  Isso já está no laudo.
+  ✓ “bexiga com resíduo pós miccional de 50 ml”  →  Prontinho! Bexiga: “Volume residual pós miccional de 50 ml.”. Aprove no PC.
+  ✓ “conclusão aumento prostático”  →  Prontinho! Conclusão: “Aumento do volume prostático.”. Aprove no PC.
   — laudo final (2 sugestões aprovadas):
     BEXIGA: Bexiga cheia (298 ml), paredes lisas e finas, sem alterações no seu lúmen. Ureteres distais sem anormalidades com fluxo urinário identificado bilateralmente. Volume residual pós miccional de 50 ml.
     PRÓSTATA: Próstata de dimensões aumentadas, medindo aproximadamente 4,3 por 4,7 por 3,6 cm, nos diâmetros longitudinal, transversal e ântero-posterior, respectivamente. Peso aproximado de 39,5 gramas (VN até 25 gramas). Índice de protusão p
     CONCLUSÃO: Exame ecográfico compatível com cisto prostático e aumento de volume da mesma com repercussão vesical. Aumento do volume prostático.
 
 === Mamas e regiões axilares ===
-  ✓ “mama com nódulo sólido de 1 por 0,8 cm”  →  Feito, Doutora. Pedi para incluir em Mamas “Presença de nódulo sólido ovalado com orientação paralela à pele, hipoecóico e l…”. Está esperando a sua aprovação no PC.
-  ✓ “tira a última”  →  Pronto, Doutora. Retirei o último pedido.
-  ✓ “conclusão mamas normais”  →  Certinho, Doutora. Pedi para pôr na conclusão “Mamas ecograficamente normais.”. Está esperando a sua aprovação no PC.
+  ✓ “mama com nódulo sólido de 1 por 0,8 cm”  →  Pronto! Mamas: “Presença de nódulo sólido ovalado com…”. Aprove no PC.
+  ✓ “tira a última”  →  Desfeito: tirei a sugestão de Mamas.
+  ✓ “conclusão mamas normais”  →  Feito! Conclusão: “Mamas ecograficamente normais.”. Aprove no PC.
   — laudo final (1 sugestões aprovadas):
     MAMAS: Padrão ecográfico normoecogênico, com equivalência entre os componentes glandular, conectivo e adiposo. A camada glandular apresenta-se homogeneamente sonodensa. Não há evidência de nódulos sólidos ou cistos com tradução ecográfic
     CONCLUSÃO: Mamas ecograficamente normais.
 
 === Abdome total ===
   ✓ “aprende: fígado com calcificação puntiforme de 0,3 cm”  →  Anotado, Doutora! Guardei como frase da Dra. em Fígado (palavra-chave "Calcificação Puntiforme", 1 valor a preencher). Diga "calcificação puntiforme" para usar.
-  ✓ “fígado com calcificação puntiforme de 0,4 cm”  →  Prontinho, Doutora. Pedi para incluir em Fígado “Fígado com calcificação puntiforme de 0,4 cm.”. Está esperando a sua aprovação no PC.
-  ✓ “quando eu disser fígado brilhante é esteatose leve”  →  Anotado, Doutora! Quando a senhora disser “fígado brilhante”, eu uso “Discreto aumento da ecogenicidade do parênquima hepático, di…” (Fígado).
-  ✓ “fígado brilhante”  →  Prontinho, Doutora. Pedi para incluir em Fígado “Discreto aumento da ecogenicidade do parênquima hepático, difusamente, com leve …”. Está esperando a sua aprovação no PC.
+  ✓ “fígado com calcificação puntiforme de 0,4 cm”  →  Pronto! Fígado: “Fígado com calcificação puntiforme de…”. Aprove no PC.
+  ✓ “quando eu disser fígado brilhante é esteatose leve”  →  Anotado, Doutora! “fígado brilhante” vira a frase de Fígado.
+  ✓ “fígado brilhante”  →  Pronto, Doutora. Fígado: “Discreto aumento da ecogenicidade do…”. Aprove no PC.
   ✓ “aprende conclusão: Esteatose hepática leve, recomenda-se correlação clínica.”  →  Anotado, Doutora! Guardei a conclusão nova para Abdome total. Já posso usar: diga "conclusão …".
-  ✓ “conclusão esteatose leve correlação clínica”  →  Pronto, Doutora. Pedi para pôr na conclusão “Esteatose hepática leve, recomenda-se correlação clínica.”. Está esperando a sua aprovação no PC.
+  ✓ “conclusão esteatose leve correlação clínica”  →  Feito! Conclusão: “Esteatose hepática leve, recomenda-se…”. Aprove no PC.
   — laudo final (3 sugestões aprovadas):
     FÍGADO: Fígado de tamanho, forma e posição normal. A ecotextura do parênquima é homogênea e as bordas são regulares. Não há evidência de lesões focais ou difusas. Distribuição vascular preservada, com calibre normal da veia porta e veias 
     VESÍCULA BILIAR: Vesícula biliar de tamanho, forma e posição normais. As paredes são finas e o conteúdo é líquido. Não há evidência de imagens calculosas em seu interior. A vesícula biliar mede aproximadamente ____ por ____ cm, no diâmetro longitu

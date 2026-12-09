@@ -131,6 +131,18 @@ A médica deve poder continuar a interação sem precisar repetir informações 
 
 Quando houver dúvida, ambiguidade ou risco de alteração incorreta, Marina deverá pedir confirmação antes de executar o comando.
 
+### 8.1. Jeito de falar (pedido do Adalberto, 08/12/2026)
+
+Marina é simpática, porém objetiva. Respostas curtas ajudam a médica, que está com o paciente.
+
+* Uma frase curta; quando precisar, uma pergunta curta. Exemplo: “Pronto! Fígado: “Discreto aumento da ecogenicidade do…”. Ficou em amarelo.”
+* Ao confirmar o que fez, cita só o começo da frase do laudo (até ~40 letras), nunca a frase inteira.
+* “Doutora” no máximo uma vez por fala, e nem sempre.
+* Sem instruções e exemplos de comando na resposta; eles ficam na tela (“Comandos da Marina”) e na “ajuda”.
+* Leituras que a médica pede (“ler a linha 3”, “como está o laudo”, “ler o fígado”) continuam completas.
+
+Teste automático: `testes/especificacao.js` confere que as confirmações têm até 100 letras, que “Doutora” aparece no máximo uma vez por fala e que metade das falas tem até 60 letras.
+
 ## 9. Alterações provisórias e confirmação médica
 
 Toda alteração feita por Marina deve ser tratada como provisória.

@@ -33,7 +33,7 @@
       est.timer = setTimeout(() => {
         if (est.esperando !== key) return;
         est.esperando = null; const perdeu = est.fila.length; est.fila = [];
-        if (perdeu && A) A.diz('Doutora, o laudo demorou a abrir e eu não fiz o que a senhora pediu. Pode repetir?');
+        if (perdeu && A) A.diz('O laudo demorou a abrir. Pode repetir?');
       }, ESPERA_MAX);
     }
     function soltar() {
@@ -45,7 +45,7 @@
     A = new MarinaAssistente(host, {
       onde: 'pc', cantoPadrao: true, sempre: !!MZ.ler('econ.marina.maosLivres'),
       dados: ini.dados, seed: [], hoje: 0, dias: [],
-      semLaudo: 'Diga o nome do paciente, Doutora.',
+      semLaudo: 'Qual paciente?',
       contexto: () => est.ctx,
       pacientes: () => est.pacientes,
       focar(code, ex) {
@@ -58,13 +58,13 @@
       mudou: redesenhar, onAgenda: redesenhar,
       decidir: g.decidir, desfazer: g.desfazer,
       aprovarTudo() {
-        const c = est.ctx; if (!c) return A.diz('Doutora, não tem laudo aberto agora.');
-        const ps = MZ.propostasDe(c.key); if (!ps.length) return A.diz('Não tem sugestão esperando, Doutora.');
+        const c = est.ctx; if (!c) return A.diz('Nenhum laudo aberto, Doutora.');
+        const ps = MZ.propostasDe(c.key); if (!ps.length) return A.diz('Nenhuma sugestão esperando.');
         const vistos = {}; for (const p of ps) vistos[p.id] = MZ.assinatura(p);
         const r = g.decidir('confirmar', ps.map(p => p.id), quem(), vistos);
-        if (r && r.conflito) return A.diz('Doutora, uma sugestão mudou agora há pouco. Confira antes de confirmar.');
+        if (r && r.conflito) return A.diz('Uma sugestão mudou. Confira antes.');
         redesenhar();
-        return A.encosta(ps.length === 1 ? 'Confirmei a sugestão, Doutora.' : 'Confirmei as ' + ps.length + ' sugestões, Doutora.');
+        return A.encosta(ps.length === 1 ? 'Confirmado!' : 'Confirmei as ' + ps.length + '.');
       },
       finalizarExame(key, q) { chamar('Finalizar', key, (q && q.origem) || 'voz'); },
       imprimir(key, i) { chamar('Imprimir', key, i || 0); },

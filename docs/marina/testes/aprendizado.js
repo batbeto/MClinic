@@ -34,5 +34,5 @@ for (let n = 0; n < 4; n++) { fala('fígado com algo diferente no parênquima');
 console.log('    pesos da rede: ' + JSON.stringify(A.motor.A.rede.w.map(x => +x.toFixed(2))) + ' · treinada ' + A.motor.A.rede.n + 'x');
 console.log('\n== conversa do dia a dia ==');
 ['como você está', 'estou cansada', 'que horas são', 'qual é o seu nome', 'muito bem, Marina', 'conta uma piada', 'desculpa', 'fala mais devagar', 'aprende: comprar pão amanhã'].forEach(fala);
-const ok = [/costuma tirar Retroperitônio/.test(r1), /Pedi para tirar Retroperitônio/.test(r2), /costuma concluir/.test(r3), /conclusão/.test(r4) && L.conclusao.includes('Esteatose hepática leve'), !L.ests.some(e => e.nome === 'Retroperitônio')];
+const ok = [/Tiro Retroperitônio, como de costume/.test(r1), /Saem Retroperitônio/.test(r2), /Ponho também na conclusão/.test(r3), /conclusão/.test(r4) && L.conclusao.includes('Esteatose hepática leve'), !L.ests.some(e => e.nome === 'Retroperitônio')];
 console.log('\nResultado: ' + ok.filter(Boolean).length + ' de ' + ok.length + ' comportamentos aprendidos certos.');

@@ -1067,7 +1067,7 @@
     [JSInvokable("Finalizar")]
     public Task MzFinalizar(string chave, string? forma) => InvokeAsync(async () =>
     {
-        if (!EhOLaudoAberto(chave) || SoLeitura) { await CantoAvisar("Doutora, esse laudo não está aberto para confirmar aqui."); return; }
+        if (!EhOLaudoAberto(chave) || SoLeitura) { await CantoAvisar("Esse laudo não está aberto aqui."); return; }
         if (!await MarcarProntoAsync(PelaMarina(forma), irParaOProximo: false)) await CantoAvisar(Aviso?.Texto);
         StateHasChanged();
     });
@@ -1076,7 +1076,7 @@
     [JSInvokable("Imprimir")]
     public Task MzImprimir(string chave, int impressora) => InvokeAsync(async () =>
     {
-        if (!EhOLaudoAberto(chave) || laudo is not { Fechado: true }) { await CantoAvisar("Doutora, o laudo só pode ser impresso depois de confirmado."); return; }
+        if (!EhOLaudoAberto(chave) || laudo is not { Fechado: true }) { await CantoAvisar("Primeiro confirme o laudo, Doutora."); return; }
         if (impressora >= 0 && impressora < impressorasLista.Count) impressoraEscolhida = impressorasLista[impressora].Nome;
         await ImprimirAsync(PelaMarina("voz"));
         await CantoAvisar(Aviso?.Texto);

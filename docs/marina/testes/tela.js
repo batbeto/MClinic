@@ -53,7 +53,7 @@ const ult = m => chamadas.filter(c => c[0] === m).slice(-1)[0];
 
   // sem laudo aberto
   diz('fígado com esteatose leve');
-  confere('Sem laudo aberto, a Marina pede o paciente', () => /não tem laudo aberto/i.test(fala()));
+  confere('Sem laudo aberto, a Marina pede o paciente', () => /Nenhum laudo aberto/i.test(fala()));
 
   // abrir a Maria: a tela abre (Focar) e a Marina espera o laudo chegar
   diz('abre a Maria');
@@ -82,7 +82,7 @@ const ult = m => chamadas.filter(c => c[0] === m).slice(-1)[0];
 
   // paciente aguardando: pergunta antes de começar
   diz('abre a Rita');
-  confere('Paciente aguardando: pergunta se começa o atendimento', () => /ainda não começou/.test(fala()) && T.est.esperando === null);
+  confere('Paciente aguardando: pergunta se começa o atendimento', () => /não começou/.test(fala()) && T.est.esperando === null);
   diz('sim');
   confere('"Sim" → a tela começa o atendimento (Comecar)', () => ult('Comecar') && ult('Comecar')[1] === 'AT-000453');
   T.contexto(null); T.est.esperando = null; T.est.fila = [];

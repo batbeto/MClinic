@@ -29,13 +29,13 @@ const hostCel = novoHost(), CEL = new MarinaAssistente(hostCel, { onde: 'celular
 hostPC.state.mz.palco = hostCel.state.mz.palco = true;
 const processarPedidosNoPC = () => MZ.processarPedidos(p => MZ.decidirGuardado(p.key, MOD, p.acao, p.ids, p.quem, p.vistos, p.revisar));
 
-let ok = 0, tot = 0; const linhas = [];
+let ok = 0, tot = 0; const linhas = [], falas = [];
 const fala = (A, host) => { const c = host.state.mz.conversa.filter(x => x.quem === 'marina'); return c.length ? c[c.length - 1].texto : ''; };
 const diz = (A, host, txt, conferir, titulo) => {
   A.processar('Marina, ' + txt, 'voz');
   const r = fala(A, host); let certo = false, erro = '';
   try { certo = !!conferir(r); } catch (e) { erro = ' [' + e.message + ']'; }
-  tot++; if (certo) ok++;
+  tot++; if (certo) ok++; falas.push(r);
   linhas.push((certo ? '✓ ' : '✗ ') + (titulo ? titulo + ' — ' : '') + '“' + txt + '”\n     Marina: ' + r + erro);
 };
 const confere = (titulo, cond) => { let c = false; try { c = !!cond(); } catch (e) {} tot++; if (c) ok++; linhas.push((c ? '✓ ' : '✗ ') + titulo); };
@@ -53,7 +53,7 @@ diz(PC, hostPC, 'voltar para a estrutura anterior', r => MZ.selecao(KEY) === N[1
 diz(PC, hostPC, 'vai para o fígado', r => MZ.selecao(KEY) === 'Fígado');
 
 linhas.push('— “Eu quero adicionar uma descrição…” (§4/§6)');
-diz(PC, hostPC, 'eu quero adicionar uma descrição ao fígado', r => hostPC.state.mz.conf && hostPC.state.mz.conf.lista.every(o => o.estrutura === 'Fígado') && /Qual eu coloco/.test(r));
+diz(PC, hostPC, 'eu quero adicionar uma descrição ao fígado', r => hostPC.state.mz.conf && hostPC.state.mz.conf.lista.every(o => o.estrutura === 'Fígado') && /Qual coloco/.test(r));
 diz(PC, hostPC, 'a segunda', r => props().some(p => p.est === 'Fígado') && /esperando a sua aprovação|amarelo/.test(r));
 confere('Fica provisória: o laudo ainda não mudou', () => !props().some(p => txtEst('Fígado').includes(MZ.textoProp(p))));
 diz(PC, hostPC, 'confirma essa alteração', r => /Confirmado em Fígado/.test(r) && props().length === 0);
@@ -71,7 +71,7 @@ diz(PC, hostPC, 'confirma essa alteração', r => !nomes().includes('Baço'));
 const antesDoBaco = (() => { const mo = MOD[EX][0].estruturas.map(e => e.nome); return mo[mo.indexOf('Baço') - 1]; })();
 diz(PC, hostPC, 'adiciona a estrutura baço', r => props().some(p => p.tipo === 'incluir_estrutura' && p.est === 'Baço') && r.includes('depois de ' + antesDoBaco));
 diz(PC, hostPC, 'confirma essa alteração', r => nomes().indexOf('Baço') === nomes().indexOf(antesDoBaco) + 1 && est('Baço').linhas.length === 0);
-diz(PC, hostPC, 'adicionar a estrutura apêndice', r => props().some(p => p.tipo === 'incluir_estrutura' && p.est === 'Apêndice') && /fim do laudo/.test(r));
+diz(PC, hostPC, 'adicionar a estrutura apêndice', r => props().some(p => p.tipo === 'incluir_estrutura' && p.est === 'Apêndice') && /no fim/.test(r));
 confere('Estrutura nova só existe no branch até confirmar', () => !nomes().includes('Apêndice') && PC.laudoBranch(contexto()).ests.some(e => e.nome === 'Apêndice'));
 diz(PC, hostPC, 'rejeita essa sugestão', r => !props().length && !nomes().includes('Apêndice'));
 
@@ -93,7 +93,7 @@ linhas.push('— Conflito: a sugestão mudou no PC depois que a Doutora ouviu (�
 diz(PC, hostPC, 'conclusão esteatose hepática', r => props().some(p => p.tipo === 'conclusao') || hostPC.state.mz.conf);
 if (hostPC.state.mz.conf) diz(PC, hostPC, 'sim', r => props().some(p => p.tipo === 'conclusao'));
 { const t = MZ.propostas(); t[KEY] = (t[KEY] || []).map(p => p.tipo === 'conclusao' ? { ...p, nova: { t: 'Esteatose hepática moderada.', c: [], v: {} } } : p); MZ.gravar('econ.marina.propostas', t); }
-diz(PC, hostPC, 'confirma essa alteração', r => /mudou depois que eu li/.test(r) && /moderada/.test(r) && props().length === 1);
+diz(PC, hostPC, 'confirma essa alteração', r => /sugestão mudou/.test(r) && /moderada/.test(r) && props().length === 1);
 diz(PC, hostPC, 'sim', r => /moderada/.test(laudo().conclusao) && !props().length);
 
 linhas.push('— Celular decide e o PC aplica (§11/§18)');
@@ -116,17 +116,17 @@ confere('Cada registro tem estrutura, hora e origem (voz/texto/clique, PC/celula
 confere('Confirmações guardam o conteúdo anterior', () => H.filter(e => e.acao === 'confirmar').every(e => e.antes));
 
 linhas.push('— Confirmar laudo e imprimir por voz, sempre com pergunta (§17/§19)');
-diz(PC, hostPC, 'imprimir o laudo', r => /só pode ser impresso depois de confirmado/.test(r) && !impressoes.length);
+diz(PC, hostPC, 'imprimir o laudo', r => /Primeiro confirme o laudo/.test(r) && !impressoes.length);
 diz(PC, hostPC, 'salvar e finalizar o laudo', r => hostPC.state.mz.pend && hostPC.state.mz.pend.tipo === 'confirmar_exame' && /confirmo o laudo/i.test(r));
 diz(PC, hostPC, 'não', r => !PC.exameConfirmado(KEY), '“não” não confirma');
 diz(PC, hostPC, 'confirmar laudo', r => hostPC.state.mz.pend && hostPC.state.mz.pend.tipo === 'confirmar_exame');
-diz(PC, hostPC, 'sim', r => !!PC.exameConfirmado(KEY) && /confirmado pela senhora/.test(r));
+diz(PC, hostPC, 'sim', r => !!PC.exameConfirmado(KEY) && /Laudo confirmado/.test(r));
 diz(PC, hostPC, 'imprime na impressora da recepção', r => hostPC.state.mz.pend && hostPC.state.mz.pend.tipo === 'imprimir' && /recepção/.test(r));
-diz(PC, hostPC, 'sim', r => impressoes[0] === 'Impressora da recepção' && /solicitado/.test(r) && !/impresso\b/.test(r));
+diz(PC, hostPC, 'sim', r => impressoes[0] === 'Impressora da recepção' && /Mandando para a Impressora da recepção/.test(r) && !/impresso\b/.test(r));
 
 linhas.push('— Impressão (§19)');
 diz(PC, hostPC, 'fígado com esteatose grau 3', r => props().length === 1);
-diz(PC, hostPC, 'confirmar laudo', r => /antes de confirmar o laudo, decida/.test(r), 'com sugestão esperando não confirma');
+diz(PC, hostPC, 'confirmar laudo', r => /Antes, decida/.test(r), 'com sugestão esperando não confirma');
 const imp = MZ.textoImpressao(laudo()).join('\n'), pendTxt = MZ.textoProp(props()[0]);
 confere('Impressão sem a sugestão provisória', () => !imp.includes(pendTxt.slice(0, 25)));
 confere('Impressão sem números de organização', () => !/^\d+[.)]?\s/m.test(imp) && !/estrutura \d/i.test(imp));
@@ -215,7 +215,7 @@ diz(CEL, hostCel, 'sim', r => /confirmado/.test(r) && !!CEL.exameConfirmado(KEY)
 confere('não fica pedido de confirmação esperando o PC', () => !(MZ.ler('econ.marina.pedidos') || []).some(p => p.acao === 'finalizar'));
 { const vi = CEL.valsImpressao(() => ''); confere('celular: laudo confirmado → só “Imprimir no PC”, “Imprimir no celular” e “PDF”', () => vi.mzImpPode && typeof vi.mzImprimirPC === 'function' && typeof vi.mzImprimirCel === 'function' && typeof vi.mzPdf === 'function' && vi.mzFolhaLinhas.some(l => l.t === 'CONCLUSÃO:')); }
 MZ.gravar('econ.impressao.fila', []);
-diz(CEL, hostCel, 'imprimir no PC', r => MZ.filaImpressao().some(x => x.key === KEY) && /fila de impressão do PC/.test(r), '“imprimir no PC” pelo celular: o laudo fica na fila de impressão do PC');
+diz(CEL, hostCel, 'imprimir no PC', r => MZ.filaImpressao().some(x => x.key === KEY) && /fila do PC/.test(r), '“imprimir no PC” pelo celular: o laudo fica na fila de impressão do PC');
 confere('celular mostra “Na fila de impressão do PC desde …”', () => CEL.valsImpressao(() => '').mzNaFila);
 { const vp = PC.vals([]); confere('no PC aparece “1 para imprimir no PC”, para qualquer pessoa com acesso', () => vp.mzTemFilaImp && vp.mzFilaImp.length === 1 && /pelo celular/.test(vp.mzFilaImp[0].quando));
   vp.mzFilaImp[0].imprimir(); confere('“Imprimir” no PC sai da fila', () => !MZ.filaImpressao().length); }
@@ -231,7 +231,7 @@ hostCel.state.mz.folhaCel = false;
   confere('folha A4: título de estrutura nunca fica sozinho no fim da página', () => p2.every(p => { const it = p.blocos.flatMap(b => b.itens); return !/^[A-ZÇÃÁÉÍÓÚÂÊÔ ]+$/.test(it[it.length - 1].t) || it[it.length - 1].t === 'CONCLUSÃO' && false || it.length === 1; }));
   confere('folha A4: mais de 3 estruturas → estruturas em 2 colunas (como no PC)', () => p2[0].blocos.some(b => /column-count:2/.test(b.style))); }
 diz(CEL, hostCel, 'imprimir o laudo', r => hostCel.state.mz.pend && hostCel.state.mz.pend.tipo === 'imprimir');
-diz(CEL, hostCel, 'sim', r => /Pedi ao PC para mandar o laudo/.test(r) && (MZ.ler('econ.marina.pedidos') || []).some(p => p.acao === 'imprimir'));
+diz(CEL, hostCel, 'sim', r => /Mandei para a/.test(r) && (MZ.ler('econ.marina.pedidos') || []).some(p => p.acao === 'imprimir'));
 
 linhas.push('— Botões + ✎ × no corpo do laudo (pedido de 07/12)');
 { const h0 = MZ.ler('econ.marina.historico') || {}; delete h0[KEY]; MZ.gravar('econ.marina.historico', h0); MZ.gravarPropostas(KEY, []); }
@@ -283,15 +283,15 @@ diz(PC, hostPC, 'desfaz', r => /hemangioma/.test(laudo().conclusao) && /Conclus�
 linhas.push('— Vídeo de 07/12 (noite): editar por voz e desfazer qualquer ação, inclusive rejeitar');
 MZ.gravarPropostas(KEY, []);
 diz(PC, hostPC, 'adiciona a estrutura apêndice', r => props().length === 1 && props()[0].tipo === 'incluir_estrutura');
-diz(PC, hostPC, 'editar', r => /O que eu escrevo/.test(r) && hostPC.state.mz.editando === props()[0].id, '“editar” sem número abre a edição da sugestão');
-diz(PC, hostPC, 'apêndice não visualizado', r => /Editei/.test(r) && /Apêndice não visualizado/.test(MZ.textoProp(props()[0])), 'o que ela fala em seguida vira o texto');
+diz(PC, hostPC, 'editar', r => /O que escrevo/.test(r) && hostPC.state.mz.editando === props()[0].id, '“editar” sem número abre a edição da sugestão');
+diz(PC, hostPC, 'apêndice não visualizado', r => /editada/.test(r) && /Apêndice não visualizado/.test(MZ.textoProp(props()[0])), 'o que ela fala em seguida vira o texto');
 diz(PC, hostPC, 'rejeitar', r => !props().length);
-diz(PC, hostPC, 'desfaz', r => props().length === 1 && /rejeição/.test(r) && /Apêndice não visualizado/.test(MZ.textoProp(props()[0])), 'desfaz a rejeição: volta em amarelo, com o texto editado');
+diz(PC, hostPC, 'desfaz', r => props().length === 1 && /voltou em amarelo/.test(r) && /Apêndice não visualizado/.test(MZ.textoProp(props()[0])), 'desfaz a rejeição: volta em amarelo, com o texto editado');
 diz(PC, hostPC, 'rejeitar linha ' + MZ.numerosSugestoes(laudo(), props())[props()[0].id], r => !props().length);
 diz(PC, hostPC, 'tem sim, você rejeitou', r => props().length === 1, '“tem sim, você rejeitou” também desfaz');
 diz(PC, hostPC, 'confirmar linha ' + MZ.numerosSugestoes(laudo(), props())[props()[0].id], r => nomes().includes('Apêndice') && /Apêndice não visualizado/.test(txtEst('Apêndice')));
 diz(PC, hostPC, 'desfaz', r => !nomes().includes('Apêndice') && props().length === 1 && /amarelo/.test(r), 'desfaz a confirmação: o laudo volta e a sugestão volta ao amarelo');
-diz(PC, hostPC, 'desfaz', r => !props().length && /Retirei/.test(r), 'mais um “desfaz” dá mais um passo para trás');
+diz(PC, hostPC, 'desfaz', r => !props().length && /tirei a sugestão/.test(r), 'mais um “desfaz” dá mais um passo para trás');
 diz(PC, hostPC, 'confirmar revisão da estrutura fígado', r => MZ.revisadas(KEY)['Fígado']);
 diz(PC, hostPC, 'desfaz', r => !MZ.revisadas(KEY)['Fígado'], 'desfaz a revisão');
 MZ.gravarPropostas(KEY, []);
@@ -308,10 +308,10 @@ MZ.gravarPropostas(KEY, []); hostPC.state.mz.conf = null; hostPC.state.mz.pend =
   diz(PC, hostPC, 'repete', r => /Linha 7, em/.test(r), '“repete” repete a última fala');
   diz(PC, hostPC, 'ler a conclusão', r => /^Conclusão:/.test(r));
   diz(PC, hostPC, 'ler o fígado', r => /^Fígado:/.test(r)); }
-diz(PC, hostPC, 'adicionar estrutura', r => /separei 12 de \d+ estruturas/.test(r) && !/Apêndice:|Abdome inferior\./.test(r) && hostPC.state.mz.conf.modo === 'estruturas', 'lista as estruturas na tela, sem ler');
+diz(PC, hostPC, 'adicionar estrutura', r => /^12 de \d+ estruturas/.test(r) && !/Apêndice:|Abdome inferior\./.test(r) && hostPC.state.mz.conf.modo === 'estruturas', 'lista as estruturas na tela, sem ler');
 diz(PC, hostPC, 'ler a primeira', r => /^Primeira: /.test(r), 'só lê quando a Doutora pede');
 diz(PC, hostPC, 'ler a terceira e a quarta', r => /Terceira/.test(r) && /Quarta/.test(r));
-diz(PC, hostPC, 'mais opções', r => /Mais \d+ opções/.test(r));
+diz(PC, hostPC, 'mais opções', r => /Mais \d+ na tela/.test(r));
 { const l = hostPC.state.mz.conf.lista; diz(PC, hostPC, 'coloque a terceira e a quinta', r => /terceira e a quinta/.test(r) && props().length === 2 && props().every(p => p.tipo === 'incluir_estrutura') && props()[0].est === l[2].texto && props()[1].est === l[4].texto, 'escolhe duas de uma vez'); }
 diz(PC, hostPC, 'ler as sugestões', r => /2 sugestões esperando/.test(r));
 diz(PC, hostPC, 'rejeitar tudo', r => !props().length);
@@ -326,10 +326,10 @@ diz(PC, hostPC, 'nenhuma', r => !hostPC.state.mz.conf);
 diz(PC, hostPC, 'adicionar linha depois da linha 2', r => /depois da linha 2/.test(r) && hostPC.state.mz.pend && hostPC.state.mz.pend.apos === 2 && hostPC.state.mz.ed && hostPC.state.mz.ed.tipo === 'linha_apos', 'pergunta o texto e abre a caixa com pesquisa');
 diz(PC, hostPC, 'pequeno cisto simples de 0,8 cm', r => props().length === 1 && props()[0].aposT && /0,8 cm/.test(MZ.textoProp(props()[0])));
 diz(PC, hostPC, 'a linha 3 fica sem lesões focais', r => props().some(p => p.tipo === 'trocar' && /Sem lesões focais/.test(MZ.textoProp(p))));
-diz(PC, hostPC, 'corrige a linha 4', r => /O que eu escrevo na linha 4/.test(r));
+diz(PC, hostPC, 'corrige a linha 4', r => /O que escrevo na linha 4/.test(r));
 diz(PC, hostPC, 'fígado com aspecto normal', r => props().some(p => p.tipo === 'trocar' && /aspecto normal/.test(MZ.textoProp(p))));
 diz(PC, hostPC, 'tira as linhas 5 e 6', r => props().filter(p => p.tipo === 'tirar').length === 2);
-diz(PC, hostPC, 'editar a conclusão', r => /O que eu escrevo na conclusão/.test(r) && hostPC.state.mz.ed.tipo === 'conc_editar');
+diz(PC, hostPC, 'editar a conclusão', r => /O que escrevo na conclusão/.test(r) && hostPC.state.mz.ed.tipo === 'conc_editar');
 diz(PC, hostPC, 'esteatose hepática leve', r => props().some(p => p.tipo === 'conclusao' && p.modo === 'trocar'));
 diz(PC, hostPC, 'acrescenta na conclusão colecistopatia crônica', r => props().some(p => p.tipo === 'conclusao' && !p.modo && /Colecistopatia/.test(MZ.textoProp(p))));
 diz(PC, hostPC, 'confirmar tudo', r => !props().length && /Esteatose hepática leve\. Colecistopatia crônica\./.test(laudo().conclusao));
@@ -343,7 +343,7 @@ diz(PC, hostPC, 'pare, não quero que você fique lendo isso, só quando eu mand
 diz(PC, hostPC, 'não quero que você saia lendo imediatamente, eu quero que você espere os comandos de leitura e respeite a ordem', r => /Só leio quando|Anotei/.test(r) && !props().length, 'pedido para a Marina não vira texto no laudo');
 diz(PC, hostPC, 'o que eu posso falar', r => /Comandos da Marina/.test(r) && hostPC.state.mz.ajuda);
 MZ.gravarPropostas(KEY, []);
-diz(PC, hostPC, 'como está o laudo', r => /laudo de/.test(r) && !hostPC.state.mz.conf, '“como está o laudo” é resumo, não cumprimento');
+diz(PC, hostPC, 'como está o laudo', r => /Conclusão:/.test(r) && !hostPC.state.mz.conf, '“como está o laudo” é resumo, não cumprimento');
 diz(PC, hostPC, 'como está a linha 2', r => /^Linha 2/.test(r));
 diz(PC, hostPC, 'remove a estrutura 5', r => props().length === 1 && props()[0].tipo === 'tirar_estrutura');
 diz(PC, hostPC, 'rejeitar', r => !props().length);
@@ -449,8 +449,8 @@ linhas.push('— Não cortar a Doutora: espera ela terminar a frase');
       diz(PC, hostPC, 'adicionar linha Adalberto Maia da Silva', r => props().some(p => /Adalberto Maia da Silva/.test(MZ.textoProp(p))), '“adicionar linha <texto>” escreve a linha');
       diz(PC, hostPC, 'adicionar linha bexiga', r => /frases de Bexiga/.test(r), '“adicionar linha bexiga” lista as frases');
       diz(PC, hostPC, 'nenhuma', r => !hostPC.state.mz.conf);
-      diz(PC, hostPC, 'abrir', r => /Abrir o quê/.test(r));
-      diz(PC, hostPC, 'ler a primeira', r => /não tem lista aberta/.test(r));
+      diz(PC, hostPC, 'abrir', r => /Abrir qual/.test(r));
+      diz(PC, hostPC, 'ler a primeira', r => /Não tem lista aberta/.test(r));
       diz(PC, hostPC, 'fígado revisado', r => MZ.revisadas(KEY)['Fígado']);
       diz(PC, hostPC, 'Editora, remover revisão fígado.', r => !MZ.revisadas(KEY)['Fígado'], '“remover revisão fígado”');
       const dl = PC.dadosLaudo(); confere('O selo “✓ Revisada” tem como tirar a revisão (botão)', () => typeof dl.ests[0].desrevisar === 'function');
@@ -527,6 +527,11 @@ linhas.push('— Não cortar a Doutora: espera ela terminar a frase');
       fim(); }, 20);
     }, 80); }
 function fim() {
+// fala curta e objetiva (pedido do Adalberto, 08/12): leituras pedidas pela Doutora podem ser longas; o resto não
+{ const conf = falas.filter(r => /^(Pronto|Prontinho|Feito|Certinho)\b/.test(r)), med = falas.map(r => r.length).sort((a, b) => a - b)[Math.floor(falas.length / 2)];
+  confere('Confirmações curtas: até 100 letras (' + conf.length + ' falas)', () => conf.every(r => r.length <= 100) || console.log(conf.filter(r => r.length > 100)));
+  confere('“Doutora” no máximo uma vez por fala', () => falas.every(r => (r.match(/Doutora/g) || []).length <= 1));
+  confere('Metade das falas com até 60 letras (mediana ' + med + ')', () => med <= 60); }
 console.log(linhas.join('\n'));
 console.log('\nResultado: ' + ok + ' de ' + tot + ' certos.');
 process.exitCode = ok === tot ? 0 : 1;

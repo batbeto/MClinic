@@ -78,7 +78,7 @@ const ops = () => (ult() ? ult().ops : []);
   resposta = () => ({ ids: {}, erro: null, disse: ['Voltei o laudo a como estava.'], estado: { laudo: LAUDO, propostas: [{ tipo: 'tirar_estrutura', est: 'Baço', origem: 'pc', _bd: 101, _bv: 1 }], historico: [], revisadas: {} } });
   diz('desfaz'); await espera(); await new Promise(r => setTimeout(r, 0));
   confere('Desfazer → um pedido "desfazer" só', () => ops().length === 1 && ops()[0].op === 'desfazer');
-  confere('A Marina diz o que o banco desfez', () => /Pronto, Doutora\. Voltei o laudo/.test(fala()));
+  confere('A Marina diz o que o banco desfez', () => /Pronto! Voltei o laudo/.test(fala()));
   confere('A sugestão que voltou ao amarelo aparece com o mesmo id do kit', () => MZ.propostasDe(KEY).length === 1 && MZ.propostasDe(KEY)[0].id !== 'b101' && ult().ids !== undefined);
 
   // conflito: o banco recusa, a memória fica como o banco e a tela é avisada

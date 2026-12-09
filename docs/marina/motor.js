@@ -243,7 +243,7 @@ class MarinaMotor {
     if (m) { const R2 = this.ranquear(m[2], laudo), top = R2.lista[0];
       if (!top || top.s < 0.3) return { tipo: 'duvida', acoes: [], confianca: 0, resposta: 'Não achei "' + m[2] + '" nas suas frases. Escolha qual é:', sugestoes: this.sugestoes(R2), ensinar: m[1] };
       const fo = (this._cmd.match(/quando eu (?:disser|falar)\s+(.+?)\s+(?:é|e|use|usa|usar|significa|quer dizer|coloca|coloque)\s/i) || [])[1] || m[1];
-      return { tipo: 'ensinar', acoes: [{ tipo: 'ensinar', falou: fo, id: top.f.id }], confianca: 1, resposta: 'Quando a senhora disser “' + fo + '”, eu uso “' + top.f.texto.slice(0, 60) + (top.f.texto.length > 60 ? '…' : '') + '” (' + top.f.estrutura + ').' }; }
+      return { tipo: 'ensinar', acoes: [{ tipo: 'ensinar', falou: fo, id: top.f.id }], confianca: 1, resposta: '“' + fo + '” vira a frase de ' + top.f.estrutura + '.' }; }
     // aprender frase ou conclusão nova
     m = t.match(/^(?:aprende|aprender|guarda|guardar|memoriza|memorizar|salva|salvar)\s+(?:essa |esta |a |uma )?(?:nova )?(conclusao|frase|palavra chave)?\s*:?\s*(.+)$/);
     if (m && m[2]) { const txt0 = this._cmd.replace(/^\S+\s+(?:essa |esta |a |uma )?(?:nova )?(conclus[ãa]o|frase|palavra[- ]chave)?\s*:?\s*/i, '').trim();
@@ -454,7 +454,7 @@ class MarinaMotor {
     if (/^(quem e o proximo|proximo|proxima|quem e a proxima|quem vem agora)/.test(t)) {
       const prox = appts.filter(a => a.day === hoje && ['Aguardando', 'Confirmado', 'Agendado', 'Sem resposta'].includes(a.status)).sort((a, b) => (b.status === 'Aguardando') - (a.status === 'Aguardando') || a.time.localeCompare(b.time))[0];
       const cur = n => { const w = n.split(' '), c = new Set(['da', 'das', 'de', 'do', 'dos']), s2 = w.slice(1).find(x => !c.has(x.toLowerCase())); return w[0] + (s2 ? ' ' + s2 : ''); };
-      return { tipo: 'agenda_info', acoes: [], confianca: 1, resposta: prox ? 'É ' + cur(prox.name) + ', para ' + prox.exams.join(' e ').toLowerCase() + ', às ' + this.hFala(prox.time) + '.' + (prox.status === 'Aguardando' ? ' Já está aguardando na recepção.' : ' Ainda não chegou.') : 'Não há mais ninguém hoje, Doutora.' };
+      return { tipo: 'agenda_info', acoes: [], confianca: 1, resposta: prox ? 'É ' + cur(prox.name) + ', para ' + prox.exams.join(' e ').toLowerCase() + ', às ' + this.hFala(prox.time) + '.' + (prox.status === 'Aguardando' ? ' Já chegou.' : ' Ainda não chegou.') : 'Não há mais ninguém hoje, Doutora.' };
     }
     if (/^(quantos|quantas|como esta a agenda|agenda de hoje|quem falta)/.test(t)) {
       const d = this.lerDia(t, hoje) ?? hoje, l = appts.filter(a => a.day === d && a.status !== 'Cancelado');
