@@ -1089,7 +1089,7 @@ const MZ = {
   // o PC executa o que veio do celular; se deu conflito, avisa o celular
   processarPedidos(fazer) {
     const l = MZ.ler('econ.marina.pedidos') || []; if (!l.length) return 0; MZ.gravar('econ.marina.pedidos', []);
-    for (const p of l) { const r = fazer(p); if (r && r.conflito) MZ.gravar('econ.marina.aviso', { para: p.quem && p.quem.onde, ts: Date.now(), msg: 'Doutora, a sugestão que a senhora decidiu pelo celular já tinha mudado ou sido decidida no PC. Não mexi em nada; veja a lista atualizada.' }); }
+    for (const p of l) { const r = fazer(p); if (r && r.conflito) MZ.gravar('econ.marina.aviso', { para: p.quem && p.quem.onde, ts: Date.now(), msg: 'Esta sugestão foi alterada em outro computador. Não mexi.' }); }
     return l.length;
   },
   IMPRESSORAS: ['Impressora da sala de laudos', 'Impressora da recepção'],
@@ -2117,7 +2117,7 @@ class MarinaAssistente {
     let r;
     if (this.o.decidir) r = this.o.decidir(acao, ps.map(p => p.id), this.quem(), vistos, extra.revisar);
     else { MZ.pedirAoPC({ key: c.ctx.key, acao, ids: ps.map(p => p.id), vistos, quem: this.quem(), revisar: extra.revisar }); r = { pc: true }; }
-    if (r && r.conflito) return this.diz('Essa sugestão já mudou no PC. Não mexi.');
+    if (r && r.conflito) return this.diz((r.erro && r.erro.msg) || 'Esta sugestão foi alterada em outro computador. Não mexi.');
     this.set({ hist: this.s.hist.filter(h => !(h.tipo === 'prop' && h.ids.some(id => ps.some(p => p.id === id)))) });
     const n = ps.length, o = ps[0], onde = o.est || 'Conclusão';
     const txt = acao === 'confirmar' ? (n === 1 ? 'Confirmado em ' + onde + '.' : 'Confirmei as ' + n + '.')

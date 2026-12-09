@@ -20,3 +20,8 @@ PC da sala de laudos, recepção e celular vendo as mesmas sugestões, sem uma d
 2. Commit com mensagem em português começando por `Marina P09: …` e `git push`.
 3. Atualize `docs/plano/STATUS.md`: situação **pronta**, data, hash do commit e as **notas para a próxima parte**.
 4. Feche a sessão. A próxima começa com `/proxima-parte`.
+
+## Feito (09/12/2026)
+- Laudos ouve `marina_historico` e `laudo_impressoes` também; recarrega sozinha (sem perder o que a Doutora digita).
+- Aviso padrão de conflito "Esta sugestão foi alterada em outro computador." (C#, ponte e kit).
+- Testes: `MarinaTempoRealTestes` (2), `especificacao.js` confere o aviso ao celular.

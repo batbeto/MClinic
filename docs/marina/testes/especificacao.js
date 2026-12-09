@@ -105,7 +105,7 @@ diz(CEL, hostCel, 'tira o baço', r => props().some(p => p.tipo === 'tirar_estru
 diz(CEL, hostCel, 'confirma essa alteração', r => /Mandei para o PC/.test(r));
 { const t = MZ.propostas(); t[KEY] = (t[KEY] || []).map(p => p.tipo === 'tirar_estrutura' ? { ...p, est: 'Pâncreas' } : p); MZ.gravar('econ.marina.propostas', t); }   // o PC mudou antes de processar
 processarPedidosNoPC();
-confere('Conflito: o PC não aplicou e avisou o celular', () => nomes().includes('Pâncreas') && nomes().includes('Baço') && JSON.parse(store['econ.marina.aviso']).para === 'celular');
+confere('Conflito: o PC não aplicou e avisou o celular', () => nomes().includes('Pâncreas') && nomes().includes('Baço') && JSON.parse(store['econ.marina.aviso']).para === 'celular' && /alterada em outro computador/.test(JSON.parse(store['econ.marina.aviso']).msg));
 MZ.gravarPropostas(KEY, []);
 
 linhas.push('— Histórico (§13)');

@@ -62,7 +62,7 @@
         const ps = MZ.propostasDe(c.key); if (!ps.length) return A.diz('Nenhuma sugestão esperando.');
         const vistos = {}; for (const p of ps) vistos[p.id] = MZ.assinatura(p);
         const r = g.decidir('confirmar', ps.map(p => p.id), quem(), vistos);
-        if (r && r.conflito) return A.diz('Uma sugestão mudou. Confira antes.');
+        if (r && r.conflito) return A.diz('Esta sugestão foi alterada em outro computador. Não mexi.');
         redesenhar();
         return A.encosta(ps.length === 1 ? 'Confirmado!' : 'Confirmei as ' + ps.length + '.');
       },

@@ -26,6 +26,9 @@ namespace Econcenter.Dados.Marina;
 /// </summary>
 public sealed class PonteMarina(BancoEconcenter banco)
 {
+    /// <summary>Parte 09: a sugestão mudou (ou foi decidida) em outro computador/celular antes da decisão; nada foi gravado.</summary>
+    public const string ConflitoSugestao = "Esta sugestão foi alterada em outro computador. Não mexi.";
+
     private static readonly JsonSerializerOptions Js = new() { WriteIndented = false };
 
     /// <summary>Sugestões pendentes, histórico e revisadas do laudo, no formato do kit (cada sugestão com "_bd"/"_bv").</summary>
@@ -113,7 +116,7 @@ public sealed class PonteMarina(BancoEconcenter banco)
                 erro = new JsonObject
                 {
                     ["op"] = i, ["conflito"] = conflito,
-                    ["msg"] = conflito ? "Essa sugestão já tinha sido decidida ou mudou em outro aparelho. Não mexi em nada; veja a lista atualizada."
+                    ["msg"] = conflito ? ConflitoSugestao
                                        : ex is Npgsql.PostgresException pg ? pg.MessageText : ex.Message,
                 };
             }

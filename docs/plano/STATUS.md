@@ -23,12 +23,24 @@
 | 06 Revisão, confirmar, imprimir | **pronta** | 08/12/2026 | ver `git log` (Marina P06) | revisada, confirmar só sem amarelo, cartão Imprimir; 19 testes novos |
 | 07 Marina no canto + voz | **pronta** | 08/12/2026 | ver `git log` (Marina P07) | canto do protótipo na tela Laudos, ganchos, ⏻ por usuário; base de conhecimento no Implantador; 8 testes C# novos, tela.js 26 |
 | 08 Voz Francisca (Azure) | aguardando conta Azure | | | |
-| 09 Tempo real | pendente | | | |
+| 09 Tempo real | **pronta** | 09/12/2026 | ver `git log` (Marina P09) | NOTIFY de sugestões, histórico e impressão recarrega a tela; aviso padrão de conflito; 2 testes novos |
 | 10 Celular | pendente | | | |
 | 11 IA externa (§15) | aguardando decisão | | | |
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
+**Parte 09 (09/12/2026)** — a 08 continua esperando a conta do Azure.
+- A tela Laudos agora ouve também `marina_historico` e `laudo_impressoes` (além de atendimentos, exames, laudos e
+  `marina_propostas`): o que o celular ou outro computador faz nas sugestões, nas decisões e na impressão aparece sozinho
+  (o recarregar já existia em `PaginaBase.AoMudarNoBanco`, 400 ms de espera; a própria estação é ignorada pela `EscutaMudancas`).
+  Recarregar não mexe no texto que a Doutora está digitando: `CarregarAsync` só relê o laudo quando ele está travado por outro.
+- Conflito com um aviso só: **"Esta sugestão foi alterada em outro computador."** (`PonteMarina.ConflitoSugestao`, falado pela
+  Marina; na tela, com "Recarreguei: confira e decida de novo."). O kit usa a mesma frase (aviso ao celular e decisão por voz).
+- Trava "em edição" do laudo sem mudança (continua valendo).
+- Testes: `MarinaTempoRealTestes` (LISTEN/NOTIFY de verdade entre duas estações; decidir o que mudou em outro computador não grava).
+- **Não testado em dois computadores de verdade**: abrir o mesmo atendimento na sala e na recepção e conferir.
+- **Próxima: Parte 10 (celular)**, ou a 08 se a conta do Azure chegar.
+
 **Parte 07 (08/12/2026)**
 - **Falas curtas** (pedido do Adalberto, 08/12, depois da P07): a Marina ficou simpática e objetiva — uma frase, cita só o
   começo da frase do laudo, “Doutora” no máximo uma vez, sem instruções na resposta (ficam em “Comandos da Marina”). Regra em

@@ -1,15 +1,15 @@
 Dra.: fígado com esteatose
    Marina: Pronto! Fígado: “Discreto aumento da ecogenicidade do…”. Aprove no PC.
 Dra.: Marina
-   Marina: Boa noite, Doutora! Estou ouvindo.
+   Marina: Boa tarde, Doutora! Estou ouvindo.
 Dra.: boa tarde, Marina
-   Marina: Boa noite, Doutora! Em que posso ajudar?
+   Marina: Boa tarde, Doutora! Tudo bem com a senhora?
 Dra.: abre o José
    Marina: Abri Próstata de José Araújo. O atendimento não começou. Começo?
 Dra.: sim
    Marina: Pronto, comecei! Pode falar.
 Dra.: próstata aumentada
-   Marina: Pronto! Próstata, troca por “L2 – Próstata de dimensões aumentadas…”. Aprove no PC.
+   Marina: Feito! Próstata, troca por “L2 – Próstata de dimensões aumentadas…”. Aprove no PC.
 Dra.: próximo exame
    Marina: Abri Aparelho urinário de José Araújo.
 Dra.: abre a Maria
@@ -23,22 +23,22 @@ Dra.: a próxima
    Marina: E esta: “Tireoide não identificada, o que é compatível com história de tireoidectomia. CONCLUSÃO…”?
       (opções na tela: 8)
 Dra.: sim
-   Marina: Feito! Tireoide: “Tireoide não identificada, o que é…”. Aprove no PC. Aprendi!
+   Marina: Pronto! Tireoide: “Tireoide não identificada, o que é…”. Aprove no PC. Aprendi!
 Dra.: procura frases de vesícula
    Marina: 12 de 61 opções sobre “vesicula” na tela. Qual coloco?
       (opções na tela: 12)
 Dra.: a segunda
-   Marina: Pronto, Doutora. Vesícula biliar: “Vesícula biliar não visualizada.”. Aprove no PC.
+   Marina: Feito! Vesícula biliar: “Vesícula biliar não visualizada.”. Aprove no PC.
 Dra.: quero o fígado brilhando
    Marina: Não entendi, Doutora. Para ditar texto, comece com “escreve”.
 Dra.: não
-   Marina: Diga, Doutora.
+   Marina: Pois não, Doutora?
 Dra.: não
-   Marina: Diga, Doutora.
+   Marina: Pois não, Doutora?
 Dra.: não
-   Marina: Diga, Doutora.
+   Marina: Pois não, Doutora?
 Dra.: não
-   Marina: Diga, Doutora.
+   Marina: Pois não, Doutora?
 Dra.: quando eu disser fígado brilhante é esteatose leve
    Marina: Anotado, Doutora! “fígado brilhante” vira a frase de Fígado.
 Dra.: fígado brilhante
@@ -52,7 +52,7 @@ Dra.: fecha o resumo
 Dra.: quem é o próximo
    Marina: É Pedro Henrique, para partes moles do braço, às 13h40. Já chegou.
 Dra.: obrigada, Marina
-   Marina: Imagina, Doutora! É só chamar.
+   Marina: Por nada, Doutora!
 
 No PC: 1 sugestão da Marina esperando a sua aprovação (1 pelo celular). Só entram no laudo quando a Dra. confirmar. | paciente aberto no PC: Maria das Graças Silva · Abdome total
 Marina saiu da frente depois do “obrigada”: true

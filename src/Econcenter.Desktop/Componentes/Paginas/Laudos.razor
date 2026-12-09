@@ -407,7 +407,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        OuvirTempoReal("atendimentos", "atendimento_exames", "laudos", "marina_propostas");   // sugestão nova (ex.: celular) aparece sozinha
+        OuvirTempoReal("atendimentos", "atendimento_exames", "laudos", "marina_propostas", "marina_historico", "laudo_impressoes");   // Parte 09: sugestões, decisões e impressão de outro aparelho aparecem sozinhas
         await base.OnInitializedAsync();
         if (AtendimentoInicial is { } id && Usuario.Pode(Permissoes.LdPreencher)) await AbrirAtendimento(id);
     }
@@ -813,7 +813,7 @@
             catch (ConflitoEdicaoException)
             {
                 await RecarregarComMarina();
-                throw new RegraNegocioException("Essa sugestão mudou em outro computador ou no celular (ou já foi decidida). Não mexi em nada: recarreguei a lista, confira e decida de novo.");
+                throw new RegraNegocioException("Esta sugestão foi alterada em outro computador. Recarreguei: confira e decida de novo.");
             }
             await RecarregarComMarina();
             if (pd.Acao is AcaoSugestao.Confirmar or AcaoSugestao.ConfirmarEEnsinar && laudo is { } depois) MarcarVerdes(TelaMarina.LinhasQueMudaram(antes, depois));
@@ -841,7 +841,7 @@
             catch (ConflitoEdicaoException)
             {
                 await RecarregarComMarina();
-                throw new RegraNegocioException("O laudo mudou em outro computador ou no celular. Recarreguei: confira e faça de novo.");
+                throw new RegraNegocioException("O laudo foi alterado em outro computador. Recarreguei: confira e faça de novo.");
             }
             await RecarregarComMarina();
             if (laudo is { } depois)
