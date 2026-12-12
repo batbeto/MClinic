@@ -184,10 +184,28 @@ app.MapPost("/api/celular/respostas", async (HttpRequest r, Correio correio) =>
 
 app.MapGet("/c", (HttpResponse resp) =>
 {
-    resp.Headers["Content-Security-Policy"] = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; " +
+    resp.Headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline' https://fonts.googleapis.com; " +
         "font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
     resp.Headers["Cache-Control"] = "no-store";
     return Results.Content(PaginaCelular.Html, "text/html; charset=utf-8");
+});
+
+// A voz da Dora no celular (Parte 08): o modelo e o motor (baixados uma vez de endereços fixos, SHA-256 conferido) e os
+// arquivos pequenos que vão no serviço. Só para celular autorizado (?c= hash do token, que a nuvem já conhece).
+app.MapGet("/c/voz/{nome}", (string nome, string? c, Correio correio, HttpResponse resp) =>
+{
+    if (c is null || !correio.Autorizado(c)) return Results.StatusCode(401);
+    resp.Headers["Cache-Control"] = "private, max-age=31536000, immutable";
+    var tipo = nome.EndsWith(".mjs") ? "text/javascript" : nome.EndsWith(".wasm") ? "application/wasm" : nome.EndsWith(".json") ? "application/json" : "application/octet-stream";
+    if (Econcenter.Core.Voz.PacoteDora.Grande(nome) is { } grande)
+    {
+        var pastaVoz = Path.Combine(pasta, "voz");
+        if (Econcenter.Core.Voz.PacoteDora.Tem(pastaVoz, grande)) return Results.File(Path.Combine(pastaVoz, grande.Nome), tipo, enableRangeProcessing: true);
+        VozNaNuvem.Baixar(pastaVoz);
+        resp.Headers["Retry-After"] = "60";
+        return Results.StatusCode(503);   // baixando: o celular usa a voz do aparelho e tenta depois
+    }
+    return VozNaNuvem.Pequeno(nome) is { } bytes ? Results.Bytes(bytes, tipo) : Results.NotFound();
 });
 
 app.MapPost("/c/api/pedido", async (HttpRequest r, Correio correio) =>

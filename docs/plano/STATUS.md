@@ -22,13 +22,31 @@
 | 05b Ordenação | **pronta** | 08/12/2026 | ver `git log` (Marina P05b) | ↑ ↓ em linhas e estruturas; 7 testes novos |
 | 06 Revisão, confirmar, imprimir | **pronta** | 08/12/2026 | ver `git log` (Marina P06) | revisada, confirmar só sem amarelo, cartão Imprimir; 19 testes novos |
 | 07 Marina no canto + voz | **pronta** | 08/12/2026 | ver `git log` (Marina P07) | canto do protótipo na tela Laudos, ganchos, ⏻ por usuário; base de conhecimento no Implantador; 8 testes C# novos, tela.js 26 |
-| 08 Voz Francisca (Azure) | aguardando conta Azure | | | |
+| 08 Voz da Marina (Dora) | **pronta** | 12/12/2026 | ver `git log` (Marina P08) | Dora (Kokoro, grátis, no próprio aparelho) no PC e no celular; frases do laudo só quando pedir; voz.js 18, 2 testes C# |
 | 09 Tempo real | **pronta** | 09/12/2026 | ver `git log` (Marina P09) | NOTIFY de sugestões, histórico e impressão recarrega a tela; aviso padrão de conflito; 2 testes novos |
 | 10 Celular | **pronta** | 11/12/2026 | ver `git log` (Marina P10) | página /c na nuvem, cifra de ponta a ponta, QR code em Integrações, fila de impressão do PC; sem migração; 5 testes C# novos, celular.js 13 |
 | 11 IA externa (§15) | aguardando decisão | | | |
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
+**Parte 08 (12/12/2026)** — **a Dora** no lugar da Francisca/Azure (o Adalberto ouviu e aprovou: "adorei a Dora, coloca em tudo").
+- Grátis e sem terceiros: Kokoro-82M int8 (Apache 2.0) + onnxruntime-web 1.31.1 (MIT), rodando no aparelho. Nada do que a
+  Marina fala sai do aparelho. O pacote grande (modelo 92 MB + motor 15 MB) é baixado uma vez de endereços fixos
+  (GitHub do kokoro-onnx e jsDelivr/unpkg) e só é aceito com o SHA-256 certo (`Core/Voz/PacoteDora`).
+- PC: `VozDora.Iniciar()` depois do login (Rotas); JS em `index.html` (`econMarina.iniciarVoz`) pede os arquivos grandes ao C#
+  (`[JSInvokable("VozArquivo")]`) e os pequenos ao `wwwroot/js/marina/voz/`. Sem pacote ainda: voz do Windows, tenta a cada minuto.
+- Celular: `/c/voz/{arquivo}?c={hash do token}`; o serviço responde 503 enquanto baixa (o celular usa a voz do aparelho).
+  Os arquivos ficam no Cache Storage do celular (`econ-voz-1`).
+- Fonemas: palavras dos laudos/Marina pelo léxico (4.392 palavras, gerado com o espeak-ng: rodar
+  `python docs/marina/gerar_lexico_voz.py` quando entrar vocabulário novo — precisa de `pip install kokoro-onnx`); nomes pelas
+  regras de `voz.js` (68% idênticas ao espeak-ng; o resto, perto).
+- **Frases do laudo só quando a Doutora pede**: `semFrases()` tira da fala o que está entre “ ”; `pediuLeitura()` reconhece
+  "lê…", "repete", "como ficou?", "o que você mudou?". O texto na tela não muda.
+- No celular a Marina agora diz "Ficou em amarelo." (antes "Aprove no PC.") — o celular confirma nos cartões.
+- Velocidade medida aqui (CPU fraca de 2 núcleos, 1 thread): ~1,1 s por segundo de fala; "Pronto!" ~1,3 s (as falas comuns ficam
+  prontas antes). No PC da clínica deve ser mais rápido. **Não testado aqui**: o WebView2 de verdade (DotNetStreamReference) e um
+  celular de verdade (Android/iPhone) — testado no Chrome (página do celular e uma página de teste).
+
 **Parte 10 (11/12/2026)** — celular da Dra. com **nuvem cifrada** (escolha do Adalberto).
 - Como funciona: Integrações → **Celular da Dra.** autoriza (quem usa + nome) e mostra um QR code `{nuvem}/c#{token}.{chave}`.
   O que vem depois do `#` nunca vai a servidor: fica no celular. O banco guarda só o hash do token (`celulares`, V013);

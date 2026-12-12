@@ -1,4 +1,23 @@
-# Parte 08 — Voz da Francisca no app (Azure)
+# Parte 08 — Voz da Marina no app
+
+> **Mudou em 11/12/2026 (decisão do Adalberto):** em vez da Francisca pelo Azure, a **Dora** (Kokoro-82M, voz pf_dora),
+> gratuita e sem terceiros, rodando no próprio aparelho. E a Marina só lê as frases do laudo quando a Doutora pede.
+> O texto original da parte (Azure) fica abaixo, só como histórico.
+
+## Feito (12/12/2026)
+- `docs/marina/voz.js` (EconVoz): texto → fonemas (léxico `voz/lexico.json`, gerado com o espeak-ng por
+  `gerar_lexico_voz.py`, + regras do português para nomes), números/unidades por extenso, o modelo pelo onnxruntime-web
+  e o som frase por frase (a primeira já toca enquanto as outras são geradas); falas comuns geradas antes (`COMUNS`).
+- Kit: `MZ.voz` (a Dora) no lugar da voz do navegador; `MZ.calar()`/`MZ.falando()`; o que está entre “ ” (frases do laudo)
+  só é falado quando a Doutora pede ("lê…", "repete", "como ficou?", "o que você mudou?"); na tela continua tudo.
+- PC: `VozDora` (Desktop) baixa uma vez o modelo (92 MB) e o motor (15 MB) para `%LOCALAPPDATA%\Econcenter\voz`
+  (`Core/Voz/PacoteDora`: endereços fixos + SHA-256) e entrega ao JS; até lá, a voz do Windows.
+- Celular: o serviço na nuvem baixa o mesmo pacote e entrega em `/c/voz/` (só celular autorizado); o celular guarda no
+  aparelho. No Wi-Fi baixa sozinho; no 4G pergunta antes ("Ativar a voz da Dora").
+- Testes: `docs/marina/testes/voz.js` (18) e `VozDoraTestes.cs` (2).
+
+---
+# (histórico) Parte 08 — Voz da Francisca no app (Azure)
 
 > Uma sessão do Claude Code. Comece por `docs/plano/STATUS.md` (notas da parte anterior).
 

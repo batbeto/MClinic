@@ -1072,6 +1072,10 @@ const MZ = {
     { g: 'Ensinar', x: ['aprende: …', 'aprende conclusão: …', 'quando eu disser fígado brilhante é esteatose leve'] },
   ],
   // celular → PC (no sistema real: tabela marina_propostas + NOTIFY)
+  // voz da Marina (Parte 08): no app, a Dora (MZ.voz, gerada no próprio aparelho); sem ela, a voz do navegador
+  voz: null,
+  calar() { try { if (MZ.voz) MZ.voz.parar(); } catch (e) {} try { window.speechSynthesis.cancel(); } catch (e) {} },
+  falando() { try { return MZ.voz ? MZ.voz.falando() : !!(window.speechSynthesis && window.speechSynthesis.speaking); } catch (e) { return false; } },
   pedirAoPC(pedido) { const l = MZ.ler('econ.marina.pedidos') || []; l.push({ ...pedido, n: Date.now() + '-' + Math.random().toString(36).slice(2, 6) }); MZ.gravar('econ.marina.pedidos', l.slice(-30)); },
   // §19 impressão: só conteúdo aprovado; sem números, sem amarelo, sem robô nem botões
   textoImpressao(L) {
@@ -1117,7 +1121,7 @@ class MarinaAssistente {
   get s() { return this.h.state.mz; }
   set(o) { this.h.setState({ mz: { ...this.h.state.mz, ...o } }); }
   saudacao() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
-  ondeFica() { return this.o.onde === 'pc' ? 'Ficou em amarelo.' : 'Aprove no PC.'; }
+  ondeFica() { return this.o.onde === 'pc' || this.o.decidir ? 'Ficou em amarelo.' : 'Aprove no PC.'; }
   // texto para ler em voz alta: sem códigos de frase e sem marcas de campo
   paraFala(t) { return String(t).replace(/^[A-Z]{1,2}\d{1,2}\s*[–-]\s*/, '').replace(/\{c\d+\}|_{3,}/g, 'tanto').replace(/\bcm\b/g, 'centímetros').replace(/\bml\b/g, 'mililitros'); }
   curto(t, n) { t = String(t).replace(/\{c\d+\}/g, '___'); n = n || 90; if (t.length <= n) return t; const c = t.slice(0, n), e = c.lastIndexOf(' '); return (e > n * 0.6 ? c.slice(0, e) : c).replace(/[\s,;:.–-]+$/, '') + '…'; }
@@ -1129,7 +1133,8 @@ class MarinaAssistente {
     this.set({ conversa: [...this.s.conversa, { quem: 'marina', texto, fonte: fonte || '' }].slice(-14), estado: this.s.ouvindo ? 'ouvindo' : 'parada', ...(extra || {}) });
     this.falarAlto(texto);
   }
-  // voz da Marina: SEMPRE a Francisca (voz neural do Edge). A Thalita nunca é usada (pedido do Adalberto, 07/12).
+  // voz da Marina: a Dora (MZ.voz, Parte 08) quando o aparelho já tem o modelo; senão, a voz do navegador:
+  // a Francisca (voz neural do Edge) se houver. A Thalita nunca é usada (pedido do Adalberto, 07/12).
   // Se o navegador não tiver a Francisca (ex.: Chrome), usa outra voz feminina, nunca a Thalita.
   voz() {
     try { const vs = window.speechSynthesis.getVoices().filter(v => /^pt[-_]BR/i.test(v.lang) || /portugu[eê]s \(brasil\)|portugu[eê]s do brasil|brazil/i.test(v.name));
@@ -1138,11 +1143,24 @@ class MarinaAssistente {
       for (const r of pref) { const v = vs.find(x => r.test(x.name) && !masc.test(x.name)); if (v) return v; }
       return vs.find(v => !masc.test(v.name)) || null; } catch (e) { return null; }
   }
-  nomeVoz() { const v = this.voz(); if (!v) return 'voz padrão do aparelho'; const natural = /natural|online/i.test(v.name); return v.name.replace(/Microsoft |Google | - .*$/g, '').replace(/ Online \(Natural\)/, '') + (natural ? ' (natural)' : ''); }
+  nomeVoz() { if (MZ.voz) return 'Dora (no próprio aparelho)'; const v = this.voz(); if (!v) return 'voz padrão do aparelho'; const natural = /natural|online/i.test(v.name); return v.name.replace(/Microsoft |Google | - .*$/g, '').replace(/ Online \(Natural\)/, '') + (natural ? ' (natural)' : ''); }
+  // falas sem as frases do laudo (pedido do Adalberto, 11/12): o que está entre “ ” só é lido quando a Doutora pede
+  // ("lê…", "repete", "como ficou?", "o que você mudou?"); na tela continua tudo
+  semFrases(t) { return String(t).replace(/\s*[:,]?\s*“[^”]*”/g, '').replace(/\s+([.!?,])/g, '$1').replace(/([.!?])\1+/g, '$1').replace(/^[\s.,]+/, '').trim(); }
+  pediuLeitura(cmd) { return /^(?:(?:ok |oi |ei )?marina\b[,.!]?\s*)?(?:pode |me )?(?:l[eê]|ler|leia|leia pra mim|repete|repita|repetir|fala de novo|diz de novo|como (?:é que )?(?:ficou|est[aá]|t[aá])|o que (?:voc[eê] |vc )?(?:mudou|fez|disse|falou|escreveu|sugeriu)|o que (?:est[aá]|tem) escrito)(?=[\s,.!?]|$)/i.test(String(cmd || '').trim()); }
   falarAlto(texto) {
     if (!this.s.falar || !texto) return;
+    if (!this.lerTudo) texto = this.semFrases(texto) || 'Pronto.';
     try {
-      const fala = this.paraFala(texto), u = new SpeechSynthesisUtterance(fala); u.lang = 'pt-BR'; u.rate = this.ritmo || 1; u.pitch = 1.02; u.volume = this.volume || 1;
+      const fala = this.paraFala(texto);
+      if (MZ.voz) {   // a Dora: o aparelho gera a fala; o microfone espera ela terminar
+        this.lembrarFala(fala); this.falandoAte = Date.now() + 900 + fala.length * 80; this.set({ estado: 'falando' }); clearTimeout(this.fimFala);
+        const acabou = () => { clearTimeout(this.fimFala); this.falandoAte = Date.now() + 1200; if (this.s.estado === 'falando') this.set({ estado: this.s.ouvindo ? 'ouvindo' : 'parada' }); };
+        this.fimFala = setTimeout(acabou, 900 + fala.length * 80 + 8000);
+        MZ.voz.falar(fala, { ritmo: this.ritmo || 1, volume: this.volume || 1, comecou: ms => { this.falandoAte = Date.now() + ms + 600; clearTimeout(this.fimFala); this.fimFala = setTimeout(acabou, ms + 1500); }, fim: acabou });
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(fala); u.lang = 'pt-BR'; u.rate = this.ritmo || 1; u.pitch = 1.02; u.volume = this.volume || 1;
       const v = this.voz(); if (v) u.voice = v;
       this.utter = u; this.lembrarFala(fala);   // guarda a referência: no Chrome, sem isso o "terminou de falar" às vezes nunca chega
       // enquanto fala, ignora o microfone (para não ouvir a própria voz), por no máximo o tempo estimado da fala
@@ -1152,7 +1170,7 @@ class MarinaAssistente {
       clearTimeout(this.fimFala);
       const acabou = () => { clearTimeout(this.fimFala); this.falandoAte = Date.now() + 1200; if (this.s.estado === 'falando') this.set({ estado: this.s.ouvindo ? 'ouvindo' : 'parada' }); };
       u.onend = u.onerror = acabou; this.fimFala = setTimeout(acabou, estimado + 1500);
-      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+      MZ.calar(); window.speechSynthesis.speak(u);
     } catch (e) {}
   }
   // ---------- cumprimentos com o horário e o tempo sem conversar ----------
@@ -1248,7 +1266,7 @@ class MarinaAssistente {
       [/^(pode falar mais rapido|fala mais rapido|mais rapido)/, () => { this.ritmo = 1.15; return 'Certo. Vou falar mais rápido.'; }],
       [/^(fala mais baixo|mais baixo|abaixa a voz)/, () => { this.volume = 0.6; return 'Certo. Mais baixinho.'; }],
       [/^(fala mais alto|mais alto|aumenta a voz)/, () => { this.volume = 1; return 'Certo. Mais alto.'; }],
-      [/^(silencio|fica quieta|para de falar|chega)/, () => { try { window.speechSynthesis.cancel(); } catch (e) {} return ''; }],
+      [/^(silencio|fica quieta|para de falar|chega)/, () => { MZ.calar(); return ''; }],
       [/^(conta uma piada|me conta uma piada|piada)/, () => this.sorteia(['Por que o ultrassom nunca mente? Porque mostra a imagem verdadeira!', 'O exame preferido do fígado? O que diz que ele está normal!'])],
       [/^(estou feliz|que dia bom|que dia lindo)/, () => 'Que alegria, Doutora! Assim o trabalho rende.'],
       [/^(boa sorte|torce por mim)/, () => 'Estou torcendo, Doutora! Vai dar tudo certo.'],
@@ -1278,6 +1296,7 @@ class MarinaAssistente {
     const s = this.s, chamou = /^\s*(ok |oi |olá |ola |ei )?marina\b[,.!]?/i.test(cmd);
     if (origem === 'voz' && !s.palco && !chamou) { this.set({ conversa: [...s.conversa, { quem: 'dra', texto: cmd + '  (ignorei: não me chamou)', ignorado: true }].slice(-14) }); return; }
     this.origemAtual = origem === 'voz' ? 'voz' : 'texto';
+    this.lerTudo = this.pediuLeitura(cmd);
     let resto = cmd.replace(/^\s*(ok |oi |olá |ola |ei )?marina\b[,.!]?\s*/i, '').trim().replace(/^(perfeito|ok|certo|ótimo|otimo|beleza|show|tá bom|ta bom|então|entao)[,!.]\s+(?=\S)/i, '');
     this.set({ conversa: [...s.conversa, { quem: 'dra', texto: cmd }].slice(-14), palco: true, estado: 'pensando' });
     if (!resto) return this.chamar();
@@ -1293,16 +1312,16 @@ class MarinaAssistente {
       MZ.gravar('econ.marina.desligada', false); this.set({}); if (this.o.mudou) this.o.mudou(); return this.diz('Voltei, Doutora! Pode falar.'); }
     if (MZ.ler('econ.marina.desligada')) { this.set({ ouviu: resto + ' (desligada: não fiz nada)' }); return; }
     if (/^(?:marina\s+)?(?:desativar|desativa|desative|desligar|desliga|desligue)(?: a marina| marina)?\b|^(?:quero|vou|prefiro) (?:trabalhar|editar|fazer) (?:sozinha |a mao |manualmente)|^(?:modo manual|trabalhar manualmente)$/.test(t)) {
-      MZ.gravar('econ.marina.desligada', true); try { window.speechSynthesis.cancel(); } catch (e) {} this.set({ conf: null, pend: null }); if (this.o.mudou) this.o.mudou();
+      MZ.gravar('econ.marina.desligada', true); MZ.calar(); this.set({ conf: null, pend: null }); if (this.o.mudou) this.o.mudou();
       return this.diz('Certo, fiquei desligada. Para voltar: “Marina, ativar” ou ⏻.'); }
     if (/^(?:escreve|escreva|escrever|anota|anote|anotar|digita|digite|registra|registre)\b/.test(t)) { const c0 = this.ctxLaudo(); if (c0) { this.set({ conf: null }); const d = this.ditadoLivre(resto, t, c0, null, true); if (d !== false) return d; } }
     // pergunta antiga não fica pendurada: se a Doutora mudou de assunto, as opções somem
     if (this.s.conf && this.pareceResposta(t) && this.responderConf(t)) return;
     if (this.s.conf && !/^(listar|lista|liste)\b/.test(t) && (t.split(' ').length > 3 || !/^(a |o )?(opcao |numero )?(primeira|segunda|terceira|quarta|quinta|sexta|setima|oitava|1|2|3|4|5|6|7|8|sim|isso|essa|esta|pode|correto|certa|certo|exato|e essa|e isso|confirmo|confirma|perfeito|nao|a proxima|proxima|outra|errado|errada|tem outra|cancela|deixa|esquece|nenhuma|nada|rejeita|rejeitar)\b/.test(t))) this.set({ conf: null });
     if (/^(pare|parar|chega|silencio|espera|espere|aguarda|aguarde|calma|um momento|um minuto|so um minuto|so um momento|perai|pera|cala a boca|fica quieta|quieta|para( de falar| marina| tudo| ai)?)[.!]?$/.test(t) || /^(pare|para de falar|espera|espere|aguarda|aguarde)\b/.test(t)) {
-      try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = Date.now() + 300;
+      MZ.calar(); this.falandoAte = Date.now() + 300;
       return this.set({ conversa: [...this.s.conversa, { quem: 'marina', texto: 'Parei, Doutora.' }].slice(-14), estado: this.s.ouvindo ? 'ouvindo' : 'parada' }); }
-    if (t.split(' ').length > 2 && /\b(pare|chega|para marina|para de falar)$/.test(t)) { try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = Date.now() + 300; return this.diz('Parei. Não mudei nada.'); }
+    if (t.split(' ').length > 2 && /\b(pare|chega|para marina|para de falar)$/.test(t)) { MZ.calar(); this.falandoAte = Date.now() + 300; return this.diz('Parei. Não mudei nada.'); }
     // cortesia
     const cp = /^como (e que )?(esta|ta|ficou|vai|anda|estao) (o|a|os|as|esse|essa|este|esta|meu|minha) (?!senhora|voce|vc|dia|tarde|noite)\S/.test(t) ? null : this.cumprimento(this.motor.norm(resto)); this.marcarConversa();
     if (cp) { this.set({ saudou: true }); if (!cp.resto) return this.diz(cp.r); this.diz(cp.r.replace(/ (Em que posso ajudar\?|Tudo bem com a senhora\?|Estou prontinha para ajudar\.)$/, '')); return this.processar('Marina, ' + cp.resto, 'texto'); }
@@ -1581,7 +1600,7 @@ class MarinaAssistente {
   // todos os jeitos de pedir as coisas do laudo que não são ditado (pedido de 07/12: "prever todo tipo de comando")
   comandosGerais(t, resto) {
     const c = this.ctxLaudo(), sem = () => this.diz('Qual paciente, Doutora?'), pal = t.split(' ').length; let m;
-    const calar = () => { try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = Date.now() + 300; };
+    const calar = () => { MZ.calar(); this.falandoAte = Date.now() + 300; };
     // "pare, não quero que você fique lendo…", "não leia, espere o comando"
     if (/^(pare|chega|espera|espere)\b/.test(t) && pal > 3 || /^(nao (leia|le|precisa ler|fique lendo|fica lendo)|so (leia|le) quando|espere? (o|os) comando)/.test(t)) {
       calar(); return this.diz('Parei. Só leio quando pedir.'); }
@@ -2585,12 +2604,12 @@ class MarinaAssistente {
     rec.onstart = () => { this.rodando = true; };
     rec.onresult = ev => {
       if (Date.now() < (this.falandoAte || 0)) { const ult = ev.results[ev.results.length - 1], fal = ult && this.limparEco(ult[0].transcript);
-        if (fal && this.palavras(fal).length >= 2 && this.s.estado === 'falando') { try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = 0; this.set({ estado: 'ouvindo', parcial: fal }); if (ult.isFinal) { this.set({ parcial: '', ouviu: fal }); this.juntarFala(fal); } return; }
+        if (fal && this.palavras(fal).length >= 2 && this.s.estado === 'falando') { MZ.calar(); this.falandoAte = 0; this.set({ estado: 'ouvindo', parcial: fal }); if (ult.isFinal) { this.set({ parcial: '', ouviu: fal }); this.juntarFala(fal); } return; }
         const r = ev.results[ev.results.length - 1]; if (r && r.isFinal) this.set({ ouviu: r[0].transcript + ' (ignorei: eu estava falando)' }); return; }   // é a própria Marina falando
       this.ouviuAlgo = true; let parcial = '';
       for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) { const limpo = this.limparEco(r[0].transcript); this.set({ parcial: '', ouviu: limpo === null ? r[0].transcript + ' (era a minha própria voz: ignorei)' : limpo, ...(this.s.erroMic && /internet|parou/.test(this.s.erroMic) ? { erroMic: '' } : {}) }); if (limpo) this.juntarFala(limpo); } else parcial += r[0].transcript; }
       if (parcial) { const pn = this.motor.norm(parcial), le = this.limparEco(parcial);
-        if (window.speechSynthesis && window.speechSynthesis.speaking && (/^(marina )?(pare|para|chega|espera|silencio|nao leia)\b/.test(pn) || (le && this.palavras(le).length >= 3 && !/\bdoutora\b/.test(this.motor.norm(le))))) { try { window.speechSynthesis.cancel(); } catch (e) {} this.falandoAte = 0; }   // a Doutora tem prioridade na fala
+        if (MZ.falando() && (/^(marina )?(pare|para|chega|espera|silencio|nao leia)\b/.test(pn) || (le && this.palavras(le).length >= 3 && !/\bdoutora\b/.test(this.motor.norm(le))))) { MZ.calar(); this.falandoAte = 0; }   // a Doutora tem prioridade na fala
         this.set({ parcial: ((this.bufFala || '') + ' ' + parcial).trim(), estado: 'ouvindo' }); if (this.tFala) { clearTimeout(this.tFala); this.tFala = setTimeout(() => this.soltarFala(), this.esperaFala()); } } };
     rec.onerror = ev => { const m = { 'not-allowed': 'Microfone bloqueado. Libere no cadeado e toque em Ouvir.', 'service-not-allowed': 'Microfone bloqueado aqui. Digite abaixo.', 'no-speech': '', 'aborted': '', 'audio-capture': 'Não achei microfone ligado.', 'network': 'A voz precisa de internet. Digite abaixo.' };
       let t = m[ev.error] ?? 'O microfone parou. Toque em Ouvir de novo.';
@@ -2631,7 +2650,7 @@ class MarinaAssistente {
       if (ult && i > 0 && i < orig.length && orig.length - i <= 8) return orig.slice(i).join(' ');
       this.set({ ouviu: f + ' (era a minha própria voz: ignorei)' }); return ''; }
     // "…pare, vesícula biliar marcar revisada": vale o que vem depois do último "pare"
-    const iP = ws.lastIndexOf('pare'); if (iP > 0 && iP < ws.length - 1) { try { window.speechSynthesis.cancel(); } catch (e) {} return f.split(/\s+/).slice(iP + 1).join(' '); }
+    const iP = ws.lastIndexOf('pare'); if (iP > 0 && iP < ws.length - 1) { MZ.calar(); return f.split(/\s+/).slice(iP + 1).join(' '); }
     return f;
   }
   // nível da voz da Doutora: faz a Marina e as ondas reagirem enquanto ela fala
@@ -2667,7 +2686,7 @@ class MarinaAssistente {
       mzFesta: !!s.festa, mzAoVivo: !!s.parcial, mzAoVivoTxt: s.parcial,
       mzEstrVivo: s.parcial ? (m.acharEstrutura(new Set(m.tokens(s.parcial)), null) || '') : '', mzTemEstrVivo: !!(s.parcial && m.acharEstrutura(new Set(m.tokens(s.parcial)), null)),
       mzLigada: !MZ.ler('econ.marina.desligada'), mzDesligada: !!MZ.ler('econ.marina.desligada'), mzLigaTxt: MZ.ler('econ.marina.desligada') ? 'Ativar a Marina' : 'Desligar a Marina (trabalhar manualmente)',
-      mzAlternarLigada: () => { const d = !MZ.ler('econ.marina.desligada'); MZ.gravar('econ.marina.desligada', d); if (d) { try { window.speechSynthesis.cancel(); } catch (e) {} } this.set({ conf: null, pend: null, ultima: d ? 'Desligada: não mexo em nada. Toque em ⏻ para eu voltar.' : 'Voltei, Doutora. Pode falar.' }); if (this.o.mudou) this.o.mudou(); },
+      mzAlternarLigada: () => { const d = !MZ.ler('econ.marina.desligada'); MZ.gravar('econ.marina.desligada', d); if (d) { MZ.calar(); } this.set({ conf: null, pend: null, ultima: d ? 'Desligada: não mexo em nada. Toque em ⏻ para eu voltar.' : 'Voltei, Doutora. Pode falar.' }); if (this.o.mudou) this.o.mudou(); },
       mzMaisOn: !!s.mais, mzMaisTxt: s.mais ? 'true' : 'false', mzAlternarMais: () => this.set({ mais: !s.mais }), mzMicMini: s.ouvindo ? 'background:#3BE3EC;color:#06303A;border-color:#3BE3EC' : '',
       mzCheio: s.palco && s.modo !== 'canto', mzCanto: s.palco && s.modo === 'canto', mzExpandir: () => this.set({ modo: 'cheio' }), mzEncostar: () => this.set({ modo: 'canto' }),
       mzComandos: MZ.COMANDOS.map(g => ({ g: g.g, x: g.x.map(z => '“' + z + '”').join('  ·  ') })), mzAjudaOn: !!s.ajuda, mzFecharAjuda: () => this.set({ ajuda: false }),
@@ -2701,7 +2720,7 @@ class MarinaAssistente {
       mzEnviar: () => { const t = this.s.texto; this.set({ texto: '' }); this.processar(t, 'texto'); },
       mzSempre: !!this.o.sempre, mzComOpcoes: !this.o.sempre, mzEscuta: s.ouvindo ? 'Ouvindo · diga “Marina”' : 'Toque na Marina para liberar o microfone',
       mzMaos: s.maosLivres, mzTogMaos: () => { const v = !s.maosLivres; this.set({ maosLivres: v }); if (v && !s.ouvindo) this.ligarMic(); },
-      mzFalar: s.falar, mzTogFalar: () => { if (this.o.sempre) return; try { window.speechSynthesis.cancel(); } catch (e) {} this.set({ falar: !s.falar }); },
+      mzFalar: s.falar, mzTogFalar: () => { if (this.o.sempre) return; MZ.calar(); this.set({ falar: !s.falar }); },
       mzConfOn: !!s.conf, mzConf: s.conf ? s.conf.lista.map((o, i) => ({ n: (i + 1) + 'ª', rot: o.conclusao ? 'Conclusão' : (o.estrutura || '') + (o.chave ? ' · ' + o.chave : ''), texto: this.curto(o.texto, 160),
         style: 'flex:none;text-align:left;display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border-radius:9px;font:13px Inter,sans-serif;cursor:pointer;min-height:34px;color:#12302F;' + (i === s.conf.i ? 'background:#FFF6C7;border:2px solid #D4A800' : 'background:#fff;border:1px solid #DDE5E4'),
         pick: () => this.escolherConf(i) })) : [], mzConfNenhuma: () => { this.set({ conf: null }); this.diz('Tudo bem, não mudei nada.'); },

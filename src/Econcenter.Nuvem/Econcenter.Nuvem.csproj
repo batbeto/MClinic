@@ -9,6 +9,14 @@
   <ItemGroup>
     <!-- Página do celular da Dra. (Parte 10), gerada por docs/marina/build_celular_app.py -->
     <EmbeddedResource Include="Celular\celular.html" LogicalName="Celular.celular.html" />
+    <!-- Voz da Dora no celular (Parte 08): cópias de docs/marina/voz feitas pelo build_celular_app.py -->
+    <EmbeddedResource Include="Celular\voz\ort-wasm-simd-threaded.mjs" LogicalName="Celular.voz.ort-wasm-simd-threaded.mjs" />
+    <EmbeddedResource Include="Celular\voz\lexico.json" LogicalName="Celular.voz.lexico.json" />
+    <EmbeddedResource Include="Celular\voz\pf_dora.bin" LogicalName="Celular.voz.pf_dora.bin" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Econcenter.Core\Econcenter.Core.csproj" />
   </ItemGroup>
 
 </Project>

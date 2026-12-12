@@ -97,7 +97,8 @@
     function aviso(txt, link) {
       avisoEl.textContent = ''; avisoEl.hidden = !txt && !link;
       if (txt) avisoEl.appendChild(doc.createTextNode(txt));
-      if (link) { const a = doc.createElement('a'); a.href = link.href; a.target = '_blank'; a.rel = 'noopener'; if (link.nome) a.download = link.nome; a.textContent = link.texto; a.className = 'cel-botao'; avisoEl.appendChild(a); }
+      if (link && link.acao) { const b = doc.createElement('button'); b.type = 'button'; b.className = 'cel-botao'; b.textContent = link.texto; b.onclick = () => { aviso(''); link.acao(); }; avisoEl.appendChild(b); }
+      else if (link) { const a = doc.createElement('a'); a.href = link.href; a.target = '_blank'; a.rel = 'noopener'; if (link.nome) a.download = link.nome; a.textContent = link.texto; a.className = 'cel-botao'; avisoEl.appendChild(a); }
     }
     function semAcesso() {
       try { win.localStorage.removeItem(GUARDA); } catch (e) { /* nada */ }
@@ -189,6 +190,34 @@
       mudou();
     }
 
+    // A voz da Dora (Parte 08): o modelo (~100 MB) vem do serviço da clínica uma vez e fica guardado no celular.
+    // No Wi-Fi (ou se a Doutora já ativou) baixa sozinho; no 4G pergunta antes. Até lá, fala com a voz do aparelho.
+    async function iniciarVoz() {
+      if (!raiz.EconVoz || !raiz.ort || !raiz.caches || MZ.voz) return;
+      const canal = Array.from(new Uint8Array(await raiz.crypto.subtle.digest('SHA-256', new TextEncoder().encode(ac.token)))).map(b => b.toString(16).padStart(2, '0')).join('');
+      const url = n => new URL('c/voz/' + n + '?c=' + canal, win.location.href).href;
+      const arquivo = async nome => {
+        const cx = await raiz.caches.open('econ-voz-1'), chave = new URL('c/voz/' + nome, win.location.href).href;
+        let r = await cx.match(chave);
+        if (!r) { r = await win.fetch(url(nome)); if (!r.ok) throw new Error('voz ' + r.status); await cx.put(chave, r.clone()); }
+        return r.arrayBuffer();
+      };
+      const voz = raiz.EconVoz.criar({ ort: raiz.ort, arquivo, mjs: url('ort-wasm-simd-threaded.mjs') });
+      try {
+        await voz.pronta();
+        MZ.voz = { falar: voz.falar, parar: voz.parar, falando: voz.falando };
+        try { win.localStorage.setItem('econ.celular.voz', 'sim'); } catch (e) { /* aba anônima */ }
+        voz.aquecer(raiz.EconVoz.COMUNS);
+      } catch (e) { setTimeout(iniciarVoz, 120000); }   // o serviço ainda está baixando: tenta depois
+    }
+    function oferecerVoz() {
+      if (!raiz.EconVoz || !raiz.caches) return;
+      let ja = false; try { ja = win.localStorage.getItem('econ.celular.voz') === 'sim'; } catch (e) { /* nada */ }
+      const conexao = win.navigator.connection, wifi = conexao && /wifi|ethernet/.test(conexao.type || '');
+      if (ja || wifi) return iniciarVoz();
+      if (!avisoFixo && avisoEl.hidden) aviso('', { texto: '🔊 Ativar a voz da Dora (baixa ~100 MB uma vez; melhor no Wi-Fi)', acao: iniciarVoz });
+    }
+
     let ponte;
     const exemplos = ['abre a Maria', 'fígado com esteatose leve', 'próximo exame', 'procura frases de vesícula', 'quem é o próximo', 'obrigada, Marina'];
     return cifra(ac.chave).then(async c => {
@@ -199,7 +228,7 @@
       MZ.usarArmazem(ponte.armazem);
       if (modelo.css && !doc.getElementById('econ-marina-css')) { const st = doc.createElement('style'); st.id = 'econ-marina-css'; st.textContent = modelo.css; doc.head.appendChild(st); }
       tela = EconMarinaTela.criar(MZ, MarinaAssistente, ponte, dotnet, {
-        dados: d.dados, onde: 'celular', semLaudo: 'Diga o nome do paciente, Doutora.', ganchos: { saidaCelular, filaPC, reordenar },
+        dados: d.dados, onde: 'celular', semLaudo: 'Diga o nome do paciente.', ganchos: { saidaCelular, filaPC, reordenar },
       }, () => desenho && desenho.agendar());
       if (tela.host.state.mz) tela.host.state.mz.palco = true;   // no celular a Marina é a primeira tela, sempre
       desenho = MiniDC.montar(el, modelo.html, () => {
@@ -209,6 +238,7 @@
       tela.desmontar = () => { tela.parar(); try { tela.A.parar = true; tela.A.desligarMic(); win.speechSynthesis.cancel(); } catch (e) { /* já parada */ } el.textContent = ''; };
       desenho.desenhar();
       const f = await pedir({ t: 'fila' }); if (f.ok) tela.pacientes(f.fila);
+      oferecerVoz();
       return tela;
     });
   }

@@ -81,7 +81,7 @@ const esperar = ms => new Promise(f => setTimeout(f, ms));
   await confere('celular.html foi gerada com o celular.js, o kit e a ponte de agora (rode build_celular_app.py)', () =>
     [ler(path.join(CEL, 'celular.js')), ler(path.join(D, 'kit.js')), ler(path.join(D, 'motor.js')), ler(path.join(W, 'ponte.js')), ler(path.join(W, 'tela.js')), ler(path.join(D, 'mini-dc.js'))].every(s => html.includes(s)));
   await confere('Tela do celular é a do protótipo (abas Marina/Laudo/Histórico), em tela cheia e sem nome fixo', () =>
-    html.includes('{{mzIrHist}}') && html.includes('{{mzImprimirPC}}') && !html.includes('390px') && !html.includes('Creuzelina') && !/https?:\/\/(?!fonts\.)/.test(html.replace(/http:\/\/www\.w3\.org[^"']*/g, '')));
+    html.includes('{{mzIrHist}}') && html.includes('{{mzImprimirPC}}') && !html.includes('390px') && !html.includes('Creuzelina') && !/https?:\/\/(?!fonts\.|web\.dev\/)/.test(html.replace(/http:\/\/www\.w3\.org[^"']*/g, '')));   // web.dev: só um texto de erro do onnxruntime
 
   console.log(linhas.join('\n'));
   console.log(`\nResultado: ${ok} de ${tot} certos.`);
