@@ -51,6 +51,10 @@ public class CelularWifiTestes
         Assert.Contains("certificado", await simples.GetStringAsync(""));
         Assert.Equal(HttpStatusCode.NotFound, (await simples.GetAsync("c")).StatusCode);   // sem HTTPS só o certificado
         Assert.Contains("EconCelular", await http.GetStringAsync("c"));
+        // app Android: a impressão que vai no QR é a do certificado que o PC entrega; sem APK na pasta, nada de app
+        Assert.Equal(Econcenter.Core.Celular.Pareamento.Impressao(await simples.GetByteArrayAsync("econcenter-clinica.crt")), wifi.ImpressaoCa);
+        Assert.Equal(HttpStatusCode.NotFound, (await simples.GetAsync(ServidorWifi.NomeApp)).StatusCode);
+        Assert.Null(wifi.EnderecoApp);
         // o celular conversa com o PC (a ponte registra o celular em até alguns segundos)
         http.DefaultRequestHeaders.Add("X-Econ-Celular", token);
         HttpResponseMessage r = null!;

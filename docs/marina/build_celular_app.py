@@ -3,6 +3,7 @@
 # Leva tudo junto (uma página só, sem arquivo de fora): o modelo da tela (Celular.tpl.html montado pelo build2.py),
 # motor.js e kit.js (os mesmos do PC), ponte.js e tela.js (do app), mini-dc.js e celular.js (cifra + correio),
 # e a voz da Dora (Parte 08: voz/ort.wasm.min.js e voz.js; léxico, voz e glue copiados para Celular/voz/).
+# android.js: microfone, voz e PDF do Android quando a página roda dentro do app (src/Econcenter.Celular); fora dele não faz nada.
 # Rodar depois de mudar a tela do celular, o kit, a ponte ou o celular.js:  python docs/marina/build_celular_app.py
 # Não regrava as telas do protótipo (o build2.py roda numa pasta temporária).
 import json, os, re, sys, tempfile
@@ -39,7 +40,7 @@ def js(caminho):
     return s
 
 scripts = [js(os.path.join(D, 'motor.js')), js(os.path.join(D, 'kit.js')), js(os.path.join(APP, 'ponte.js')), js(os.path.join(APP, 'tela.js')),
-           js(os.path.join(D, 'mini-dc.js')), js(os.path.join(D, 'voz', 'ort.wasm.min.js')), js(os.path.join(D, 'voz.js')), js(os.path.join(CEL, 'celular.js'))]
+           js(os.path.join(D, 'mini-dc.js')), js(os.path.join(D, 'voz', 'ort.wasm.min.js')), js(os.path.join(D, 'voz.js')), js(os.path.join(CEL, 'android.js')), js(os.path.join(CEL, 'celular.js'))]
 # Parte 08: os arquivos pequenos da voz da Dora vão embutidos no serviço (o modelo e o motor ele baixa uma vez)
 import shutil
 os.makedirs(os.path.join(CEL, 'voz'), exist_ok=True)

@@ -107,7 +107,7 @@
       try { win.localStorage.removeItem(GUARDA); } catch (e) { /* nada */ }
       if (tela) tela.desmontar();
       el.textContent = ''; avisoFixo = 'Este celular não está autorizado. No PC da clínica, em Integrações → Celular da Dra., gere o QR code e leia com a câmera.';
-      aviso(avisoFixo);
+      aviso(avisoFixo, raiz.EconAndroid ? { texto: 'Ler o QR code', acao: () => raiz.EconAndroid.lerQr() } : null);   // no app Android
     }
     if (!ac) return semAcesso();
     if (ac.doLink) try { win.history.replaceState(null, '', win.location.pathname); } catch (e) { /* fica no endereço */ }
@@ -189,6 +189,11 @@
       tela.avisar('Gerando o PDF…');
       const r = await pedir({ t: 'pdf', laudo: atual.laudo, modo });
       if (!r.ok) return tela.avisar(r.erro);
+      if (raiz.EconAndroid) {   // no app Android: o app guarda o PDF e abre no leitor do celular (de lá dá para imprimir)
+        const nome = r.nome || 'laudo.pdf';
+        aviso('', { texto: modo === 'pdf' ? '📄 Abrir o PDF do laudo' : '🖨 Abrir para imprimir', acao: () => raiz.EconAndroid.abrirPdf(nome, r.pdf) });
+        return tela.avisar(modo === 'pdf' ? 'PDF pronto. Toque em “Abrir o PDF”.' : 'Pronto! Toque em “Abrir para imprimir”.');
+      }
       const bytes = deB64(r.pdf.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
       const url = win.URL.createObjectURL(new win.Blob([bytes], { type: 'application/pdf' }));
       aviso('', { href: url, nome: modo === 'pdf' ? r.nome : null, texto: modo === 'pdf' ? '📄 Abrir o PDF do laudo' : '🖨 Abrir para imprimir' });

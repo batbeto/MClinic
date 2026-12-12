@@ -144,9 +144,17 @@
                 @if (PonteCelular.EnderecoWifi is not null)
                 {
                     <div class="pilha" style="gap: 6px; padding: 10px 12px; border: 1px solid var(--borda, #DDE5E4); border-radius: 12px">
-                        <strong>1º passo, uma vez em cada celular: instalar o certificado da clínica</strong>
-                        <span class="help" style="margin: 0">Com o celular no Wi-Fi da clínica, leia este QR code e siga a página que abrir (2 minutos). Sem isso o celular não deixa usar o microfone.</span>
-                        @if (qrCertificado is null) { <button type="button" class="btn2" style="align-self: flex-start" @onclick="MostrarCertificado">Mostrar o QR code do certificado</button> }
+                        @if (PonteCelular.EnderecoApp is not null)
+                        {
+                            <strong>1º passo, uma vez em cada celular: instalar o app Econcenter (Android)</strong>
+                            <span class="help" style="margin: 0">Com o celular no Wi-Fi da clínica, leia este QR code com a câmera e siga a página: baixar o app, permitir a instalação e instalar (2 minutos). O app confere sozinho que fala com a clínica; não precisa instalar certificado.</span>
+                        }
+                        else
+                        {
+                            <strong>1º passo, uma vez em cada celular: instalar o certificado da clínica</strong>
+                            <span class="help" style="margin: 0">Com o celular no Wi-Fi da clínica, leia este QR code e siga a página que abrir (2 minutos). Sem isso o celular não deixa usar o microfone.</span>
+                        }
+                        @if (qrCertificado is null) { <button type="button" class="btn2" style="align-self: flex-start" @onclick="MostrarCertificado">@(PonteCelular.EnderecoApp is not null ? "Mostrar o QR code do app" : "Mostrar o QR code do certificado")</button> }
                         else
                         {
                             <img src="data:image/png;base64,@qrCertificado" alt="QR code para instalar o certificado da clínica" style="width: 200px; height: 200px; image-rendering: pixelated; align-self: center" />
@@ -175,7 +183,7 @@
             {
                 <div class="pilha" style="align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--borda, #DDE5E4); border-radius: 12px">
                     <img src="data:image/png;base64,@qrCelular" alt="QR code para autorizar o celular" style="width: 240px; height: 240px; image-rendering: pixelated" />
-                    <div style="font-weight: 600; text-align: center">Abra a câmera do celular e aponte para o QR code.</div>
+                    <div style="font-weight: 600; text-align: center">@(PonteCelular.EnderecoApp is not null ? "No app Econcenter do celular, toque em “Ler o QR code” e aponte para cá." : "Abra a câmera do celular e aponte para o QR code.")</div>
                     <div class="help" style="text-align: center">Ele só aparece agora: quem tiver esta imagem entra como a Doutora. Depois de ler, feche.</div>
                     <button type="button" class="btn2" @onclick="() => qrCelular = null">Já li, fechar</button>
                 </div>
@@ -426,6 +434,9 @@
         var baseCelular = (celSoWifi || !nuvem.Pronta ? PonteCelular.EnderecoWifi : nuvem.Base)
                           ?? throw new RegraNegocioException("Este computador ainda não está pronto para o celular. Feche e abra o programa.");
         var (_, endereco) = await CelularesRepositorio.AutorizarAsync(Banco, pessoa, celNome ?? "", baseCelular);
+        // no Wi-Fi: o QR leva a impressão do certificado da clínica, para o app Android confiar só nos PCs dela
+        if (baseCelular == PonteCelular.EnderecoWifi && PonteCelular.ImpressaoCa is { } ca)
+            endereco = Econcenter.Core.Celular.Pareamento.ComImpressao(endereco, ca);
         qrCelular = Qr(endereco, 8);
         await CarregarAsync();   // a integração "nuvem" ganhou a chave da clínica (versão nova da linha)
     }, "Celular autorizado. Leia o QR code com o celular.");

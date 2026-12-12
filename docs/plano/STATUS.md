@@ -29,6 +29,17 @@
 | 12 Entrega | **pronta** (falta o teste na clínica) | 12/12/2026 | ver `git log` (Marina P12) | CI pronto para ativar (tools/ci); guia rápido com a Marina, o celular e a Dora; roteiro e nuvem atualizados |
 
 ## Notas para a próxima parte
+**App Android do celular (12/12/2026)** — pedido do Adalberto: um app leve em vez da página "na tela inicial".
+- `src/Econcenter.Celular` (.NET para Android, sem pacotes; **fora do Econcenter.sln**): uma tela com a MESMA página `/c` dos PCs.
+  Gerar: `tools\gerar-apk.ps1` (instala o workload android, o Android SDK e o Java na 1ª vez) → `installer\redist\Econcenter-Celular.apk`;
+  o instalador do cliente leva o APK e cada PC oferece em `http://IP:8480/` (QR "1º passo" em Integrações → Celular da Dra.).
+- Sem instalar certificado: o QR de autorizar agora leva `?ca=` (SHA-256 da autoridade da clínica, `Core/Celular/Pareamento.cs`, o
+  mesmo arquivo no PC e no app); o app baixa a autoridade do PC, confere a impressão e só aceita certificados assinados por ela.
+- O WebView não tem a voz do Chrome: `Nuvem/Celular/android.js` (vai no celular.html) entrega à página o SpeechRecognizer e o
+  TextToSpeech do Android com a mesma cara de `SpeechRecognition`/`speechSynthesis` (o kit não mudou). App ↔ página por
+  `prompt("econ-app:…")`, só das origens conferidas. PDF do laudo abre no leitor do Android (fica só no cache do app, 1 dia).
+- Testes: `node docs/marina/testes/android.js` (18) e `PareamentoTestes`. **Falta**: Android de verdade (bip do microfone, voz, QR).
+
 **Celular no Wi-Fi da clínica (12/12/2026)** — pedido do Adalberto: o celular da Dra. funcionando **sem o serviço na nuvem**.
 - Cada PC com o programa aberto serve a MESMA página do celular em `https://IP:8443/c` e atende ali mesmo (`ServidorWifi`, Kestrel
   dentro do programa; o mesmo `Correio`, agora em `Core/Celular`, e a mesma `PonteCelularLaco`, sem trava). Se o PC fechar, o

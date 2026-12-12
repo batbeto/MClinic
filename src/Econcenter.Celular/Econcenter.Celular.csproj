@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    App Android do celular da Dra. (leve: uma tela com a MESMA página do celular que os computadores da clínica servem).
+    Fica FORA do Econcenter.sln porque precisa do workload "android" e do Android SDK: gerar com tools\gerar-apk.ps1.
+    Sem pacotes NuGet: só a API do Android.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Econcenter.Celular</RootNamespace>
+    <AssemblyName>Econcenter.Celular</AssemblyName>
+    <ApplicationId>br.com.econcenter.celular</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <Version>1.0.0</Version>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64;android-arm</RuntimeIdentifiers>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <NoWarn>$(NoWarn);CA1422;CA1416;CS0618;CS0672</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- o mesmo leitor do QR code que o PC usa para montar o QR -->
+    <Compile Include="..\Econcenter.Core\Celular\Pareamento.cs" Link="Pareamento.cs" />
+  </ItemGroup>
+</Project>

@@ -26,7 +26,7 @@ apagar nada.
 | 📝 **Laudo estruturado** | Um laudo por exame, criado dos modelos da própria médica. Campos de valor, palavras-chave, conclusões sugeridas, comparação com laudos anteriores e aviso de quanto cabe na folha. Salva sozinho. |
 | 🤖 **Marina, assistente de voz** | "Marina, fígado com esteatose leve." Ela encontra a frase da médica e deixa em **amarelo** até a médica confirmar. Aprende os jeitos de falar dela. Nada entra no laudo sem um ✓. |
 | 🗣️ **Voz da Dora** | Voz neural em português, gerada **no próprio computador**, sem internet e sem custo por uso. |
-| 📱 **Celular da Dra.** | Marina, laudo e histórico no Android, pelo **Wi-Fi da clínica**, cifrado de ponta a ponta. Qualquer computador aberto atende; se um fechar, o celular passa para outro. |
+| 📱 **Celular da Dra.** | Marina, laudo e histórico num **app Android** leve, pelo **Wi-Fi da clínica**, cifrado de ponta a ponta. Qualquer computador aberto atende; se um fechar, o celular passa para outro. |
 | 🖨️ **PDF e assinatura** | Laudo em A4 com a marca da clínica. Assinatura **ICP-Brasil** (VIDaaS, BirdID ou certificado A1/A3), como pede o CFM. |
 | 💬 **WhatsApp** | Confirmação com preparo, lembrete na véspera e "resultado pronto". O paciente responde **1** para confirmar ou **2** para remarcar. |
 | 💰 **Financeiro** | Receita por período e por exame, caixa do dia por forma de pagamento, despesas e relatório em PDF. |
@@ -64,7 +64,7 @@ fora da clínica.
 1. **No SERVIDOR**, rode `Econcenter-ImplantadorBanco-<versão>.exe`. Em 6 passos o assistente instala o PostgreSQL (se faltar), cria o banco, libera a rede só para a clínica, compartilha a pasta dos laudos e cria o administrador.
 2. **Em cada computador**, rode `Econcenter-Cliente-<versão>.exe`. No primeiro uso o assistente acha o servidor sozinho, testa a conexão e guarda tudo cifrado.
 3. **Entre como administrador** e preencha *Configurações → Clínica e profissional* (nome, logo, cor). Até lá o sistema mostra "Nome da Clínica".
-4. **Celular da Dra. (opcional):** *Integrações → Celular da Dra.* → leia o QR do certificado → instale como *Certificado CA* no Android → leia o QR de autorização → *Adicionar à tela inicial*.
+4. **Celular da Dra. (opcional):** *Integrações → Celular da Dra.* → leia o QR do app com a câmera e instale o **app Econcenter** (Android 10+) → no app, leia o QR de autorização.
 
 O passo a passo de cada função (recepção, médica, auxiliar, administração) está no
 [guia rápido da equipe](docs/treinamento/GUIA-RAPIDO.md).
@@ -82,6 +82,7 @@ dotnet run --project src/Econcenter.Desktop                  # abre o app
 Gerar os instaladores (precisa do [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File tools/gerar-apk.ps1                             # app Android (vai junto no instalador)
 powershell -ExecutionPolicy Bypass -File tools/publicar-instaladores.ps1 -Versao 1.0.0   # sai em installer/saida
 ```
 
@@ -92,6 +93,7 @@ powershell -ExecutionPolicy Bypass -File tools/publicar-instaladores.ps1 -Versao
 | `src/Econcenter.Desktop` | App WPF + Blazor Hybrid: todas as telas e a Marina |
 | `src/Econcenter.Implantador` | Assistente que cria e atualiza o banco no SERVIDOR |
 | `src/Econcenter.Nuvem` | Serviço opcional: link do paciente, webhooks e celular fora da clínica |
+| `src/Econcenter.Celular` | App Android leve do celular da Dra. (fora da solução; gerar com `tools/gerar-apk.ps1`) |
 | `database/migrations` | Estrutura do banco, uma migração por mudança (V001 a V013) |
 | `docs/marina` | Motor da Marina, kit de voz, especificação e testes |
 | `docs/prototipo` | Protótipo aprovado pela cliente: referência visual de cada tela |

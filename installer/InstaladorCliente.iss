@@ -41,6 +41,8 @@ Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Source: "publish\cliente\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 ; Arquivo de conexão do SERVIDOR: vai junto, mas quem grava o config.ini deste computador é o assistente do 1º uso
 Source: "config.ini"; DestDir: "{app}"; DestName: "config-instalacao.ini"; Flags: ignoreversion skipifsourcedoesntexist
+; App Android do celular da Dra. (tools\gerar-apk.ps1): o programa oferece para baixar no Wi-Fi da clínica
+Source: "redist\Econcenter-Celular.apk"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "redist\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall skipifsourcedoesntexist; Check: PrecisaWebView2
 
 [Dirs]

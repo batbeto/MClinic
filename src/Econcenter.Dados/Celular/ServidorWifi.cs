@@ -32,6 +32,13 @@ public sealed class ServidorWifi(BancoEconcenter banco, Func<string, string?> ar
     public string? Endereco => _ips.Count > 0 ? $"https://{_ips[0]}:{portaSegura}" : null;
     /// <summary>Página de instalar o certificado (http, para o celular baixar antes de confiar).</summary>
     public string? EnderecoCertificado => _ips.Count > 0 ? $"http://{_ips[0]}:{portaSimples}/" : null;
+    /// <summary>Impressão digital do certificado da clínica: vai no QR de autorizar, para o app Android confiar só nele.</summary>
+    public string? ImpressaoCa { get; private set; }
+    /// <summary>O app Android (Econcenter-Celular.apk, instalado junto com o programa): baixar pelo Wi-Fi da clínica.</summary>
+    public string? EnderecoApp => _ips.Count > 0 && File.Exists(ArquivoApp) ? $"http://{_ips[0]}:{portaSimples}/{NomeApp}" : null;
+    public const string NomeApp = "econcenter-celular.apk";
+    /// <summary>Onde o instalador põe o APK (pasta do programa). Fora dela, nada é servido.</summary>
+    public static string ArquivoApp => Path.Combine(AppContext.BaseDirectory, "Econcenter-Celular.apk");
 
     public async Task IniciarAsync(CancellationToken ct = default)
     {
@@ -41,6 +48,7 @@ public sealed class ServidorWifi(BancoEconcenter banco, Func<string, string?> ar
         using var ca = await CertificadoLocal.AutoridadeAsync(banco, ct);
         var cert = CertificadoLocal.Servidor(ca, Environment.MachineName, ips);
         var caDer = ca.RawData;
+        ImpressaoCa = Pareamento.Impressao(caDer);
 
         var b = WebApplication.CreateSlimBuilder();
         b.Logging.ClearProviders();
@@ -56,11 +64,14 @@ public sealed class ServidorWifi(BancoEconcenter banco, Func<string, string?> ar
             var h = ctx.Response.Headers;
             h["X-Content-Type-Options"] = "nosniff"; h["Referrer-Policy"] = "no-referrer"; h["X-Frame-Options"] = "DENY";
             // na porta sem HTTPS só a página do certificado
-            if (!ctx.Request.IsHttps && ctx.Request.Path != "/" && ctx.Request.Path != "/econcenter-clinica.crt") { ctx.Response.StatusCode = 404; return; }
+            if (!ctx.Request.IsHttps && ctx.Request.Path != "/" && ctx.Request.Path != "/econcenter-clinica.crt" && ctx.Request.Path != "/" + NomeApp) { ctx.Response.StatusCode = 404; return; }
             await next();
         });
-        app.MapGet("/", (HttpContext ctx) => ctx.Request.IsHttps ? Results.Redirect("/c") : Results.Content(PaginaCertificado(), "text/html; charset=utf-8"));
+        app.MapGet("/", (HttpContext ctx) => ctx.Request.IsHttps ? Results.Redirect("/c") : Results.Content(PaginaCertificado(File.Exists(ArquivoApp)), "text/html; charset=utf-8"));
         app.MapGet("/econcenter-clinica.crt", () => Results.File(caDer, "application/x-x509-ca-cert", "econcenter-clinica.crt"));
+        app.MapGet("/" + NomeApp, () => File.Exists(ArquivoApp)
+            ? Results.File(ArquivoApp, "application/vnd.android.package-archive", "Econcenter-Celular.apk")
+            : Results.NotFound());
         app.MapGet("/c", (HttpResponse resp) =>
         {
             resp.Headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline' https://fonts.googleapis.com; " +
@@ -131,20 +142,33 @@ public sealed class ServidorWifi(BancoEconcenter banco, Func<string, string?> ar
         using var m = new MemoryStream(); s.CopyTo(m); return m.ToArray();
     }
 
-    private static string PaginaCertificado() => """
-        <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-        <title>Celular da Dra. — certificado</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:0 auto;padding:18px;color:#12302F}
-        a.b{display:block;text-align:center;background:#0B6B6A;color:#fff;padding:14px;border-radius:12px;font-weight:700;text-decoration:none;margin:14px 0}
-        li{margin:6px 0}</style></head><body>
-        <h1 style="font-size:22px">Celular da Dra. no Wi-Fi da clínica</h1>
-        <p>Uma vez só, para o celular confiar nos computadores da clínica:</p>
-        <a class="b" href="/econcenter-clinica.crt">1. Baixar o certificado da clínica</a>
-        <ol start="2"><li>Abra <b>Configurações</b> do celular e procure por <b>certificado</b> (no Samsung: Segurança e privacidade → Mais configurações → Instalar do armazenamento).</li>
-        <li>Toque em <b>Certificado CA</b> → <b>Instalar mesmo assim</b> → escolha <b>econcenter-clinica.crt</b> em Downloads.</li>
-        <li>Volte ao computador e leia o QR code do celular (Integrações → Celular da Dra.).</li></ol>
-        <p style="color:#5E6E6D;font-size:14px">O certificado só vale para os computadores desta clínica. Para tirar: Configurações → Segurança → Credenciais do usuário.</p>
-        </body></html>
-        """;
+    private static string PaginaCertificado(bool temApp)
+    {
+        const string topo = """
+            <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+            <title>Celular da Dra.</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:0 auto;padding:18px;color:#12302F}
+            a.b{display:block;text-align:center;background:#0B6B6A;color:#fff;padding:14px;border-radius:12px;font-weight:700;text-decoration:none;margin:14px 0}
+            li{margin:6px 0} details{margin-top:22px} summary{cursor:pointer;color:#0B6B6A;font-weight:600}</style></head><body>
+            <h1 style="font-size:22px">Celular da Dra. no Wi-Fi da clínica</h1>
+            """;
+        const string app = """
+            <p>Instale o app <b>Econcenter</b> (Android 10 ou mais novo):</p>
+            <a class="b" href="/econcenter-celular.apk">1. Baixar o app</a>
+            <ol start="2"><li>Abra o arquivo baixado. Se o Android pedir, toque em <b>Configurações</b> → <b>Permitir desta fonte</b> e volte.</li>
+            <li>Toque em <b>Instalar</b> e depois em <b>Abrir</b>.</li>
+            <li>No computador (Integrações → Celular da Dra.), toque em <b>Autorizar e mostrar o QR code</b> e leia com o app.</li></ol>
+            <p style="color:#5E6E6D;font-size:14px">Com o app não precisa instalar certificado: ele confere sozinho que está falando com um computador da clínica.</p>
+            """;
+        const string certificado = """
+            <p>Uma vez só, para o celular confiar nos computadores da clínica:</p>
+            <a class="b" href="/econcenter-clinica.crt">1. Baixar o certificado da clínica</a>
+            <ol start="2"><li>Abra <b>Configurações</b> do celular e procure por <b>certificado</b> (no Samsung: Segurança e privacidade → Mais configurações → Instalar do armazenamento).</li>
+            <li>Toque em <b>Certificado CA</b> → <b>Instalar mesmo assim</b> → escolha <b>econcenter-clinica.crt</b> em Downloads.</li>
+            <li>Volte ao computador e leia o QR code do celular (Integrações → Celular da Dra.).</li></ol>
+            <p style="color:#5E6E6D;font-size:14px">O certificado só vale para os computadores desta clínica. Para tirar: Configurações → Segurança → Credenciais do usuário.</p>
+            """;
+        return topo + (temApp ? app + "<details><summary>Usar sem o app, pelo Chrome</summary>" + certificado + "</details>" : certificado) + "</body></html>";
+    }
 
     public async ValueTask DisposeAsync()
     {

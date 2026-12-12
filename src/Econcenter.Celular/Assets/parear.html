@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- Econcenter (app Android): ler o QR code de autorizar o celular. Página do próprio app (não vem da internet).
+     O app troca {{JSQR}} pelo leitor de QR (jsQR, Apache-2.0) e {{AVISO}} por um aviso, se houver. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Econcenter</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0F3B3A; color: #fff; font: 16px/1.45 system-ui, sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 22px; }
+  .sub { margin: 0; color: #BFE3DF; font-size: 15px; }
+  .camera { position: relative; width: 100%; aspect-ratio: 1; border-radius: 18px; overflow: hidden; background: #082524; }
+  video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mira { position: absolute; inset: 14%; border: 3px solid #5EEAD4; border-radius: 16px; box-shadow: 0 0 0 999px rgba(8, 37, 36, .45); }
+  .estado { min-height: 48px; padding: 12px 14px; border-radius: 12px; background: #12504E; font-size: 15px; }
+  .estado.erro { background: #FFF1F0; color: #8A1F12; }
+  .estado.ok { background: #E7F8F5; color: #0F3B3A; }
+  ol { margin: 0; padding-left: 22px; color: #DDF2EF; font-size: 15px; }
+  li { margin: 4px 0; }
+  button { min-height: 48px; border: 0; border-radius: 12px; padding: 12px 16px; font: 700 16px system-ui, sans-serif; background: #5EEAD4; color: #0F3B3A; }
+  button[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Celular da Dra.</h1>
+  <p class="sub">Autorize este celular uma vez. Ele precisa estar no Wi-Fi da clínica.</p>
+  <ol>
+    <li>No computador da clínica, abra <b>Integrações → Celular da Dra.</b></li>
+    <li>Escolha quem vai usar e toque em <b>Autorizar e mostrar o QR code</b>.</li>
+    <li>Aponte a câmera para o QR code.</li>
+  </ol>
+  <div class="camera"><video id="video" playsinline muted></video><div class="mira"></div></div>
+  <div id="estado" class="estado" role="status">Ligando a câmera…</div>
+  <button id="config" type="button" hidden>Abrir as permissões do app</button>
+  <button id="voltar" type="button" hidden>Voltar para a Marina</button>
+</main>
+<canvas id="quadro" hidden></canvas>
+<script>{{JSQR}}</script>
+<script>
+(function () {
+  'use strict';
+  const chamar = (m, a) => { try { return JSON.parse(prompt('econ-app:' + JSON.stringify({ m, a: a || {} }), '') || 'null'); } catch (e) { return null; } };
+  const est = document.getElementById('estado'), video = document.getElementById('video'), quadro = document.getElementById('quadro');
+  const ctx = quadro.getContext('2d', { willReadFrequently: true });
+  let lendo = false, pausa = false, detector = null;
+  const mostrar = (txt, tipo) => { est.textContent = txt; est.className = 'estado' + (tipo ? ' ' + tipo : ''); };
+  const aviso = {{AVISO}};
+  if (aviso) mostrar(aviso, 'erro');
+  if ({{PAREADO}}) { const v = document.getElementById('voltar'); v.hidden = false; v.onclick = () => chamar('tentarDeNovo'); }
+  document.getElementById('config').onclick = () => chamar('permissoes');
+
+  // o app avisa quando terminou de conferir o QR (ou o que deu errado)
+  window.__econAndroid = m => {
+    if (!m || m.e !== 'parear') return;
+    if (m.ok) { mostrar('Pronto! Abrindo a Marina…', 'ok'); return; }
+    mostrar(m.msg || 'Não deu certo. Tente de novo.', 'erro');
+    setTimeout(() => { pausa = false; if (!aviso) mostrar('Aponte para o QR code do computador.'); }, 3500);
+  };
+
+  async function ligar() {
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+      video.srcObject = st; await video.play();
+      if ('BarcodeDetector' in window) try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
+      if (!aviso) mostrar('Aponte para o QR code do computador.');
+      lendo = true; requestAnimationFrame(ler);
+    } catch (e) {
+      mostrar('O app precisa da câmera para ler o QR code. Toque abaixo e permita a câmera.', 'erro');
+      document.getElementById('config').hidden = false;
+    }
+  }
+
+  let ultimo = 0;
+  async function ler(t) {
+    if (!lendo) return;
+    requestAnimationFrame(ler);
+    if (pausa || t - ultimo < 200 || video.readyState < 2) return;
+    ultimo = t;
+    let texto = null;
+    try {
+      if (detector) { const r = await detector.detect(video); if (r.length) texto = r[0].rawValue; }
+      else {
+        const w = video.videoWidth, h = video.videoHeight, lado = Math.min(w, h, 900), x = (w - lado) / 2, y = (h - lado) / 2;
+        quadro.width = lado; quadro.height = lado; ctx.drawImage(video, x, y, lado, lado, 0, 0, lado, lado);
+        const r = jsQR(ctx.getImageData(0, 0, lado, lado).data, lado, lado, { inversionAttempts: 'dontInvert' });
+        if (r) texto = r.data;
+      }
+    } catch (e) { detector = null; return; }
+    if (!texto) return;
+    pausa = true;
+    mostrar('Conferindo com o computador da clínica…');
+    const r = chamar('parear', { texto });
+    if (!r || r.erro) window.__econAndroid({ e: 'parear', ok: false, msg: (r && r.erro) || 'Não deu certo. Tente de novo.' });
+  }
+  ligar();
+})();
+</script>
+</body>
+</html>

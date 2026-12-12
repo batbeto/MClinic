@@ -20,6 +20,10 @@ public sealed class PonteCelular : IAsyncDisposable
     /// <summary>Endereço deste PC para o celular (vai só no QR code).</summary>
     public string? EnderecoWifi => _wifi?.Endereco;
     public string? EnderecoCertificado => _wifi?.EnderecoCertificado;
+    /// <summary>Impressão do certificado da clínica (vai no QR de autorizar, para o app Android).</summary>
+    public string? ImpressaoCa => _wifi?.ImpressaoCa;
+    /// <summary>Página para baixar o app Android neste PC (null se o APK não veio no instalador).</summary>
+    public string? EnderecoApp => _wifi?.EnderecoApp is not null ? _wifi.EnderecoCertificado : null;
 
     public void Iniciar(BancoEconcenter banco)
     {
