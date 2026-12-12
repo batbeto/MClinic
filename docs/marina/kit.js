@@ -1013,12 +1013,14 @@ class MarinaAssistente {
   // imprimir neste aparelho ou salvar PDF: a folha A4 com o mesmo modelo do PC (no app: o PDF do PdfLaudo, baixado do servidor)
   saidaCelular(c, modo) {
     if (!this.exameConfirmado(c.ctx.key)) return this.diz('Primeiro confirme o laudo, Doutora.');
+    if (this.o.saidaCelular) return this.o.saidaCelular(c, modo);   // no app: o PDF do PdfLaudo, pedido ao PC
     this.set({ folhaCel: modo }); if (modo === 'imprimir') setTimeout(() => { try { window.print(); } catch (e) {} }, 400);
     return this.encosta(modo === 'pdf' ? 'PDF aberto. Toque em “Salvar PDF”.' : 'Escolha a impressora na janela.', 'local');
   }
   // "Imprimir no PC": o laudo fica na fila de impressão do PC; qualquer pessoa com acesso no PC imprime (ou tira da fila)
   mandarParaPC(c) {
     if (!this.exameConfirmado(c.ctx.key)) return this.diz('Primeiro confirme o laudo, Doutora.');
+    if (this.o.filaPC) return this.o.filaPC(c);   // no app: a fila de impressão do PC fica no banco
     const f = MZ.filaImpressao(); if (f.some(x => x.key === c.ctx.key)) return this.diz('Já está na fila do PC.');
     MZ.gravar('econ.impressao.fila', [...f, { key: c.ctx.key, rotulo: c.ctx.rotulo, quando: new Date().toTimeString().slice(0, 5), de: this.o.onde }]);
     MZ.registrar(c.ctx.key, { acao: 'fila_impressao', est: 'Laudo', txt: 'Na fila de impressão do PC', ...this.quem() }); this.set({}); if (this.o.mudou) this.o.mudou();
@@ -1452,7 +1454,9 @@ class MarinaAssistente {
   pacientes() { return MZ.ordenarFila(this.o.pacientes ? this.o.pacientes() : []); }
   // "Mudar a ordem ‹ ›": troca o paciente com o vizinho e grava a ordem para todos os aparelhos
   moverFila(p, d) { const ps = this.pacientes(), i = ps.findIndex(x => x.code === p.code), j = i + d; if (i < 0 || j < 0 || j >= ps.length) return;
-    const o = ps.map(x => x.code); [o[i], o[j]] = [o[j], o[i]]; const resto = (MZ.ler('econ.fila') || []).filter(c => !o.includes(c)); MZ.gravar('econ.fila', [...o, ...resto]); this.set({}); if (this.o.mudou) this.o.mudou(); }
+    const o = ps.map(x => x.code); [o[i], o[j]] = [o[j], o[i]];
+    if (this.o.reordenar) { this.o.reordenar(o); return; }   // no app: a ordem fica no banco (a mesma do PC)
+    const resto = (MZ.ler('econ.fila') || []).filter(c => !o.includes(c)); MZ.gravar('econ.fila', [...o, ...resto]); this.set({}); if (this.o.mudou) this.o.mudou(); }
   // impressão pelo celular (pedido de 08/12): mesma regra do PC (só depois de confirmado) e o mesmo modelo de folha.
   // Duas saídas: mandar para uma impressora da clínica (o PC/servidor imprime) ou abrir a folha A4 aqui para imprimir/salvar PDF.
   valsImpressao(chip) {

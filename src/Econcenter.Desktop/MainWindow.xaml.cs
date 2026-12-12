@@ -25,6 +25,7 @@ public partial class MainWindow : Window
         sc.AddSingleton<TempoReal>();
         sc.AddSingleton<Carteiro>();
         sc.AddSingleton<Guardiao>();
+        sc.AddSingleton<PonteCelular>();   // celular da Dra. (Parte 10)
         sc.AddSingleton<MarinaPonte>();   // JS da Marina → MarinaRepositorio (Parte 03)
         _sp = sc.BuildServiceProvider();
         Resources.Add("services", _sp);
@@ -56,6 +57,7 @@ public partial class MainWindow : Window
         try { await _sp.GetRequiredService<TempoReal>().DisposeAsync(); } catch { /* fechando mesmo assim */ }
         try { await _sp.GetRequiredService<Carteiro>().DisposeAsync(); } catch { /* fechando mesmo assim */ }
         try { await _sp.GetRequiredService<Guardiao>().DisposeAsync(); } catch { /* fechando mesmo assim */ }
+        try { await _sp.GetRequiredService<PonteCelular>().DisposeAsync(); } catch { /* fechando mesmo assim */ }
         try { await _sp.GetRequiredService<Sessao>().EncerrarAsync(); } catch { /* fechando mesmo assim */ }
         try { _sp.GetRequiredService<MarinaPonte>().Dispose(); } catch { /* fechando mesmo assim */ }
     }

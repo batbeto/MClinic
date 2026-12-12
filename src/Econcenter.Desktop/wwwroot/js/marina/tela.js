@@ -15,6 +15,7 @@
   /**
    * Monta a Marina sem desenhar (o node testa assim). aoDesenhar() é chamado quando algo na tela da Marina muda.
    * ini = { dados: { MOD, LIB, CONC }, usuario, impressoras: [nomes sem IP] }
+   *   no celular da Dra. (Parte 10): onde: 'celular', semLaudo e ganchos extras do kit (saidaCelular, filaPC)
    */
   function criar(MZ, MarinaAssistente, ponte, dotnet, ini, aoDesenhar) {
     const est = { ctx: null, pacientes: [], esperando: null, fila: [], timer: null };
@@ -25,7 +26,8 @@
     if (ini.impressoras && ini.impressoras.length) MZ.IMPRESSORAS = ini.impressoras.slice();
     const g = ponte.ganchos(() => est.ctx);
     let A = null;
-    const quem = () => ({ onde: 'pc', origem: (A && A.origemAtual) || 'voz' });
+    const onde = ini.onde || 'pc';
+    const quem = () => ({ onde, origem: (A && A.origemAtual) || 'voz' });
 
     // abrir outro laudo: segura o que vier depois até a tela mandar o laudo novo
     function esperar(key) {
@@ -43,9 +45,9 @@
     }
 
     A = new MarinaAssistente(host, {
-      onde: 'pc', cantoPadrao: true, sempre: !!MZ.ler('econ.marina.maosLivres'),
+      onde, cantoPadrao: onde === 'pc', sempre: onde === 'celular' || !!MZ.ler('econ.marina.maosLivres'),
       dados: ini.dados, seed: [], hoje: 0, dias: [],
-      semLaudo: 'Qual paciente?',
+      semLaudo: ini.semLaudo || 'Qual paciente?',
       contexto: () => est.ctx,
       pacientes: () => est.pacientes,
       focar(code, ex) {
@@ -68,6 +70,7 @@
       },
       finalizarExame(key, q) { chamar('Finalizar', key, (q && q.origem) || 'voz'); },
       imprimir(key, i) { chamar('Imprimir', key, i || 0); },
+      ...(ini.ganchos || {}),
     });
 
     // o que a Doutora disser enquanto o laudo novo abre espera por ele
@@ -82,7 +85,7 @@
     });
 
     return {
-      A, host, est,
+      A, host, est, g,
       /** Para de ouvir a ponte e solta o que esperava (a tela Laudos fechou). */
       parar() { sair(); clearTimeout(est.timer); est.fila = []; est.esperando = null; },
       /** A tela mandou o laudo aberto ({ key, L, exame, rotulo, exames } no formato do kit) ou null (nenhum laudo / só leitura). */

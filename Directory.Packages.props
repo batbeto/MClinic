@@ -18,6 +18,8 @@
     <!-- Laudo em PDF e imagens DICOM (fases 2 e 3) -->
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="fo-dicom" Version="5.2.6" />
+    <!-- QR code para autorizar o celular da Dra. (Parte 10, MIT) -->
+    <PackageVersion Include="QRCoder" Version="1.6.0" />
     <!-- Testes -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />

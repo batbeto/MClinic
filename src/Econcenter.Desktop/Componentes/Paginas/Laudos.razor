@@ -91,6 +91,24 @@
             }
         </section>
 
+        @if (filaPc.Count > 0)
+        {
+            @* Parte 10: "Imprimir no PC" pedido pelo celular da Dra. — qualquer pessoa daqui imprime ou tira da fila *@
+            <section class="cartao pilha" style="gap: 8px; padding: 12px 16px" aria-label="Pedidos de impressão do celular">
+                <strong>🖨 Para imprimir · pedidos do celular</strong>
+                @foreach (var p in filaPc)
+                {
+                    <div class="linha" style="justify-content: space-between; gap: 8px">
+                        <span>@p.Paciente · @p.Exame <span class="help" style="margin: 0">· pedido às @p.PedidoEm.ToLocalTime().ToString("HH:mm")</span></span>
+                        <span class="linha" style="gap: 6px">
+                            <button type="button" class="btn" disabled="@Ocupado" @onclick="() => AbrirDaFilaPc(p)">Abrir para imprimir</button>
+                            <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => TirarDaFilaPc(p)">Tirar da fila</button>
+                        </span>
+                    </div>
+                }
+            </section>
+        }
+
         <Aviso Valor="Aviso" AoDesfazer="DesfazerAsync" AoFechar="() => Aviso = null" />
 
         @if (cab is null)
@@ -418,6 +436,7 @@
         var todos = await FilaLaudosRepositorio.HojeAsync(Banco, DateOnly.FromDateTime(DateTime.Today));
         fila = todos.Where(f => f.Status != StatusAtendimento.Finalizado).ToList();
         finalizados = todos.Where(f => f.Status == StatusAtendimento.Finalizado).ToList();
+        filaPc = await ImpressaoRepositorio.FilaDoPcAsync(Banco);
         await CantoPacientes();
     }
 
@@ -931,12 +950,14 @@
     {
         if (laudo is not { } l || impressoraEscolhida is not { } imp) return false;
         var nome = impressorasLista.FirstOrDefault(p => p.Nome == imp)?.NaTela ?? EstadoImpressao.NomeParaMostrar(imp);
+        var daFila = filaPc.FirstOrDefault(p => p.LaudoId == l.Id);   // pedido do celular: imprime o MESMO pedido (sai da fila)
         return await Executar(async () =>
         {
-            var id = await ImpressaoRepositorio.PrepararAsync(Banco, l.Id, "impressora", imp);
+            var id = daFila?.Id ?? await ImpressaoRepositorio.PrepararAsync(Banco, l.Id, "impressora", imp);
             try
             {
-                var v = (await ImpressaoRepositorio.DoLaudoAsync(Banco, l.Id)).First(x => x.Id == id).VersaoLinha;
+                var v = daFila is not null ? await ImpressaoRepositorio.AssumirDaFilaAsync(Banco, daFila.Id, daFila.VersaoLinha, imp)
+                      : (await ImpressaoRepositorio.DoLaudoAsync(Banco, l.Id)).First(x => x.Id == id).VersaoLinha;
                 var d = await Documento(l);
                 var paginas = await Task.Run(() => PdfLaudo.Imagens(d, 300));
                 v = await ImpressaoRepositorio.MudarAsync(Banco, id, v, EstadoImpressao.Solicitado, null, quem);
@@ -948,9 +969,25 @@
                 }
                 await ImpressaoRepositorio.MudarAsync(Banco, id, v, EstadoImpressao.Enviado, null, quem);
             }
-            finally { impressoes = await ImpressaoRepositorio.DoLaudoAsync(Banco, l.Id); }
+            finally { impressoes = await ImpressaoRepositorio.DoLaudoAsync(Banco, l.Id); filaPc = await ImpressaoRepositorio.FilaDoPcAsync(Banco); }
         }, $"Enviado para {nome}. Confira se saiu e marque “Saiu certinho”.");
     }
+
+    // ---------- Parte 10: fila de impressão do PC (pedidos do celular) ----------
+    private List<ItemFilaDoPc> filaPc = [];
+
+    private async Task AbrirDaFilaPc(ItemFilaDoPc p)
+    {
+        if (cab?.AtendimentoId != p.AtendimentoId) await AbrirAtendimento(p.AtendimentoId);
+        if (laudo?.Id != p.LaudoId && exames.FirstOrDefault(e => e.AtendimentoExameId == p.AtendimentoExameId) is { } e) await AbrirExame(e);
+        if (laudo?.Id == p.LaudoId) Aviso = new("Pedido do celular: escolha a impressora e clique em Imprimir.");
+    }
+
+    private Task TirarDaFilaPc(ItemFilaDoPc p) => Executar(async () =>
+    {
+        await ImpressaoRepositorio.MudarAsync(Banco, p.Id, p.VersaoLinha, EstadoImpressao.Retirado, "tirado da fila no PC", NoPc);
+        filaPc = await ImpressaoRepositorio.FilaDoPcAsync(Banco);
+    }, "Tirado da fila de impressão.");
 
     private Task ConferirImpressao(ImpressaoLaudo i, bool saiu) => Executar(async () =>
     {

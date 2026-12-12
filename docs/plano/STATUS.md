@@ -24,11 +24,37 @@
 | 07 Marina no canto + voz | **pronta** | 08/12/2026 | ver `git log` (Marina P07) | canto do protótipo na tela Laudos, ganchos, ⏻ por usuário; base de conhecimento no Implantador; 8 testes C# novos, tela.js 26 |
 | 08 Voz Francisca (Azure) | aguardando conta Azure | | | |
 | 09 Tempo real | **pronta** | 09/12/2026 | ver `git log` (Marina P09) | NOTIFY de sugestões, histórico e impressão recarrega a tela; aviso padrão de conflito; 2 testes novos |
-| 10 Celular | pendente | | | |
+| 10 Celular | **pronta** | 11/12/2026 | ver `git log` (Marina P10) | página /c na nuvem, cifra de ponta a ponta, QR code em Integrações, fila de impressão do PC; sem migração; 5 testes C# novos, celular.js 13 |
 | 11 IA externa (§15) | aguardando decisão | | | |
 | 12 Entrega | pendente | | | |
 
 ## Notas para a próxima parte
+**Parte 10 (11/12/2026)** — celular da Dra. com **nuvem cifrada** (escolha do Adalberto).
+- Como funciona: Integrações → **Celular da Dra.** autoriza (quem usa + nome) e mostra um QR code `{nuvem}/c#{token}.{chave}`.
+  O que vem depois do `#` nunca vai a servidor: fica no celular. O banco guarda só o hash do token (`celulares`, V013);
+  a chave de cada celular = HMAC-SHA256(chave da clínica, hash do token), e a chave da clínica fica nos segredos cifrados da
+  integração "nuvem" (`chave_celulares`, criada no 1º celular). **Sem migração nova** (banco continua na versão 13).
+  Desativar corta o acesso em até 1 minuto.
+- O serviço na nuvem só **repassa envelopes AES-256-GCM** (`Correio`, em memória, 10 min): `/c` (página), `/c/api/pedido`,
+  `/c/api/respostas` (celular, header `X-Econ-Celular`); `/api/celular/canais|pedidos|respostas` (clínica, `X-Econ-Chave`).
+- No PC: `PonteCelular` (Desktop) → `PonteCelularLaco` (Dados) liga depois do login; **um computador só atende** (advisory
+  lock no banco). Cada celular vira uma "estação" `Celular CEL-…` com o usuário dele; o `AgenteCelular` usa os MESMOS
+  repositórios do PC (PonteMarina, MarinaRepositorio, LaudoRepositorio, ImpressaoRepositorio, PdfLaudo). Mudança no banco
+  (NOTIFY) vira aviso "mudou" para os celulares na hora (teste local: 0,5 s).
+- A página do celular é gerada do protótipo: `python docs/marina/build_celular_app.py` (Celular.tpl.html + kit + motor + ponte +
+  tela + mini-dc + `src/Econcenter.Nuvem/Celular/celular.js`) → `celular.html` embutido no serviço. **Rodar de novo sempre que
+  mudar kit.js, motor.js, ponte.js, tela.js ou a tela do celular** (o `testes/celular.js` confere).
+- Kit: ganchos novos `saidaCelular` (PDF / imprimir no celular = o PDF do PdfLaudo pedido ao PC), `filaPC` ("Imprimir no PC" →
+  `laudo_impressoes` na_fila) e `reordenar` ("‹ ›" no celular grava a ordem da fila no banco). Sem os ganchos, o protótipo segue igual.
+- Tela Laudos: cartão **"Para imprimir · pedidos do celular"** (Abrir para imprimir → imprime o MESMO pedido; Tirar da fila).
+- Testado aqui de ponta a ponta (nuvem local em HTTPS + agente + PostgreSQL 16 + Chrome do celular): abrir paciente, sugerir por
+  texto, confirmar no cartão, confirmar o laudo, imprimir no PC (e "já está na fila"), aviso em tempo real, celular sem QR.
+  **Não testado aqui**: o PDF (o QuestPDF não roda neste ambiente; o teste C# `Fila_do_PC_e_PDF_so_de_laudo_confirmado` roda no PC),
+  a tela de Integrações/QR e o cartão da fila (só no build do Windows) e um celular de verdade (microfone pede HTTPS: ok na nuvem).
+- Pacote novo: **QRCoder 1.6.0** (MIT) só no Desktop, para o QR code.
+- Para usar: publicar o `Econcenter.Nuvem` de novo (a página vai dentro), Integrações → Celular da Dra. → ler o QR code.
+- Pendente para a 08 (voz): no celular a Marina ainda diz "Aprove no PC." depois de sugerir; agora o celular confirma nos cartões.
+
 **Parte 09 (09/12/2026)** — a 08 continua esperando a conta do Azure.
 - A tela Laudos agora ouve também `marina_historico` e `laudo_impressoes` (além de atendimentos, exames, laudos e
   `marina_propostas`): o que o celular ou outro computador faz nas sugestões, nas decisões e na impressão aparece sozinho

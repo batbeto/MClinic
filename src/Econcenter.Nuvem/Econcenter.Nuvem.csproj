@@ -6,4 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Página do celular da Dra. (Parte 10), gerada por docs/marina/build_celular_app.py -->
+    <EmbeddedResource Include="Celular\celular.html" LogicalName="Celular.celular.html" />
+  </ItemGroup>
+
 </Project>

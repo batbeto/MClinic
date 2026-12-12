@@ -15,6 +15,14 @@ O celular com as abas Marina / Laudo / Histórico, mandando pedidos ao PC.
 3. Aba Laudo com a mesma visão do PC, os botões `+ ✎ ×` e as caixas de valor.
 4. **Imprimir no celular = o mesmo PDF do `PdfLaudo`** (pedido ao servidor), só de laudo confirmado. Nunca um modelo próprio.
 
+## Feito (11/12/2026)
+- Sem migração: chave do celular = HMAC(chave da clínica nos segredos da integração "nuvem", hash do token); `CifraCelular`, `CelularesRepositorio`, `AgenteCelular`, `PonteCelularLaco` (Dados);
+  `Correio` + endpoints `/c` e `/api/celular/*` (Nuvem); `PonteCelular`, Integrações → Celular da Dra. (QR code), cartão
+  "Para imprimir · pedidos do celular" na tela Laudos (Desktop).
+- Página do celular gerada do protótipo (`docs/marina/build_celular_app.py` → `src/Econcenter.Nuvem/Celular/celular.html`).
+- Testes: `CelularTestes.cs` (cifra com vetor fixo, correio, autorizar/desativar, pedido aplicado no PC, fila do PC e PDF),
+  `docs/marina/testes/celular.js` (13).
+
 ## Ao terminar
 1. `dotnet build Econcenter.sln` e `dotnet test` verdes; `node docs/marina/testes/especificacao.js` continua 322 de 322
    (mais `cenarios.js`, `aprendizado.js`, `eco.js` se mexeu no `kit.js`/`motor.js`).

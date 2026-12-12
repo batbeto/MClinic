@@ -4,6 +4,7 @@
 @inject TempoReal TempoReal
 @inject Carteiro Carteiro
 @inject Guardiao Guardiao
+@inject PonteCelular PonteCelular
 @implements IDisposable
 
 @if (assistente)
@@ -44,6 +45,7 @@ else
         {
             TempoReal.Iniciar(Sessao.Banco);
             Carteiro.Iniciar(Sessao.Banco);   // WhatsApp: automáticas, fila e respostas
+            PonteCelular.Iniciar(Sessao.Banco);   // celular da Dra.: pedidos cifrados pela nuvem (Parte 10)
             if (Sessao.Config is { } cfg)
             {
                 Econcenter.Dados.Entrega.EntregaResultado.PastaArquivos = cfg.PastaArquivos;
