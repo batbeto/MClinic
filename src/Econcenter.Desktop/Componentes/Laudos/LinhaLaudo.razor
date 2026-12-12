@@ -1,9 +1,13 @@
 @* Uma linha do laudo: caixa "imprimir", texto com os campos {cN} como caixas de valor (número, texto ou escolha),
-   editar o texto, "+ consideração aqui" e remover (só o que foi incluído neste laudo). *@
+   editar o texto, "+ consideração aqui" e remover (só o que foi incluído neste laudo).
+   Marina (Parte 04): número discreto, riscada (sugestão vai tirar/trocar) e verde (acabou de entrar).
+   Parte 05: com Botoes, "+ ✎ ×" da Doutora (incluir depois, editar com pesquisa, tirar) — entram direto, com histórico e desfazer.
+   Parte 05b: "↑ ↓" mudam a linha de lugar dentro da estrutura (só a ordem; somem na ponta). *@
 @using System.Text.RegularExpressions
 @using Econcenter.Core.Laudo
 
-<div class="laudo-linha @(L.Impressa ? "" : "desligada") @(L.Tipo == TipoLinha.Consideracao ? "consideracao" : "")">
+<div class="laudo-linha @(L.Impressa ? "" : "desligada") @(L.Tipo == TipoLinha.Consideracao ? "consideracao" : "") @(Riscada ? "riscada" : "") @(Verde ? "verde" : "")">
+    @if (Numero is { } num) { <span class="num-linha" title="Linha @num (só na tela; pela voz: “linha @num”)">@num</span> }
     <input type="checkbox" checked="@L.Impressa" disabled="@SoLeitura" aria-label="Imprimir esta linha" title="Desmarque para a linha não sair na impressão"
            @onchange="e => { L.Impressa = e.Value is true; Mudou(); }" />
     <div class="quebra" style="flex: 1; min-width: 0">
@@ -42,9 +46,22 @@
         @if (!SoLeitura)
         {
             <div class="linha" style="gap: 2px">
-                <button type="button" class="lnk lnk-ok pq" @onclick="AlternarEdicao">@(L.Editando ? "Concluir" : "Editar")</button>
+                @if (Botoes && !L.Editando)
+                {
+                    <span class="bts-linha" role="group" aria-label="Botões da linha@(Numero is null ? "" : " " + Numero)">
+                        @if (PodeSubir) { <button type="button" class="bt-linha" title="Subir esta linha uma posição" aria-label="Subir linha" @onclick="AoSubir">↑</button> }
+                        @if (PodeDescer) { <button type="button" class="bt-linha" title="Descer esta linha uma posição" aria-label="Descer linha" @onclick="AoDescer">↓</button> }
+                        <button type="button" class="bt-linha" title="Incluir uma linha logo depois desta" aria-label="Incluir linha depois" @onclick="AoMais">+</button>
+                        <button type="button" class="bt-linha" title="Editar esta linha (com a pesquisa de frases)" aria-label="Editar linha" @onclick="AoLapis">✎</button>
+                        <button type="button" class="bt-linha tirar" title="Tirar esta linha (dá para desfazer)" aria-label="Tirar linha" @onclick="AoTirar">×</button>
+                    </span>
+                }
+                else
+                {
+                    <button type="button" class="lnk lnk-ok pq" @onclick="AlternarEdicao">@(L.Editando ? "Concluir" : "Editar")</button>
+                }
                 @if (AoConsiderar.HasDelegate) { <button type="button" class="lnk lnk-ok pq" @onclick="AoConsiderar">+ consideração aqui</button> }
-                @if (L.ModeloLinhaId is null) { <button type="button" class="lnk pq" @onclick="Remover">Remover</button> }
+                @if (!Botoes && L.ModeloLinhaId is null) { <button type="button" class="lnk pq" @onclick="Remover">Remover</button> }
                 @if (!string.IsNullOrWhiteSpace(L.ConclusaoSugerida)) { <span class="sugestao">→ conclusão sugerida: @L.ConclusaoSugerida</span> }
             </div>
         }
@@ -56,6 +73,22 @@
     [Parameter] public bool SoLeitura { get; set; }
     [Parameter] public EventCallback AoMudar { get; set; }
     [Parameter] public EventCallback AoConsiderar { get; set; }
+    /// <summary>Número discreto da linha (Marina; só na tela, nunca no texto nem na folha).</summary>
+    [Parameter] public int? Numero { get; set; }
+    /// <summary>Vai sair ou mudar se a Doutora confirmar a sugestão (fica riscada).</summary>
+    [Parameter] public bool Riscada { get; set; }
+    /// <summary>Acabou de entrar ou mudar (verde por ~12 s).</summary>
+    [Parameter] public bool Verde { get; set; }
+    /// <summary>Mostra "+ ✎ ×" (linha já salva, com id). Sem eles, ficam "Editar" e "Remover" de antes.</summary>
+    [Parameter] public bool Botoes { get; set; }
+    [Parameter] public EventCallback AoMais { get; set; }
+    [Parameter] public EventCallback AoLapis { get; set; }
+    [Parameter] public EventCallback AoTirar { get; set; }
+    // Parte 05b: ↑ ↓ (some na ponta: a primeira não sobe, a última não desce)
+    [Parameter] public bool PodeSubir { get; set; }
+    [Parameter] public bool PodeDescer { get; set; }
+    [Parameter] public EventCallback AoSubir { get; set; }
+    [Parameter] public EventCallback AoDescer { get; set; }
 
     private readonly string Id = "ll-" + Guid.NewGuid().ToString("N")[..8];
 

@@ -20,6 +20,29 @@ Quase tudo tem **Desfazer** no aviso verde logo depois da ação.
 - Depois de assinar: "Enviar link pelo WhatsApp" ou "Enviar PDF pelo WhatsApp".
 - Errou num laudo já assinado? "Finalizados hoje ▸" → abra → "Reabrir para retificar". O texto antigo fica guardado.
 
+### Marina (assistente por voz da médica)
+- Fica no canto da tela Laudos. Chame: **"Marina, …"**. Para calar: **"pare"**. Desligar/ligar: botão ⏻ (vale só para você).
+- Tudo o que você pede à Marina fica em **amarelo** até você confirmar (✓ Confirmar / × Rejeitar). Os botões + ✎ × entram direto.
+- Ela fala curto e **não lê as frases do laudo sozinha**; para ouvir, peça: "lê a linha 3", "lê a conclusão", "como ficou?", "repete".
+- Comandos mais usados:
+  - Pacientes: "abre a Maria", "próximo exame", "próximo paciente".
+  - Ditar: "fígado com esteatose leve", "rim direito 11 por 5", "na conclusão: …", "escreve: …" (texto livre só com "escreve").
+  - Decidir: "confirma", "rejeita", "confirma a linha 4", "desfaz".
+  - Laudo: "confirma o laudo" (só sem amarelo), "imprime", "imprime no PC" (pelo celular), "PDF".
+- A voz é a **Dora**, gerada no próprio computador (sem internet). Na primeira vez o programa baixa a voz (cerca de 100 MB);
+  enquanto isso a Marina fala com a voz do Windows.
+- Lista completa: "Marina, o que eu posso falar?" (ou `docs/marina/COMANDOS.md`).
+
+### Celular da Dra.
+- **No Wi-Fi da clínica** (não precisa de internet nem de serviço de fora), uma vez em cada celular:
+  1. Integrações → Celular da Dra. → **Mostrar o QR code do certificado**; o celular lê e baixa o certificado.
+  2. No Android: Configurações → procure "certificado" → **Certificado CA** → Instalar mesmo assim → `econcenter-clinica.crt`.
+  3. Volte ao PC: escolha quem usa → **Autorizar e mostrar o QR code** → a Doutora lê com a câmera → no menu do Chrome,
+     **Adicionar à tela inicial**.
+- No celular: abas **Marina**, **Laudo** e **Histórico**, iguais às do PC. Um computador da clínica precisa estar ligado com o
+  programa aberto (é ele que grava). "Imprimir no PC" aparece na tela Laudos em **Para imprimir · pedidos do celular**.
+- Perdeu o celular? Integrações → Celular da Dra. → **Desativar** (corta em até 1 minuto).
+
 ## Auxiliar de laudo
 - Mesma tela de Laudos: preenche e marca **Pronto**; a médica revisa e assina.
 - "Comparar com laudos anteriores" mostra os exames antigos do paciente lado a lado.
@@ -28,7 +51,7 @@ Quase tudo tem **Desfazer** no aviso verde logo depois da ação.
 - **Usuários**: criar, perfis e permissões. Senha esquecida: gere uma provisória (a pessoa troca no 1º acesso).
 - **Financeiro**: receita do período, por exame, relatório detalhado (PDF), despesas e "Fechar caixa do dia".
 - **Configurações**: clínica e logo, aparência (cor e fundo do login), horário, formas de pagamento, assinatura digital.
-- **Integrações**: WhatsApp, serviço na nuvem, Google Drive e cópias de segurança ("Fazer cópia agora").
+- **Integrações**: WhatsApp, serviço na nuvem, celular da Dra. (QR code), Google Drive e cópias de segurança ("Fazer cópia agora").
 
 ## Se algo der errado
 - "Não foi possível conectar ao servidor": confira se o SERVIDOR está ligado. "▸ Mais informações" mostra qual passo falhou e o que fazer.

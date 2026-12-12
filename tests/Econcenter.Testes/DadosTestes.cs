@@ -8,7 +8,7 @@ public class DadosTestes
     public void Migracoes_estao_embutidas_e_em_ordem()
     {
         var m = Migrador.Disponiveis();
-        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, m.Select(x => x.Versao).ToArray());
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }, m.Select(x => x.Versao).ToArray());
         Assert.Equal(BancoEconcenter.VersaoEsperada, m[^1].Versao);
     }
 

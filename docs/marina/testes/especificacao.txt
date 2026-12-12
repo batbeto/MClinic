@@ -1,0 +1,596 @@
+— Numeração e navegação (§3)
+✓ Estruturas numeradas: 1 Fígado, 2 Vesícula biliar, 3 Vias biliares, 4 Pâncreas, 5 Baço, 6 Rins, 7 Retroperitônio, 8 Bexiga
+✓ “vai para a estrutura 2”
+     Marina: Estrutura 2, Vesícula biliar.
+✓ “próxima estrutura”
+     Marina: Estrutura 3, Vias biliares.
+✓ “voltar para a estrutura anterior”
+     Marina: Estrutura 2, Vesícula biliar.
+✓ “vai para o fígado”
+     Marina: Estrutura 1, Fígado.
+— “Eu quero adicionar uma descrição…” (§4/§6)
+✓ “eu quero adicionar uma descrição ao fígado”
+     Marina: Fígado: primeira, “Fígado de tamanho, forma e posição…”; segunda, “Veia porta mede: ___ cm (VN até 1,2 cm).”; terceira, “Veia esplênica mede: ___ cm (VN até 0,9…”. Qual coloco?
+✓ “a segunda”
+     Marina: Pronto, Doutora. Fígado: “Veia porta mede: ____ cm (VN até 1,2…”. Ficou em amarelo.
+✓ Fica provisória: o laudo ainda não mudou
+✓ “confirma essa alteração”
+     Marina: Pronto! Confirmado em Fígado.
+✓ Depois de confirmar, o texto entrou no Fígado
+— Rejeitar (§9) e desfazer (§12)
+✓ “tira o baço”
+     Marina: Pronto, Doutora. Baço sai do laudo. Ficou em amarelo.
+✓ “rejeita essa sugestão”
+     Marina: Pronto! Rejeitei em Baço.
+✓ pedido comum — “vesícula com cálculo de 0,9 cm”
+     Marina: Pronto, Doutora. Vesícula biliar, troca por “O cálculo mede 0,9 cm.”. Ficou em amarelo.
+✓ “desfazer a última alteração”
+     Marina: Desfeito: tirei a sugestão de Vesícula biliar.
+— Incluir estrutura que não está no laudo (§7)
+✓ “tira o baço”
+     Marina: Pronto! Baço sai do laudo. Ficou em amarelo.
+✓ “confirma essa alteração”
+     Marina: Prontinho! Confirmado em Baço.
+✓ “adiciona a estrutura baço”
+     Marina: Prontinho! Baço depois de Pâncreas, em amarelo.
+✓ “confirma essa alteração”
+     Marina: Pronto! Confirmado em Baço.
+✓ “adicionar a estrutura apêndice”
+     Marina: Pronto, Doutora. Apêndice no fim, em amarelo.
+✓ Estrutura nova só existe no branch até confirmar
+✓ “rejeita essa sugestão”
+     Marina: Feito! Rejeitei em Apêndice.
+— Confirmar por estrutura (§17)
+✓ “confirma a estrutura 1”
+     Marina: Marquei Fígado como revisada. Próxima: Vesícula biliar.
+✓ “vesícula com cálculo de 1,2 cm”
+     Marina: Pronto, Doutora. Vesícula biliar, troca por “O cálculo mede 1,2 cm.”. Ficou em amarelo.
+✓ com sugestão esperando: pergunta antes — “confirma a estrutura vesícula”
+     Marina: Vesícula biliar tem uma sugestão esperando. Confirmo e marco revisada?
+✓ “sim”
+     Marina: Feito! Confirmado em Vesícula biliar. Vesícula biliar revisada.
+✓ “fígado revisado”
+     Marina: Marquei Fígado como revisada. Próxima: Vias biliares.
+✓ mudou depois de revisada: perde a marca — “fígado com esteatose leve”
+     Marina: Feito! Fígado: “Discreto aumento da ecogenicidade do…”. Ficou em amarelo.
+— Restaurar o conteúdo anterior (§12)
+✓ “confirma essa alteração”
+     Marina: Prontinho! Confirmado em Fígado.
+✓ “restaura o fígado”
+     Marina: Fígado como estava às 12:25, em amarelo.
+✓ “confirma essa alteração”
+     Marina: Pronto, Doutora. Confirmado em Fígado.
+— Conflito: a sugestão mudou no PC depois que a Doutora ouviu (§18)
+✓ “conclusão esteatose hepática”
+     Marina: Feito! Conclusão: “Aspecto ecográfico sugestivo de…”. Ficou em amarelo.
+✓ “confirma essa alteração”
+     Marina: Doutora, essa sugestão mudou. Agora: “Esteatose hepática moderada.”. Confirmo assim?
+✓ “sim”
+     Marina: Prontinho! Confirmado em Conclusão.
+— Celular decide e o PC aplica (§11/§18)
+✓ “vesícula com cálculo de 1,5 cm”
+     Marina: Feito! Vesícula biliar, troca por “O cálculo mede 1,5 cm.”. Aprove no PC.
+✓ celular não mexe no laudo sozinho — “confirma essa alteração”
+     Marina: Pronto! Confirmado em Vesícula biliar. Mandei para o PC.
+✓ PC recebeu o pedido e aplicou
+✓ “tira o baço”
+     Marina: Prontinho! Baço sai do laudo. Aprove no PC.
+✓ “confirma essa alteração”
+     Marina: Pronto! Confirmado em Baço. Mandei para o PC.
+✓ Conflito: o PC não aplicou e avisou o celular
+— Histórico (§13)
+✓ “mostra o histórico”
+     Marina: 27 registros. Últimos: conflito (nada mudou) às 12:25; provisória em Baço às 12:25; confirmada em Vesícula biliar às 12:25.
+✓ Histórico tem todos os estados: provisória, confirmada, rejeitada, desfeita, estrutura revisada, restauração provisória, conflito (nada mudou)
+✓ Cada registro tem estrutura, hora e origem (voz/texto/clique, PC/celular)
+✓ Confirmações guardam o conteúdo anterior
+— Confirmar laudo e imprimir por voz, sempre com pergunta (§17/§19)
+✓ “imprimir o laudo”
+     Marina: Primeiro confirme o laudo, Doutora.
+✓ “salvar e finalizar o laudo”
+     Marina: Confirmo o laudo de Maria · Abdome total? Revisadas: 0 de 8.
+✓ “não” não confirma — “não”
+     Marina: Tudo bem, não mudei nada.
+✓ “confirmar laudo”
+     Marina: Confirmo o laudo de Maria · Abdome total? Revisadas: 0 de 8.
+✓ “sim”
+     Marina: Laudo confirmado, Doutora!
+✓ “imprime na impressora da recepção”
+     Marina: Imprimo o laudo de Maria · Abdome total na Impressora da recepção?
+✓ “sim”
+     Marina: Mandando para a Impressora da recepção.
+— Impressão (§19)
+✓ “fígado com esteatose grau 3”
+     Marina: Pronto, Doutora. Fígado: “Aumento difuso da ecogenicidade do…”. Ficou em amarelo.
+✓ com sugestão esperando não confirma — “confirmar laudo”
+     Marina: Antes, decida a linha amarela 27.
+✓ Impressão sem a sugestão provisória
+✓ Impressão sem números de organização
+✓ Impressão com o conteúdo confirmado
+— Vídeo de 07/12: linhas numeradas
+✓ Linhas numeradas de 1 a 26 no laudo todo
+✓ “tira a linha 3”
+     Marina: Pronto, Doutora. Sai a linha 3. Ficou em amarelo.
+✓ “rejeitar” sozinho — “rejeitar”
+     Marina: Prontinho! Rejeitei em Fígado.
+✓ verbo no fim — “linha 3 remover”
+     Marina: Pronto, Doutora. Sai a linha 3. Ficou em amarelo.
+✓ “isso, rejeitar”
+     Marina: Pronto! Rejeitei em Fígado.
+✓ “troca a linha 2 por parênquima com ecotextura levemente grosseira”
+     Marina: Pronto! Linha 2: “Parênquima com ecotextura levemente…”. Ficou em amarelo.
+✓ “confirma” sozinho — “confirma”
+     Marina: Feito! Confirmado em Fígado.
+✓ “depois da linha 1 escreve presença de pequeno cisto simples de 0,8 cm”
+     Marina: Pronto, Doutora. Depois da linha 1: “Presença de pequeno cisto simples de…”. Ficou em amarelo.
+✓ “confirma essa alteração”
+     Marina: Pronto! Confirmado em Fígado.
+✓ “lê a linha 1”
+     Marina: Linha 1, em Fígado: Fígado de tamanho, forma e posição normal.
+✓ Números das linhas não vão para a impressão
+— Vídeo de 07/12: mesma frase em duas estruturas
+✓ A frase existe no Fígado e no Baço
+✓ “remover baço não há evidência de lesões focais ou difusas”
+     Marina: Pronto, Doutora. Sai de Baço: “Não há evidência de lesões focais ou…”. Ficou em amarelo.
+✓ “rejeitar”
+     Marina: Prontinho! Rejeitei em Baço.
+✓ estrutura citada + verbo no fim — “baço, não há evidência de lesões focais ou difusas, remover”
+     Marina: Pronto, Doutora. Sai de Baço: “Não há evidência de lesões focais ou…”. Ficou em amarelo.
+✓ “rejeitar”
+     Marina: Prontinho! Rejeitei em Baço.
+— Vídeo de 07/12: ditado livre (não preso ao modelo)
+✓ sem “escreve”, não escreve nada: mostra opções do banco (pedido de 07/12, 22h20) — “baço com pequena calcificação puntiforme no polo inferior medindo 0,3 cm”
+     Marina: Não tenho certeza. Separei 12 opções na tela. Qual coloco?
+✓ “escreve baço com pequena calcificação puntiforme no polo inferior medindo 0,3 cm”
+     Marina: Baço: “Baço com pequena calcificação…”. Ficou em amarelo.
+✓ Texto livre fica como a Doutora falou: “Baço com pequena calcificação puntiforme no polo inferior medindo 0,3 cm.”
+✓ “confirma” fica como ela falou — “confirma”
+     Marina: Pronto, Doutora. Confirmado em Baço.
+✓ conversa não vira texto do laudo — “porque eu acho que não tem baço”
+     Marina: Não tenho certeza. Separei 12 opções na tela. Qual coloco?
+✓ “na conclusão calcificação esplênica de aspecto residual”
+     Marina: Na conclusão: “Calcificação esplênica de aspecto…”. Ficou em amarelo.
+— Vídeo de 07/12: exame sem estruturas (Partes moles do braço)
+✓ não sugere Rins (estruturas do exame: nenhuma) — “rins em topografia habitual com dimensões normais”
+     Marina: Doutora, Rins não é deste exame. Diga “adiciona a estrutura rins” ou “escreve” e o texto.
+✓ sem “escreve”: não coloca em “Descrição” sozinha, explica como pedir — “nódulo hipoecoico no subcutâneo do braço direito medindo 1,2 cm”
+     Marina: Doutora, Tireoide não é deste exame. Diga “adiciona a estrutura tireoide” ou “escreve” e o texto.
+✓ vários comandos na mesma frase não viram texto — “rejeita linha um, rejeita linha 2, rejeita linha 3”
+     Marina: Doutora, a linha 3 não tem sugestão esperando.
+✓ comando seguido de conversa: faz só o comando — “rejeitar linha um não peguei para que ele seja adicionado alguma coisa eu tenho que lhe dizer a palavra”
+     Marina: Doutora, a linha 1 não tem sugestão esperando.
+✓ “pare” no fim da frase — “qualquer coisa ele já adiciona, pare”
+     Marina: Parei. Não mudei nada.
+✓ “escreve nódulo hipoecoico no subcutâneo do braço direito medindo 1,2 cm”
+     Marina: Descrição: “Nódulo hipoecoico no subcutâneo do…”. Ficou em amarelo.
+✓ “escreve pele sem alterações”
+     Marina: Descrição: “Pele sem alterações.”. Ficou em amarelo.
+✓ rejeita as duas de uma vez — “rejeita linha 1, rejeita linha 2”
+     Marina: Feito! Rejeitei as 2.
+— Sugestões numeradas: “confirmar linha N”, “rejeitar linha N” (pedido de 07/12)
+✓ “tira a linha 3”
+     Marina: Pronto! Sai a linha 3. Ficou em amarelo.
+✓ “depois da linha 1 escreve pequeno cisto simples de 0,8 cm”
+     Marina: Pronto! Depois da linha 1: “Pequeno cisto simples de 0,8 cm.”. Ficou em amarelo.
+✓ Sugestão que tira a linha 3 tem o número 3; a linha nova recebe o próximo número livre (28)
+✓ O cartão mostra “Linha N”
+✓ “rejeitar linha 3”
+     Marina: Feito! Rejeitei em Fígado.
+✓ “confirmar linha 28”
+     Marina: Feito! Confirmado em Fígado.
+✓ “confirmar linha 2”
+     Marina: Doutora, a linha 2 não tem sugestão esperando.
+✓ “tira a linha 4”
+     Marina: Pronto! Sai a linha 4. Ficou em amarelo.
+✓ “tira a linha 5”
+     Marina: Feito! Sai a linha 5. Ficou em amarelo.
+✓ “rejeitar linhas 4 e 5”
+     Marina: Prontinho! Rejeitei as 2.
+— Revisões por voz (§17)
+✓ “confirmar revisão da estrutura 2”
+     Marina: Marquei Vesícula biliar como revisada. Próxima: Vias biliares.
+✓ “fígado com esteatose leve”
+     Marina: Pronto, Doutora. Fígado: “Discreto aumento da ecogenicidade do…”. Ficou em amarelo.
+✓ “confirmar todas as revisões”
+     Marina: Revisadas: Vias biliares, Pâncreas, Baço, Rins, Retroperitônio, Bexiga. Com sugestão esperando: Fígado.
+— Celular confirma o laudo e manda imprimir pelo PC (§18/§19)
+✓ “confirmar laudo”
+     Marina: Confirmo o laudo de Maria · Abdome total? Revisadas: 7 de 8.
+✓ “sim” no celular confirma o laudo direto (ação da Doutora, pedido de 08/12) — “sim”
+     Marina: Laudo confirmado, Doutora!
+✓ não fica pedido de confirmação esperando o PC
+✓ celular: laudo confirmado → só “Imprimir no PC”, “Imprimir no celular” e “PDF”
+✓ “imprimir no PC” pelo celular: o laudo fica na fila de impressão do PC — “imprimir no PC”
+     Marina: Pronto! Está na fila do PC.
+✓ celular mostra “Na fila de impressão do PC desde …”
+✓ no PC aparece “1 para imprimir no PC”, para qualquer pessoa com acesso
+✓ “Imprimir” no PC sai da fila
+✓ “gerar PDF” abre a folha com “Salvar PDF” — “gerar PDF”
+     Marina: PDF aberto. Toque em “Salvar PDF”.
+✓ “imprimir no celular” abre a folha e a impressão do aparelho — “imprimir no celular”
+     Marina: Escolha a impressora na janela.
+✓ folha A4: laudo normal cabe em 1 página, com cabeçalho completo
+✓ folha A4: laudo longo vai para várias páginas, “Continuação” a partir da 2ª
+✓ folha A4: nenhuma frase cortada nem perdida (mesmos itens, na mesma ordem)
+✓ folha A4: título de estrutura nunca fica sozinho no fim da página
+✓ folha A4: mais de 3 estruturas → estruturas em 2 colunas (como no PC)
+✓ “imprimir o laudo”
+     Marina: Imprimo o laudo de Maria · Abdome total na Impressora da sala de laudos?
+✓ “sim”
+     Marina: Mandei para a Impressora da sala de laudos. Confira a folha.
+— Botões + ✎ × no corpo do laudo (pedido de 07/12)
+✓ “+” na linha 1: a linha nova entra direto, logo depois dela
+✓ …e fica no histórico como ação da Doutora pelo botão
+✓ “✎” troca o texto da linha
+✓ “×” tira a linha
+✓ “+” da estrutura põe a linha no fim
+✓ “+ Estrutura” cria a estrutura logo depois do Fígado
+✓ o que a Doutora fez no botão também se desfaz — “desfaz”
+     Marina: Desfeito em Apêndice.
+✓ Estrutura que já existe não é duplicada
+✓ No celular o botão da Doutora entra direto no laudo, igual ao PC (pedido de 08/12)
+✓ …e não entra de novo quando o PC olha os pedidos
+✓ O que acabou de entrar fica verde para a Doutora acompanhar
+— Conclusão com botões e pesquisa manual no banco da Dra. (mesmas regras da tela Laudos)
+✓ Busca vazia na estrutura mostra as frases da Dra. dessa estrutura
+✓ “hemangioma” acha a frase e mostra a conclusão que ela sugere
+✓ Escolher na pesquisa põe a frase da Dra. direto no Fígado
+✓ Aparece “Sugestões das frases usadas” na conclusão
+✓ Tocar na sugestão troca a conclusão normal por ela
+✓ Conclusões: só pesquisa com 2 letras ou mais
+✓ “esteat” acha conclusões do banco
+✓ “+” na conclusão acrescenta ao texto que já existe
+✓ Salvar a conclusão sem mudar nada não cria mudança
+✓ “✎” troca a conclusão inteira pelo que a Doutora escreveu
+✓ desfaz a conclusão editada no botão — “desfaz”
+     Marina: Desfeito em Conclusão.
+— Vídeo de 07/12 (noite): editar por voz e desfazer qualquer ação, inclusive rejeitar
+✓ “adiciona a estrutura apêndice”
+     Marina: Prontinho! Apêndice no fim, em amarelo.
+✓ “editar” sem número abre a edição da sugestão — “editar”
+     Marina: O que escrevo na linha 32?
+✓ o que ela fala em seguida vira o texto — “apêndice não visualizado”
+     Marina: Pronto! Linha 32 editada, em amarelo.
+✓ “rejeitar”
+     Marina: Pronto! Rejeitei em Apêndice.
+✓ desfaz a rejeição: volta em amarelo, com o texto editado — “desfaz”
+     Marina: Desfeito: a sugestão de Apêndice voltou em amarelo.
+✓ “rejeitar linha 32”
+     Marina: Feito! Rejeitei em Apêndice.
+✓ “tem sim, você rejeitou” também desfaz — “tem sim, você rejeitou”
+     Marina: Desfeito: a sugestão de Apêndice voltou em amarelo.
+✓ “confirmar linha 32”
+     Marina: Feito! Confirmado em Apêndice.
+✓ desfaz a confirmação: o laudo volta e a sugestão volta ao amarelo — “desfaz”
+     Marina: Desfeito: Apêndice voltou para o amarelo.
+✓ mais um “desfaz” dá mais um passo para trás — “desfaz”
+     Marina: Desfeito: tirei a sugestão de Apêndice.
+✓ “confirmar revisão da estrutura fígado”
+     Marina: Marquei Fígado como revisada. Próxima: Baço.
+✓ desfaz a revisão — “desfaz”
+     Marina: Pronto! Fígado sem a marca de revisada.
+— Catálogo de comandos (vídeo de 07/12, 21h53): ler, listas sem leitura, escolher várias, editar, conclusão, revisar
+✓ ler linha 3 — “ler linha 3”
+     Marina: Linha 3, em Fígado: A ecotextura do parênquima é homogênea e as bordas são regulares.
+✓ “o que está na linha 3”
+     Marina: Linha 3, em Fígado: A ecotextura do parênquima é homogênea e as bordas são regulares.
+✓ “ler linhas 3 e 4”
+     Marina: Linha 3: A ecotextura do parênquima é homogênea e as bordas são regulares. Linha 4: Não há evidência de lesões focais ou difusas.
+✓ “ler da linha 1 até a 3”
+     Marina: Linha 1: Fígado de tamanho, forma e posição normal. Linha 2: Pequeno cisto simples de 0,8 cm. Linha 3: A ecotextura do parênquima é homogênea e as bordas são regulares.
+✓ “ler a última linha do fígado”
+     Marina: Linha 7, em Fígado: Presença de nódulo sólido hiperecóico, de bordas regulares, homogêneo, no lobo direito medindo em branco cm.
+✓ “vai para a linha 7”
+     Marina: Linha 7, em Fígado.
+✓ “repete” repete a última fala — “repete”
+     Marina: Linha 7, em Fígado.
+✓ “ler a conclusão”
+     Marina: Conclusão: Compatível com diminuto nódulo hepático com aspecto sugestivo de hemangioma. Aspecto ecográfico sugestivo de esteatose hepática.
+✓ “ler o fígado”
+     Marina: Fígado: Fígado de tamanho, forma e posição normal. Pequeno cisto simples de 0,8 cm. A ecotextura do parênquima é homogênea e as bordas são regulares. Não há evidência de lesões focais ou difusas. Distribuição vascular preservada, com calibre normal da veia porta e veias supra-hepáticas. Teste pelo celular. Presença de nódulo sólido hiperecóico, de bordas regulares, homogêneo, no lobo direito medindo ____ cm..
+✓ lista as estruturas na tela, sem ler — “adicionar estrutura”
+     Marina: 12 de 21 estruturas na tela. Qual coloco?
+✓ só lê quando a Doutora pede — “ler a primeira”
+     Marina: Primeira: Abdome inferior. Coloco essa?
+✓ “ler a terceira e a quarta”
+     Marina: Terceira: Glândulas salivares. Quarta: Inguinais.
+✓ “mais opções”
+     Marina: Mais 9 na tela.
+✓ escolhe duas de uma vez — “coloque a terceira e a quinta”
+     Marina: Feito! Coloquei a terceira e a quinta. Em amarelo.
+✓ “ler as sugestões”
+     Marina: 2 sugestões esperando. Linha 32, Incluir a estrutura Região proximal da coxa (campo vazio para a descrição). Linha 33, Incluir a estrutura Região torácica (campo vazio para a descrição).
+✓ “rejeitar tudo”
+     Marina: Prontinho! Rejeitei as 2.
+✓ “adicionar linha no fígado”
+     Marina: 12 de 54 frases de Fígado na tela. Qual coloco?
+✓ “quais frases tem do baço”
+     Marina: 12 de 19 frases de Baço na tela. Qual coloco?
+✓ sem nome: a estrutura selecionada — “me lembra as frases”
+     Marina: 12 de 19 frases de Baço na tela. Qual coloco?
+✓ “nenhuma”
+     Marina: Tudo bem, não mudei nada.
+✓ “quais conclusões eu tenho”
+     Marina: 12 de 211 conclusões na tela. Qual coloco?
+✓ “cancela”
+     Marina: Tudo bem, não mudei nada.
+✓ “procura hemangioma”
+     Marina: 5 opções sobre “hemangioma” na tela. Qual coloco?
+✓ “nenhuma”
+     Marina: Tudo bem, não mudei nada.
+✓ pergunta o texto e abre a caixa com pesquisa — “adicionar linha depois da linha 2”
+     Marina: O que escrevo depois da linha 2?
+✓ “pequeno cisto simples de 0,8 cm”
+     Marina: Pronto! Depois da linha 2: “Pequeno cisto simples de 0,8 cm.”. Ficou em amarelo.
+✓ “a linha 3 fica sem lesões focais”
+     Marina: Pronto! Linha 3: “Sem lesões focais.”. Ficou em amarelo.
+✓ “corrige a linha 4”
+     Marina: O que escrevo na linha 4?
+✓ “fígado com aspecto normal”
+     Marina: Pronto! Linha 4: “Fígado com aspecto normal.”. Ficou em amarelo.
+✓ “tira as linhas 5 e 6”
+     Marina: Pronto, Doutora. Saem as linhas 5 e 6. Ficou em amarelo.
+✓ “editar a conclusão”
+     Marina: O que escrevo na conclusão?
+✓ “esteatose hepática leve”
+     Marina: Prontinho! Conclusão nova: “Esteatose hepática leve.”. Ficou em amarelo.
+✓ “acrescenta na conclusão colecistopatia crônica”
+     Marina: Pronto, Doutora. Na conclusão: “Colecistopatia crônica.”. Ficou em amarelo.
+✓ “confirmar tudo”
+     Marina: Pronto, Doutora. Confirmei as 7.
+✓ “o que está na conclusão”
+     Marina: Conclusão: Esteatose hepática leve. Colecistopatia crônica.
+✓ “linha um, confirmar” é comando (não vira ditado) — “linha um, confirmar.”
+     Marina: Doutora, a linha 1 não tem sugestão esperando.
+✓ “marcar como revisada”
+     Marina: Marquei Fígado como revisada. Próxima: Baço.
+✓ “marcar o baço como revisado”
+     Marina: Marquei Baço como revisada. Todas revisadas!
+✓ “rins revisados”
+     Marina: Marquei Rins como revisada. Todas revisadas!
+✓ “desmarcar revisada do baço”
+     Marina: Pronto! Baço sem a marca de revisada.
+✓ “pare, não quero que você fique lendo isso, só quando eu mandar”
+     Marina: Parei, Doutora.
+✓ pedido para a Marina não vira texto no laudo — “não quero que você saia lendo imediatamente, eu quero que você espere os comandos de leitura e respeite a ordem”
+     Marina: Anotei o pedido, Doutora. Obrigada!
+✓ “o que eu posso falar”
+     Marina: Está na tela, em “Comandos da Marina”.
+✓ “como está o laudo” é resumo, não cumprimento — “como está o laudo”
+     Marina: Fígado e Baço alterados. Vesícula biliar, Vias biliares e Rins com valor em branco. Conclusão: Esteatose hepática leve. Colecistopatia crônica.
+✓ “como está a linha 2”
+     Marina: Linha 2, em Fígado: Pequeno cisto simples de 0,8 cm.
+✓ “remove a estrutura 5”
+     Marina: Prontinho! Baço sai do laudo. Ficou em amarelo.
+✓ “rejeitar”
+     Marina: Feito! Rejeitei em Baço.
+✓ “preencher normal o fígado”
+     Marina: Prontinho! Fígado volta ao texto normal. Ficou em amarelo.
+✓ “rejeitar”
+     Marina: Prontinho! Rejeitei em Fígado.
+✓ “mostra o histórico”
+     Marina: 65 registros. Últimos: rejeitada em Fígado às 12:25; provisória em Fígado às 12:25; rejeitada em Baço às 12:25.
+✓ “fecha o histórico” não é despedida — “fecha o histórico”
+     Marina: Fechei o histórico.
+✓ O catálogo tem todos os grupos de comandos
+✓ código da frase falado separado (“m 17”) — “m 17”
+     Marina: Prontinho! Mamas: “M17 Observamos na mama esquerda às 12…”. Ficou em amarelo.
+✓ “abri Maria gracias” abre Maria Graças — “abri Maria gracias”
+     Marina: Abri Abdome total de Maria Graças.
+✓ só o nome também abre — “Maria Graças”
+     Marina: Abri Abdome total de Maria Graças.
+✓ “abrir Pedro Henrique”
+     Marina: Abri Partes moles do braço de Pedro Henrique.
+✓ celular: cartão com posição e “Laudo · N de 3 exames prontos”
+✓ celular: “chegou 15:05” e “Aguardando · 2 exames”
+✓ celular: “Atendendo · 0 de 1 exame pronto”
+✓ celular: “›” passa o paciente aberto para depois e grava a ordem para o PC
+✓ celular: “‹” volta
+— Especificação técnica (08/12): campos de valor, escreve, ligar/desligar
+✓ lista as linhas com campo vazio — “mostrar os campos vazios”
+     Marina: Campos vazios: linha 8 (2 campos), linha 10, linha 17, linha 18, linha 22 (3 campos), linha 23 (3 campos).
+✓ “linha N, primeiro valor 10,5” vira sugestão — “linha 8, primeiro valor 10,5”
+     Marina: Prontinho! Primeiro valor da linha 8: 10,5. Ficou em amarelo.
+✓ o segundo valor junta na mesma sugestão — “o segundo valor da linha 8 é 4,2”
+     Marina: Pronto, Doutora. Juntei na mesma sugestão. Ficou em amarelo.
+✓ sem linha clara, pergunta (nunca chuta) — “segundo valor 3”
+     Marina: De qual linha, Doutora? Têm campos: 8, 10, 17, 18, 22, 23.
+✓ “rejeitar tudo”
+     Marina: Prontinho! Rejeitei em Vesícula biliar.
+✓ Caixa de valor no laudo (como no PC): o valor que a Doutora digita entra direto, com os campos preservados
+✓ O laudo mostra os campos como caixas (partes da linha)
+✓ desfaz o valor digitado — “desfaz”
+     Marina: Desfeito em Vesícula biliar.
+✓ “escreve” com a estrutura na frase; não oferece o banco — “escreve fígado com pequeno cisto simples”
+     Marina: Fígado: “Fígado com pequeno cisto simples.”. Ficou em amarelo.
+✓ “rejeitar”
+     Marina: Pronto! Rejeitei em Fígado.
+✓ “então …” é palavra de apoio — “então, quarta opção”
+     Marina: Pois não, Doutora?
+✓ comando no fim de uma fala comprida — “a caixa de som está atrapalhando, mas enfim, ler linha 2”
+     Marina: Linha 2, em Fígado: A ecotextura do parênquima é homogênea e as bordas são regulares.
+✓ “Marina, desativar”
+     Marina: Certo, fiquei desligada. Para voltar: “Marina, ativar” ou ⏻.
+✓ desligada: não cria sugestão nenhuma — “fígado com esteatose leve”
+     Marina: Certo, fiquei desligada. Para voltar: “Marina, ativar” ou ⏻.
+✓ Desligada: os botões do laudo continuam funcionando
+✓ religar não desfaz o que a Doutora fez à mão — “pode voltar a me ajudar”
+     Marina: Voltei, Doutora! Pode falar.
+✓ “desative a Marina, vou editar manualmente”
+     Marina: Certo, fiquei desligada. Para voltar: “Marina, ativar” ou ⏻.
+✓ “Marina, ativar”
+     Marina: Voltei, Doutora! Pode falar.
+— Vídeo de 07/12: “listar tudo”, “rejeitar linha” sem número
+✓ “listar tudo do pâncreas”
+     Marina: 12 de 22 frases de Pâncreas na tela. Qual coloco?
+✓ “quarta opção”
+     Marina: Pronto! Pâncreas: “Wirsung dilatado: ____ cm (VN até 0,2…”. Ficou em amarelo.
+✓ uma amarela só: rejeita ela — “rejeitar linha”
+     Marina: Prontinho! Rejeitei em Pâncreas.
+✓ “tira a linha 2”
+     Marina: Feito! Sai a linha 2. Ficou em amarelo.
+✓ “tira a linha 3”
+     Marina: Prontinho! Sai a linha 3. Ficou em amarelo.
+✓ duas amarelas: pergunta qual — “confirmar linha”
+     Marina: Qual linha? As amarelas: 2 e 3.
+✓ “e” no fim da frase não atrapalha — “rejeitar a linha 2 e”
+     Marina: Prontinho! Rejeitei em Fígado.
+— Não cortar a Doutora: espera ela terminar a frase
+✓ Dois pedaços da mesma fala ainda não foram respondidos
+✓ Depois do silêncio, vira uma frase só: “fígado com esteatose leve”
+✓ “Pare” é na hora, sem esperar
+✓ Eco: fora da hora em que ela fala, nada da fala da Doutora é apagado
+— Voz da própria Marina misturada com a da Doutora (vídeo de 07/12, 22h22)
+✓ “Certinho doutora confirmado em fígado, Marina fígado revisado” → só o pedido da Doutora
+✓ “Prontinho, doutora. Rejeitei a sua. Obrigado, Marina. Abri Maria graças.” → “Marina. Abri Maria graças.”
+✓ “hum essa eu não peguei doutora pode falar de novo” é a voz dela: ignora
+✓ “Marco, Marina rejeita a linha 9” → “Marina rejeita a linha 9”
+✓ “é vesícula pare, vesícula biliar marcar revisada” → o que vem depois do “pare”
+✓ “Prontinho, doutora. Abri Abdome total… Pode falar. abrir tireoide” → só “abrir tireoide”
+✓ “obrigada, Marina” continua igual
+✓ “abri Maria Graças” continua igual
+✓ “vesícula biliar, marca revisada” — “vesícula biliar, marca revisada”
+     Marina: Marquei Vesícula biliar como revisada. Próxima: Pâncreas.
+✓ “fígado marcar como revisado”
+     Marina: Marquei Fígado como revisada. Próxima: Pâncreas.
+— Vídeo de 07/12, 22h47: opções, linhas em amarelo, revisão
+✓ “vai para a bexiga”
+     Marina: Estrutura 8, Bexiga, já revisada.
+✓ “me dê opções” lista as frases da estrutura — “me dê opções”
+     Marina: 12 de 24 frases de Bexiga na tela. Qual coloco?
+✓ “então quarta opção” (palavra solta no começo) — “então quarta opção”
+     Marina: Feito! Bexiga: “H4– Bexiga cheia, paredes levemente…”. Ficou em amarelo.
+✓ a lista continua aberta para “e a quinta” — “e quinta opção”
+     Marina: Feito! Bexiga: “H5– Bexiga parcialmente cheia, paredes…”. Ficou em amarelo.
+✓ ler uma linha que ainda é sugestão (número do cartão) — “ler linha 29”
+     Marina: Linha 29 (em amarelo: Incluir em Bexiga “H5– Bexiga parcialmente cheia, paredes levemente espessadas sem alterações de seu lúmen”).
+✓ editar uma linha em amarelo pelo número — “editar linha 29 para bexiga com paredes finas”
+     Marina: Pronto! Linha 29 editada, em amarelo.
+✓ “tira a linha N” de uma amarela = rejeitar — “tira a linha 29”
+     Marina: Prontinho! Rejeitei em Bexiga.
+✓ “adicionar linha <texto>” escreve a linha — “adicionar linha Adalberto Maia da Silva”
+     Marina: Bexiga: “Adalberto Maia da Silva.”. Ficou em amarelo.
+✓ “adicionar linha bexiga” lista as frases — “adicionar linha bexiga”
+     Marina: 12 de 24 frases de Bexiga na tela. Qual coloco?
+✓ “nenhuma”
+     Marina: Tudo bem, não mudei nada.
+✓ “abrir”
+     Marina: Abrir qual paciente ou exame?
+✓ “ler a primeira”
+     Marina: Não tem lista aberta.
+✓ “fígado revisado”
+     Marina: Marquei Fígado como revisada. Próxima: Pâncreas.
+✓ “remover revisão fígado” — “Editora, remover revisão fígado.”
+     Marina: Pronto! Fígado sem a marca de revisada.
+✓ O selo “✓ Revisada” tem como tirar a revisão (botão)
+— Mudar de lugar: linhas e estruturas (Esp. §11, pedido de 08/12)
+✓ “mover linha N pra baixo” vira sugestão em amarelo (o laudo ainda não muda) — “mover linha 1 pra baixo”
+     Marina: Pronto! A linha 1 desce para a posição 2 de 4, em Fígado. Ficou em amarelo.
+✓ confirmando, a linha desce um lugar — “confirmar tudo”
+     Marina: Pronto! Confirmado em Fígado.
+✓ o texto e os valores da linha não mudam ao mover
+✓ “desfaz” volta a ordem e a sugestão volta em amarelo — “desfaz”
+     Marina: Desfeito: Fígado voltou para o amarelo.
+✓ “rejeitar tudo”
+     Marina: Pronto! Rejeitei em Fígado.
+✓ “sobe a linha” da primeira: avisa e não muda nada — “sobe a linha 1”
+     Marina: Doutora, a linha 1 já é a primeira de Fígado.
+✓ “linha N pra cima” (verbo depois) — “linha 3 pra cima”
+     Marina: Pronto! A linha 3 sobe para a posição 2 de 4, em Fígado. Ficou em amarelo.
+✓ “confirmar tudo”
+     Marina: Pronto! Confirmado em Fígado.
+✓ “desfaz”
+     Marina: Desfeito: Fígado voltou para o amarelo.
+✓ “rejeitar tudo”
+     Marina: Pronto, Doutora. Rejeitei em Fígado.
+✓ “substituir linha 5 com a 8” = trocam de lugar — “substituir linha 1 com a 3”
+     Marina: Feito! As linhas 1 e 3, de Fígado, trocam de lugar. Ficou em amarelo.
+✓ confirmando, as duas trocam de lugar — “confirmar tudo”
+     Marina: Feito! Confirmado em Fígado.
+✓ “troca as linhas 4 e 5” — “troca as linhas 1 e 3”
+     Marina: Pronto, Doutora. As linhas 1 e 3, de Fígado, trocam de lugar. Ficou em amarelo.
+✓ “confirmar tudo”
+     Marina: Pronto! Confirmado em Fígado.
+✓ “mover a linha N para depois da M” — “mover a linha 1 para depois da 3”
+     Marina: Pronto, Doutora. A linha 1 vai para depois da linha 3, em Fígado. Ficou em amarelo.
+✓ “confirmar tudo”
+     Marina: Feito! Confirmado em Fígado.
+✓ “coloca a linha N no começo” — “coloca a linha 3 no começo”
+     Marina: Feito! A linha 3 vai para o começo de Fígado. Ficou em amarelo.
+✓ “confirmar tudo”
+     Marina: Pronto, Doutora. Confirmado em Fígado.
+✓ “troca a linha N por <texto>” continua sendo edição do texto — “troca a linha 2 por texto novo da linha”
+     Marina: Prontinho! Linha 2: “Texto novo da linha.”. Ficou em amarelo.
+✓ “rejeitar tudo”
+     Marina: Prontinho! Rejeitei em Fígado.
+✓ pedido 1 de descer — “desce a linha 1”
+     Marina: Feito! A linha 1 desce para a posição 2 de 4, em Fígado. Ficou em amarelo.
+✓ “desce” de novo: continua descendo na MESMA sugestão (não cria outra) — “desce a linha 1”
+     Marina: Feito! A linha 1 desce para a posição 3 de 4, em Fígado. Ficou em amarelo.
+✓ para na última linha da estrutura e avisa — “desce a linha 1”
+     Marina: Doutora, a linha 1 já é a última de Fígado.
+✓ confirmando, a linha fica na última posição da estrutura — “confirmar tudo”
+     Marina: Pronto, Doutora. Confirmado em Fígado.
+✓ “desfaz”
+     Marina: Desfeito: Fígado voltou para o amarelo.
+✓ “rejeitar tudo”
+     Marina: Pronto, Doutora. Rejeitei em Fígado.
+✓ “desce a linha 1”
+     Marina: Pronto! A linha 1 desce para a posição 2 de 4, em Fígado. Ficou em amarelo.
+✓ “sobe” depois de “desce” volta ao lugar e tira o amarelo — “sobe a linha 1”
+     Marina: Pronto! A linha 1 voltou ao lugar.
+✓ “muda a linha N para fígado normal” é edição, não mover — “muda a linha 2 para fígado normal”
+     Marina: Pronto! Linha 2: “Fígado normal.”. Ficou em amarelo.
+✓ “rejeitar tudo”
+     Marina: Pronto! Rejeitei em Fígado.
+✓ “desce a linha N duas vezes” — “desce a linha 1 duas vezes”
+     Marina: Feito! A linha 1 desce para a posição 3 de 4, em Fígado. Ficou em amarelo.
+✓ “rejeitar tudo”
+     Marina: Pronto, Doutora. Rejeitei em Fígado.
+✓ levar para outra estrutura: pergunta antes — “mover a linha 1 para vesícula biliar”
+     Marina: Doutora, a linha 1 é de Fígado. Levo para Vesícula biliar, no fim? Ela sai de Fígado.
+✓ “sim”: sai de uma e entra na outra (duas sugestões em amarelo) — “sim”
+     Marina: Feito! Sai de Fígado e vai para Vesícula biliar. Ficou em amarelo.
+✓ “rejeitar tudo”
+     Marina: Pronto! Rejeitei as 2.
+✓ trocar de lugar linhas de estruturas diferentes: explica — “substituir linha 1 com a 27”
+     Marina: Só troco dentro da mesma estrutura. Diga “mover a linha 1 para bexiga”.
+✓ “desce a estrutura 1” — “desce a estrutura 1”
+     Marina: Feito! Fígado desce para a posição 2 de 8. Ficou em amarelo.
+✓ a estrutura desce com todas as linhas — “confirmar tudo”
+     Marina: Pronto, Doutora. Confirmado em Fígado.
+✓ as linhas da estrutura vão junto, na mesma ordem
+✓ “desfaz” volta a ordem das estruturas — “desfaz”
+     Marina: Desfeito: Fígado voltou para o amarelo.
+✓ “desce a estrutura 1”
+     Marina: Pronto! Fígado desce para a posição 2 de 8. Ficou em amarelo.
+✓ “desce a estrutura 1” de novo: a mesma estrutura continua descendo (uma sugestão só) — “desce a estrutura 1”
+     Marina: Feito! Fígado desce para a posição 3 de 8. Ficou em amarelo.
+✓ “troca as estruturas 1 e 2” — “troca as estruturas 1 e 2”
+     Marina: Feito! Fígado e Vesícula biliar trocam de lugar. Ficou em amarelo.
+✓ “rejeitar tudo”
+     Marina: Prontinho! Rejeitei em Fígado.
+✓ “mover o fígado para depois do baço” (pelo nome) — “mover fígado para depois do vias biliares”
+     Marina: Feito! Fígado vai para depois de Vias biliares. Ficou em amarelo.
+✓ “rejeitar tudo”
+     Marina: Pronto, Doutora. Rejeitei em Fígado.
+✓ “desce a linha 1”
+     Marina: Prontinho! A linha 1 desce para a posição 2 de 4, em Fígado. Ficou em amarelo.
+✓ mudança de lugar em amarelo: a linha já aparece no lugar novo, com o número dela e um selo (sem cartão repetindo o texto)
+✓ “✕” do selo volta ao lugar
+✓ botão ↓ na linha (PC e celular)
+✓ botão ↓ entra direto, sem amarelo
+✓ “desfaz” volta o botão ↓ (sem amarelo) — “desfaz”
+     Marina: Desfeito em Fígado.
+✓ botão ↓ repetido: a linha desce uma casa por toque e para na última da estrutura
+✓ botão ↑ repetido: sobe até a primeira e para
+✓ botão ↓ da estrutura repetido: para na última posição do laudo
+✓ botão ↑ da estrutura repetido: volta à primeira e para
+✓ botão ↓ na estrutura entra direto
+✓ “desfaz”
+     Marina: Desfeito em Fígado.
+✓ Confirmações curtas: até 100 letras (118 falas)
+✓ “Doutora” no máximo uma vez por fala
+✓ Metade das falas com até 60 letras (mediana 45)
+
+Resultado: 325 de 325 certos.

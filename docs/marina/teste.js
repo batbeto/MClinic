@@ -1,0 +1,10 @@
+const M=require('./motor.js'); const fs=require('fs');
+const m=new M(JSON.parse(fs.readFileSync(__dirname+'/modelos.json')),JSON.parse(fs.readFileSync(__dirname+'/frases.json')),JSON.parse(fs.readFileSync(__dirname+'/conclusoes.json')));
+console.log(JSON.stringify(m.conhecimento()).slice(0,300));
+let L=null; const appts=[{code:'AT-1',day:3,time:'15:20',name:'José Araújo Dantas',pcode:'P1',exams:['Próstata'],status:'Confirmado'},{code:'AT-2',day:3,time:'16:00',name:'Ana Lúcia Fernandes',exams:['Tireoide'],status:'Sem resposta'}];
+const dias=['Seg 23/11','Ter 24/11','Qua 25/11','Qui 26/11','Sex 27/11','Sáb 28/11','Dom 29/11'];
+const cmds=process.argv.slice(2).length?process.argv.slice(2):['abrir abdome total','fígado com esteatose grau 2','vesícula com cálculo de 1,2 centímetros','rim direito mede dez vírgula dois por quatro vírgula cinco','b4 vesícula mede 8 por 3','fígado gorduroso leve','conclusão esteatose hepática','tira o baço','pâncreas normal','veia porta mede 1,1','marcar Carla Souza amanhã às 9 abdome total','desmarcar Ana','remarcar José para sexta às 10 e meia','José chegou','quem é o próximo','quantos pacientes hoje','tireoide nódulo de 1,5 cm','abre mamas'];
+for(const c of cmds){ const r=m.interpretar(c,{laudo:L,appts,hoje:3,dias,modo:'laudo'}); let extra='';
+  for(const a of r.acoes){ if(a.tipo==='exame') L=m.novoLaudo(a.exame,a.modelo); else if(L && !a.tipo.startsWith('agenda') && !['sim','nao','desfazer','ler','pronto'].includes(a.tipo)){ const o=m.aplicar(L,a); L=o.laudo; if(o.marcado&&o.marcado.estrutura!=='__conclusao'){const e=L.estruturas.find(x=>x.nome===o.marcado.estrutura); extra=(o.marcado.trocou?'TROCOU ':'NOVA ')+m.textoLinha(e.linhas[o.marcado.idx]).slice(0,110);} else if(o.marcado) extra='CONC '+m.textoLinha(L.conclusoes[o.marcado.idx]).slice(0,90);} }
+  console.log('\n> '+c+'\n  ['+r.tipo+' '+(r.confianca||0).toFixed(2)+'] '+r.resposta+(extra?'\n  '+extra:'')+(r.sugestoes&&r.sugestoes.length?'\n  sug: '+r.sugestoes.map(s=>(s.estrutura||'')+':'+s.texto.slice(0,50)).join(' || '):''));
+}

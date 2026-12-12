@@ -77,6 +77,20 @@ Sem imagens (são impressas pelo aparelho).
 - [ ] Teste na clínica com a médica (ajustes de texto e de espaçamento da folha)
 - [ ] Guardar o PDF na pasta do servidor (`\\SERVIDOR\Econcenter`) (`laudos.pdf_caminho`) para o link do paciente (Fase 6)
 
+## Marina — assistente de voz da médica · *pronta no app (12/12/2026); falta o teste na clínica com a Doutora*
+- [x] Protótipo: `docs/marina` (motor, kit, página de teste de voz) e telas `Laudo`/`Marina` em `docs/prototipo`
+- [x] Especificação funcional da cliente: `docs/marina/ESPECIFICACAO.md` (mapa de cada seção para o protótipo)
+- [x] Teste automático: `node docs/marina/testes/especificacao.js` (214 verificações) + cenários, aprendizado e eco
+- [x] Catálogo de comandos de voz: `docs/marina/COMANDOS.md`
+- [x] Rascunho de banco `docs/marina/V013__marina.rascunho.sql` (testado sobre V001–V012; **não mover** antes da aprovação)
+- [x] Aprovação da cliente
+- [x] Desenvolvimento em partes (uma por sessão): `docs/plano/COMECE-AQUI.md` · andamento em `docs/plano/STATUS.md` —
+      partes 00 a 10 e 12 prontas: banco V013, repositório, ponte, sugestões e botões na tela Laudos, revisão/confirmar/imprimir,
+      Marina no canto, tempo real, **celular da Dra.** (nuvem cifrada de ponta a ponta) e a **voz da Dora** (grátis, no aparelho)
+- [ ] Ativar os testes no CI: copiar `tools/ci/testes.yml` para `.github/workflows/` (GitHub Actions: `dotnet test` + `docs/marina/testes/*.js`)
+- [ ] Teste na clínica com a Doutora (anotar os ajustes como novas partes no STATUS)
+- [ ] Decidir §15 (modelo de IA principal + OmniRoute e quais provedores podem receber dados de saúde) — Parte 11 espera a decisão
+
 ## Fase 4 — Financeiro · sem nota fiscal (emitida manualmente) · *em andamento (tela pronta em 27/11/2026)*
 - [x] Dados: receita e quantidade de atendimentos/exames por período (de/até, padrão mês atual), por exame, por dia e relatório do dia; despesas PAGO/EM ABERTO
 - [x] Tela Financeiro (protótipo `Financeiro.dc.html`): período de/até (abre no mês atual) com atalhos e "Comparar com outro período" (mês anterior / ano passado); cartões Receita · Atendimentos · Exames com variação; abas Resumo (gráfico por dia até 45 dias ou por mês, clicável; caixa de hoje por forma; a receber de convênios), Por exame (qtd, receita, % e comparação), Relatório detalhado (por atendimento, um dia ou o período) e Despesas (lançar, editar, PAGO ⇄ EM ABERTO com Desfazer, excluir = desativar com Desfazer, restaurar, filtro e totais pelo vencimento) — sem custo, lucro ou margem

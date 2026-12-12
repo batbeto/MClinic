@@ -23,6 +23,68 @@
             focar: function (id, pos) { var e = document.getElementById(id); if (!e) return; e.focus(); if (pos >= 0) e.setSelectionRange(pos, pos); }
         };
     </script>
+    <!-- Marina (Parte 03): motor.js e kit.js são cópias de docs/marina (não editar aqui); ponte.js liga o kit ao C#. -->
+    <script src="js/marina/motor.js"></script>
+    <script src="js/marina/kit.js"></script>
+    <script src="js/marina/ponte.js"></script>
+    <script src="js/marina/teste-fumaca.js"></script>
+    <!-- Parte 07: a Marina no canto da tela Laudos (canto.js e mini-dc.js vêm do protótipo por docs/marina/build_app.py) -->
+    <script src="js/marina/mini-dc.js"></script>
+    <script src="js/marina/canto.js"></script>
+    <script src="js/marina/tela.js"></script>
+    <!-- Parte 08: a voz da Dora (Kokoro no próprio PC; o modelo e o motor o app baixa uma vez para a pasta do usuário) -->
+    <script src="js/marina/voz/ort.wasm.min.js"></script>
+    <script src="js/marina/voz.js"></script>
+    <script>
+        // O C# (MarinaPonte) chama iniciar uma vez; daí em diante o kit grava as sugestões no banco, não no localStorage.
+        window.econMarina = {
+            ponte: null, ref: null,
+            iniciar: function (ref) {
+                this.ref = ref;
+                if (!this.ponte) { this.ponte = EconMarinaPonte.criar(MZ, ref, window.localStorage); MZ.usarArmazem(this.ponte.armazem); }
+                this.iniciarVoz();
+            },
+            // Parte 08: a Dora. Arquivos pequenos vêm do app; o modelo e o motor, do C# (VozDora, já baixados e conferidos).
+            // Enquanto não estão prontos (primeira vez: baixando), a Marina fala com a voz do Windows e tenta de novo depois.
+            vozCarregando: false,
+            iniciarVoz: function () {
+                if (MZ.voz || this.vozCarregando || !window.EconVoz || !window.ort) return;
+                this.vozCarregando = true;
+                var self = this;
+                var pequeno = function (n) { return fetch('js/marina/voz/' + n).then(function (r) { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }); };
+                var grande = function (n) { return DotNet.invokeMethodAsync('Econcenter', 'VozArquivo', n).then(function (s) { if (!s) throw new Error('baixando'); return s.arrayBuffer(); }); };
+                var voz = EconVoz.criar({ ort: ort, mjs: new URL('js/marina/voz/ort-wasm-simd-threaded.mjs', location.href).href,
+                    arquivo: function (n) { return /\.(onnx|wasm)$/.test(n) ? grande(n) : pequeno(n); } });
+                voz.pronta().then(function () {
+                    MZ.voz = { falar: voz.falar, parar: voz.parar, falando: voz.falando };
+                    voz.aquecer(EconVoz.COMUNS);
+                }).catch(function () { setTimeout(function () { self.vozCarregando = false; self.iniciarVoz(); }, 60000); })
+                  .then(function () { if (MZ.voz) self.vozCarregando = false; });
+            },
+            vincular: function (chave, laudoId) { return this.ponte.vincular(chave, laudoId); },
+            // Parte 07 — canto da Marina na tela Laudos. A tela (refTela) recebe Focar/Comecar/Finalizar/Imprimir/Mudou.
+            tela: null,
+            abrirCanto: function (refTela, dados, usuario, impressoras) {
+                this.fecharCanto();
+                var el = document.createElement('div'); el.id = 'econ-marina-canto'; document.body.appendChild(el);
+                var tela = refTela, dotnet = { invokeMethodAsync: function () { return tela.invokeMethodAsync.apply(tela, arguments); } };
+                this.tela = EconMarinaTela.montar(el, MZ, MarinaAssistente, this.ponte, dotnet,
+                    { dados: JSON.parse(dados), usuario: usuario, impressoras: impressoras }, EconMarinaCanto, MiniDC);
+            },
+            fecharCanto: function () {
+                if (this.tela) { this.tela.desmontar(); this.tela = null; }
+                var el = document.getElementById('econ-marina-canto'); if (el) el.remove();
+            },
+            cantoContexto: function (json) { if (this.tela) this.tela.contexto(json); },
+            cantoPacientes: function (json) { if (this.tela) this.tela.pacientes(json); },
+            cantoAvisar: function (texto) { if (this.tela) this.tela.avisar(texto); },
+            // página "Marina (teste)": roda o teste de fumaça e devolve [{ ok, titulo }] em JSON
+            testar: async function (tela, laudoId) {
+                var r = this.ref, res = await EconMarinaTeste.rodar(MZ, this.ponte, function () { return r.invokeMethodAsync.apply(r, arguments); }, tela, laudoId);
+                return JSON.stringify(res);
+            }
+        };
+    </script>
     <script src="_framework/blazor.webview.js"></script>
 </body>
 </html>

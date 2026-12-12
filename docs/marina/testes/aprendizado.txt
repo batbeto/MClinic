@@ -1,0 +1,63 @@
+== 3 laudos da Doutora: esteatose leve, conclusão dela, e sempre tira o Retroperitônio ==
+  Dra.: fígado com esteatose grau 1
+    Marina: Prontinho! Fígado: “Discreto aumento da ecogenicidade do…”. Aprove no PC.
+  Dra.: tira o retroperitônio
+    Marina: Prontinho! Retroperitônio sai do laudo. Aprove no PC.
+  → laudo 1 pronto: a Marina revisou (1 laudos, 1 linhas aprendidas)
+  Dra.: fígado com esteatose grau 1
+    Marina: Pronto, Doutora. Fígado: “Discreto aumento da ecogenicidade do…”. Aprove no PC.
+  Dra.: tira o retroperitônio
+    Marina: Pronto, Doutora. Retroperitônio sai do laudo. Aprove no PC.
+  → laudo 2 pronto: a Marina revisou (2 laudos, 1 linhas aprendidas)
+  Dra.: fígado com esteatose grau 1
+    Marina: Pronto! Fígado: “Discreto aumento da ecogenicidade do…”. Aprove no PC. Ponho também na conclusão “Esteatose hepática leve. Demais…”?
+  Dra.: tira o retroperitônio
+    Marina: Pronto, Doutora. Retroperitônio sai do laudo. Aprove no PC.
+  → laudo 3 pronto: a Marina revisou (3 laudos, 1 linhas aprendidas)
+
+== 4º laudo: a Marina já conhece o jeito da Doutora ==
+  Dra.: abre o paciente teste
+    Marina: Abri Abdome total de Paciente Teste. Tiro Retroperitônio, como de costume?
+  Dra.: sim
+    Marina: Pronto! Saem Retroperitônio. Aprove no PC.
+  Dra.: fígado com esteatose grau 1
+    Marina: Pronto, Doutora. Fígado: “Discreto aumento da ecogenicidade do…”. Aprove no PC. Ponho também na conclusão “Esteatose hepática leve. Demais…”?
+  Dra.: sim
+    Marina: Na conclusão. Aprove no PC.
+    → conclusão no laudo: Esteatose hepática leve. Demais estruturas sem alterações. | Retroperitônio no laudo? false
+
+== rede: a Doutora escolhe a mesma frase depois de recusar a primeira ==
+  Dra.: fígado com algo diferente no parênquima
+    Marina: Não tenho certeza. Separei 12 opções na tela. Qual coloco?
+    (1ª opção oferecida: Discreto aumento da ecogenicidade do parênquima hepático, di…)
+  Dra.: a segunda
+    Marina: Pronto, Doutora. Fígado: “Fígado tópico com hipertrofia do lobo…”. Aprove no PC. Aprendi!
+  Dra.: fígado com algo diferente no parênquima
+    Marina: Pronto! Fígado: “Fígado tópico com hipertrofia do lobo…”. Aprove no PC.
+  Dra.: fígado com algo diferente no parênquima
+    Marina: Pronto, Doutora. Fígado: “Fígado tópico com hipertrofia do lobo…”. Aprove no PC.
+  Dra.: fígado com algo diferente no parênquima
+    Marina: Pronto, Doutora. Fígado: “Fígado tópico com hipertrofia do lobo…”. Aprove no PC.
+    pesos da rede: [0,-0.11,0.15,-0.02,-0.03,0] · treinada 1x
+
+== conversa do dia a dia ==
+  Dra.: como você está
+    Marina: Vou bem, obrigada! E a senhora?
+  Dra.: estou cansada
+    Marina: Imagino, Doutora. Já está tudo finalizado. Hora de descansar!
+  Dra.: que horas são
+    Marina: Agora são 12 horas e 25 minutos, Doutora.
+  Dra.: qual é o seu nome
+    Marina: Sou a Marina, sua assistente dos laudos e da agenda!
+  Dra.: muito bem, Marina
+    Marina: Fico feliz, Doutora!
+  Dra.: conta uma piada
+    Marina: O exame preferido do fígado? O que diz que ele está normal!
+  Dra.: desculpa
+    Marina: Imagina, Doutora!
+  Dra.: fala mais devagar
+    Marina: Claro. Vou falar mais devagar.
+  Dra.: aprende: comprar pão amanhã
+    Marina: Doutora, eu só guardo textos de laudo, e não reconheci em qual estrutura essa frase entra. Pode repetir com a estrutura no final? Por exemplo: “aprende: … no fígado”.
+
+Resultado: 5 de 5 comportamentos aprendidos certos.

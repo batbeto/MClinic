@@ -11,7 +11,7 @@ namespace Econcenter.Dados;
 public sealed class BancoEconcenter : IAsyncDisposable
 {
     /// <summary>Versão de estrutura que esta versão do app espera (última migração).</summary>
-    public const int VersaoEsperada = 12;
+    public const int VersaoEsperada = 13;
 
     private readonly NpgsqlDataSource _fonte;
     private long? _usuarioId;
@@ -31,6 +31,9 @@ public sealed class BancoEconcenter : IAsyncDisposable
 
     /// <summary>Dados da conexão (para o pg_dump da cópia de segurança). Nunca vai para a tela.</summary>
     internal NpgsqlConnectionStringBuilder Conexao() => new(_stringConexao);
+
+    /// <summary>Outra "estação" no mesmo banco (ex.: o celular da Dra. atendido por este computador, Parte 10). Feche com DisposeAsync.</summary>
+    public BancoEconcenter ComoEstacao(string estacao) => new(_stringConexao, estacao);
 
     /// <summary>Cifra os tokens das integrações (chave derivada da senha do app no banco).</summary>
     public Seguranca.CofreSegredos Cofre { get; }

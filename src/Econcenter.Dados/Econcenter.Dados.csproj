@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Celular da Dra. no Wi-Fi da clínica: o PC serve a página do celular (Kestrel, ServidorWifi) -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Npgsql" />
     <!-- Laudo em PDF A4 (Fase 3). Licença Community: gratuita para empresas com receita anual abaixo de US$ 1 milhão. -->
     <PackageReference Include="QuestPDF" />
@@ -11,10 +13,19 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Econcenter.Core\Econcenter.Core.csproj" />
+    <!-- Biblioteca central 1.1.0 (cópia em lib/, para o repositório compilar sozinho): Ordenacao (mudar linhas e estruturas de lugar) -->
+    <ProjectReference Include="..\..\lib\Biblioteca.Base\Biblioteca.Base.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Scripts SQL vão embutidos na DLL: o Implantador sempre leva a versão certa -->
     <EmbeddedResource Include="..\..\database\migrations\*.sql" LinkBase="Migracoes" LogicalName="Migracoes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\database\papeis_e_permissoes.sql" LogicalName="Migracoes.papeis_e_permissoes.sql" />
+    <!-- Base de conhecimento dos laudos (modelos, palavras-chave, conclusões; nada de paciente ou financeiro): o Implantador carrega -->
+    <EmbeddedResource Include="..\..\database\conhecimento\base-conhecimento.json" LogicalName="Conhecimento.base-conhecimento.json" />
+    <!-- A página do celular e a voz pequena (as mesmas do serviço na nuvem): o PC serve no Wi-Fi da clínica -->
+    <EmbeddedResource Include="..\Econcenter.Nuvem\Celular\celular.html" LogicalName="Celular.celular.html" />
+    <EmbeddedResource Include="..\Econcenter.Nuvem\Celular\voz\ort-wasm-simd-threaded.mjs" LogicalName="Celular.voz.ort-wasm-simd-threaded.mjs" />
+    <EmbeddedResource Include="..\Econcenter.Nuvem\Celular\voz\lexico.json" LogicalName="Celular.voz.lexico.json" />
+    <EmbeddedResource Include="..\Econcenter.Nuvem\Celular\voz\pf_dora.bin" LogicalName="Celular.voz.pf_dora.bin" />
   </ItemGroup>
 </Project>

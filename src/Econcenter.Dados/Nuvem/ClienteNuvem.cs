@@ -50,7 +50,7 @@ public sealed class ClienteNuvem(ConfigNuvem config, HttpClient? http = null)
     {
         HttpResponseMessage resp;
         try { resp = await _http.SendAsync(req, ct); }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
             throw new RegraNegocioException("Sem resposta do serviço na nuvem. Confira a internet e o endereço em Integrações.");
         }
@@ -102,6 +102,27 @@ public sealed class ClienteNuvem(ConfigNuvem config, HttpClient? http = null)
         var j = await Enviar(Req(HttpMethod.Post, "/api/resultados", form), ct);
         return j?["url"]?.GetValue<string>() ?? $"{config.Base}/r/{token}";
     }
+
+    // ------------------------------------------------------------------ celular da Dra. (Parte 10): só envelopes cifrados
+
+    /// <summary>Registra os celulares autorizados (hash do token). Devolve o último número do correio.</summary>
+    public async Task<long> CanaisCelularAsync(IEnumerable<string> canais, CancellationToken ct = default)
+    {
+        var j = await Enviar(Req(HttpMethod.Put, "/api/celular/canais", JsonContent.Create(new { canais = canais.ToArray() })), ct);
+        return j?["ultimo"]?.GetValue<long>() ?? 0;
+    }
+
+    /// <summary>Pedidos dos celulares depois do cursor; espera até <paramref name="esperarSeg"/> segundos chegar algo.</summary>
+    public async Task<List<(long Seq, string Canal, string Blob, DateTime Em)>> PedidosCelularAsync(long depois, int esperarSeg, CancellationToken ct = default)
+    {
+        var j = await Enviar(Req(HttpMethod.Get, $"/api/celular/pedidos?depois={depois}&esperar={esperarSeg}"), ct) as JsonArray ?? [];
+        return j.OfType<JsonObject>().Select(o => (o["seq"]!.GetValue<long>(), o["canal"]!.GetValue<string>(), o["blob"]!.GetValue<string>(),
+                                                   o["em"]?.GetValue<DateTime>() ?? DateTime.UtcNow)).ToList();
+    }
+
+    /// <summary>Resposta (ou aviso) para um celular.</summary>
+    public async Task ResponderCelularAsync(string canal, string blob, CancellationToken ct = default) =>
+        await Enviar(Req(HttpMethod.Post, "/api/celular/respostas", JsonContent.Create(new { canal, blob })), ct);
 
     /// <summary>Tira o link do ar antes da validade.</summary>
     public async Task RevogarAsync(string token, CancellationToken ct = default) =>

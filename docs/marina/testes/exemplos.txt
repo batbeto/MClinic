@@ -1,0 +1,83 @@
+== AGENDA ==
+Dra.: como tá minha agenda hoje?
+   Marina: Hoje a senhora tem 6 pacientes agendados, 1 já finalizado. O próximo é às 13h40 com Pedro Henrique, partes moles do braço. Já está aguardando na recepção.
+Dra.: qual o meu primeiro horário amanhã?
+   Marina: Amanhã o seu primeiro exame é às 13h: Francisca Batista, transvaginal.
+Dra.: tenho algum horário livre hoje à tarde?
+   Marina: Sim, Doutora. Hoje à tarde a senhora tem janelas livres das 13h às 13h20, das 15h às 15h20, das 16h20 às 18h.
+Dra.: quem é o próximo paciente e qual exame ele vai fazer?
+   Marina: É Pedro Henrique, para partes moles do braço, às 13h40. Já chegou.
+Dra.: bloqueia a minha agenda de sexta-feira a partir das 14h
+   Marina: Doutora, confirma? Bloquear a agenda de Sex 27/11 das 14h às 18h? Não há pacientes nesse período.
+Dra.: sim
+   Marina: Pronto, Doutora. Sua agenda de Sex 27/11 está bloqueada das 14h às 18h.
+Dra.: passa o paciente das 15h20 para as 15h40
+   Marina: Doutora, confirma? Passar José Araújo das 15h20 para as 15h40?
+Dra.: sim
+   Marina: Pronto, Doutora. Horário alterado. José Araújo foi para hoje às 15h40.
+Dra.: encaixa a paciente Ana Clara hoje às 15h para um ultrassom transvaginal
+   Marina: Doutora, confirma? Encaixar Ana Clara (paciente novo) hoje às 15h, transvaginal?
+Dra.: sim
+   Marina: Pronto! Encaixe confirmado: Ana Clara agendada para hoje às 15h, transvaginal.
+Dra.: cancela o horário das 16h de hoje
+   Marina: Doutora, confirma? Cancelar o horário das 16h (Ana Lúcia) e liberar na agenda?
+Dra.: sim
+   Marina: Prontinho! Horário das 16h cancelado e liberado novamente na sua agenda.
+Dra.: adiciona uma observação no agendamento das 14h40 dizendo que precisa de contraste
+   Marina: Prontinho! Observação “Precisa de contraste” adicionada ao agendamento das 14h40 (Joana Medeiros).
+
+== LAUDO ==
+Dra.: abre o modelo de laudo de ultrassom de abdome total pro paciente atual
+   Marina: Abri Abdome total de Maria Graças.
+Dra.: preenche como exame normal e coloca na conclusão exame ultrassonográfico dentro dos limites da normalidade
+   Marina: Pronto! Na conclusão: “Exame ultrassonográfico dentro dos…”. Ficou em amarelo.
+Dra.: anota aí na descrição do fígado: dimensões aumentadas, contornos regulares e ecotextura homogênea, compatível com esteatose grau 1
+   Marina: Fígado: “Na descrição do fígado: dimensões…”. Ficou em amarelo.
+Dra.: sim, pode adicionar na conclusão
+   Marina: Isso já está no laudo.
+Dra.: muda a medida do rim direito para 10,4 por 4,8 centímetros
+   Marina: Medida atualizada. Ficou em amarelo.
+Dra.: apaga o último parágrafo da descrição da vesícula biliar
+   Marina: Pronto! Sai de Vesícula biliar: “A vesícula biliar mede aproximadamente…”. Ficou em amarelo.
+Dra.: troca a palavra homogênea por heterogênea no fígado
+   Marina: Feito! Fígado, troca por “A ecotextura do parênquima é…”. Ficou em amarelo.
+Dra.: lê a conclusão desse laudo pra mim antes de eu fechar
+   Marina: Conclusão: “Exame ultrassonográfico dentro dos limites da normalidade.”.
+Dra.: perfeito, pode salvar e finalizar o laudo
+   Marina: Antes, decida as linhas amarelas 2, 8, 22, 28, 29, 30.
+Dra.: sim
+   Marina: Essa eu não peguei. Repete?
+
+== DIA A DIA ==
+Dra.: e aí, beleza?
+   Marina: Tudo certo, Doutora! E com a senhora?
+Dra.: bom dia
+   Marina: Boa tarde, Doutora! Em que posso ajudar?
+Dra.: como andam as coisas?
+   Marina: Vou bem, obrigada! E a senhora?
+Dra.: e as novidades?
+   Marina: Já aprendi com 0 laudos da senhora, Doutora.
+Dra.: bora tomar um café?
+   Marina: Bom café, Doutora!
+Dra.: tem um minutinho?
+   Marina: Claro, Doutora! Pode falar.
+Dra.: me passa a senha do wi-fi
+   Marina: A senha do Wi-Fi fica com a recepção.
+Dra.: aceita pix ou cartão?
+   Marina: A clínica aceita Pix, dinheiro, cartão de débito e cartão de crédito, Doutora.
+Dra.: faz sentido o que eu tô falando?
+   Marina: Faz todo sentido, Doutora.
+Dra.: já almoçou?
+   Marina: Vai lá, Doutora! Eu seguro as pontas.
+Dra.: quem é você?
+   Marina: Sou a Marina, sua assistente dos laudos e da agenda!
+Dra.: qual o preparo do abdome total?
+   Marina: Preparo de abdome total: jejum de 8 horas.
+Dra.: e da transvaginal, qual o preparo?
+   Marina: Preparo de transvaginal: bexiga vazia.
+Dra.: tchau, até amanhã
+   Marina: Tchau, Doutora! É só chamar.
+
+Na agenda: 13:20 Rita [Finalizou] | 13:40 Maria [Laudo] | 13:40 Pedro [Aguardando] | 14:40 Joana [Confirmado] obs: Precisa de contraste | 15:40 José [Aguardando] | 16:00 Ana [Cancelado] | 15:00 Ana [Agendado]
+Bloqueios: [{"dia":4,"de":"14:00","ate":"18:00","por":"Marina (voz da Dra.)"}]
+Laudo pronto? {}

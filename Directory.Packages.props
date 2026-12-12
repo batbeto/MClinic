@@ -12,12 +12,16 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <!-- Desktop: WPF + Blazor Hybrid -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Wpf" Version="10.0.130" />
+    <!-- Segurança (12/12/2026): a 10.0.0 que vem junto com o WebView tem falha alta (GHSA-rqwp-67g9-2w53); 10.0.16 corrige -->
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <!-- Assinatura digital do laudo (CMS / PAdES), Fase 6 -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Laudo em PDF e imagens DICOM (fases 2 e 3) -->
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="fo-dicom" Version="5.2.6" />
+    <!-- QR code para autorizar o celular da Dra. (Parte 10, MIT) -->
+    <PackageVersion Include="QRCoder" Version="1.6.0" />
     <!-- Testes -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />

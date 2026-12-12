@@ -282,7 +282,8 @@ public static class LaudoRepositorio
         return await LerAsync(con, laudoId, ct);
     }
 
-    private static async Task<LaudoEdicao?> LerAsync(NpgsqlConnection con, long laudoId, CancellationToken ct)
+    /// <summary>Lê o laudo numa conexão já aberta (a Marina decide dentro da mesma transação).</summary>
+    internal static async Task<LaudoEdicao?> LerAsync(NpgsqlConnection con, long laudoId, CancellationToken ct)
     {
         LaudoEdicao? l = null;
         await using (var c = Sql.Cmd(con, """
@@ -368,7 +369,8 @@ public static class LaudoRepositorio
             throw new RegraNegocioException($"Uma consideração ou linha digitada passa de {TextoLaudo.LimiteCaracteres} caracteres. Encurte o texto.");
     }
 
-    private static async Task<int> GravarAsync(NpgsqlConnection con, NpgsqlTransaction tx, LaudoEdicao l, CancellationToken ct)
+    /// <summary>Grava o laudo editado (trava otimista no laudo). Usado também pela Marina ao confirmar uma sugestão.</summary>
+    internal static async Task<int> GravarAsync(NpgsqlConnection con, NpgsqlTransaction tx, LaudoEdicao l, CancellationToken ct)
     {
         var nova = await Sql.ScalarAsync<int?>(con, tx, """
             UPDATE econ.laudos SET usa_estrutura = @u, titulo = @t, linha_tecnica = @tec, rodape = @rod, impressao_diagnostica = @c,

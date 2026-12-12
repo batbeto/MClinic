@@ -9,6 +9,9 @@ resultado do paciente e busca aqui as respostas do WhatsApp.
 | `POST /webhooks/whatsapp/{uazapi\|zapi\|meta}` | Avisos do provedor (mensagens recebidas e status entregue/lida) |
 | `GET /webhooks/whatsapp/meta` | Verificação do webhook da Meta (`hub.challenge`) |
 | `/api/...` | Só para o programa da clínica (cabeçalho `X-Econ-Chave`) |
+| `GET /c` | Celular da Dra. (Marina): página gerada do protótipo; só funciona com o QR code de Integrações |
+| `/c/api/...`, `/api/celular/...` | Correio do celular: só envelopes cifrados de ponta a ponta (a nuvem não lê) |
+| `GET /c/voz/{arquivo}` | Voz da Dora para o celular (modelo e motor baixados uma vez, SHA-256 conferido) |
 | `GET /saude` | Monitoramento |
 
 ## Configuração (variáveis de ambiente)
@@ -35,6 +38,9 @@ dotnet publish src/Econcenter.Nuvem -c Release -o saida/nuvem
 - Precisa de **HTTPS** (o cookie de acesso ao resultado é `Secure`).
 - A pasta `Nuvem__Pasta` precisa ser persistente (não pode sumir ao reiniciar).
 - Uma limpeza diária tira da nuvem eventos com mais de 30 dias e resultados vencidos há mais de 7 dias.
+- A página do celular vai **dentro** do serviço: depois de mudar o kit/a tela do celular, rode
+  `python docs/marina/build_celular_app.py` e publique de novo.
+- Na primeira vez que um celular pede a voz, o serviço baixa ~107 MB (modelo da Dora e motor) para `Nuvem__Pasta/voz`.
 
 ## Segurança
 
@@ -42,3 +48,5 @@ dotnet publish src/Econcenter.Nuvem -c Release -o saida/nuvem
 - 5 códigos errados bloqueiam o link por 15 minutos.
 - Webhooks: Meta conferida pela assinatura `X-Hub-Signature-256`; UAZAPI e Z-API pela chave no endereço (`?k=`).
 - Páginas com `noindex`, `no-referrer` e sem permitir abrir dentro de outro site.
+- Celular: o token e a chave da cifra só existem no QR code e no celular; a nuvem guarda o hash do token e repassa envelopes
+  AES-256-GCM em memória (10 minutos). Desativar o celular no PC corta o acesso.

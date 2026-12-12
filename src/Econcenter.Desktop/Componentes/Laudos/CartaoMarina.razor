@@ -1,0 +1,61 @@
+@* Cartão amarelo de uma sugestão da Marina (protótipo Laudo.dc.html, "ESPERANDO A DOUTORA"): número da linha, o que muda,
+   de onde veio, o texto e Confirmar / Editar / Rejeitar (e "Confirmar e ensinar" para texto novo). Quem decide é a tela Laudos. *@
+@using Econcenter.Dados.Marina
+
+<div class="mz-cartao" role="group" aria-label="Sugestão da Marina, @C.Rotulo">
+    <div class="mz-topo">
+        <span class="mz-num" title="Pela voz: “confirmar linha @C.Numero” ou “rejeitar linha @C.Numero”">@C.Rotulo</span>
+        <span>@C.Descricao <span class="mz-origem">· @C.Origem@(C.Proposta.Editada ? " · editada" : "")</span></span>
+    </div>
+    @if (editando)
+    {
+        <textarea aria-label="Editar a sugestão da @C.Rotulo" rows="2" @bind="texto" @bind:event="oninput"></textarea>
+    }
+    else if (!string.IsNullOrWhiteSpace(C.Texto))
+    {
+        <div class="mz-texto quebra">@C.Texto</div>
+    }
+    @if (!SoLeitura)
+    {
+        <div class="linha" style="gap: 6px">
+            @if (!editando)
+            {
+                <button type="button" class="mz-sim" disabled="@Ocupado" @onclick="() => Pedir(AcaoSugestao.Confirmar)">✓ Confirmar</button>
+                @if (C.PodeEnsinar && PodeEnsinar)
+                {
+                    <button type="button" class="mz-bt" disabled="@Ocupado" title="Confirma e guarda o texto como palavra-chave da estrutura"
+                            @onclick="() => Pedir(AcaoSugestao.ConfirmarEEnsinar)">✓ Confirmar e ensinar</button>
+                }
+                @if (C.PodeEditar) { <button type="button" class="mz-bt" disabled="@Ocupado" @onclick="Editar">Editar</button> }
+                <button type="button" class="mz-bt" disabled="@Ocupado" @onclick="() => Pedir(AcaoSugestao.Rejeitar)">✕ Rejeitar</button>
+            }
+            else
+            {
+                <button type="button" class="mz-sim" disabled="@(Ocupado || string.IsNullOrWhiteSpace(texto))" @onclick="Salvar">Usar este texto</button>
+                <button type="button" class="mz-bt" @onclick="() => editando = false">Cancelar</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CartaoSugestao C { get; set; } = default!;
+    [Parameter] public bool SoLeitura { get; set; }
+    [Parameter] public bool Ocupado { get; set; }
+    [Parameter] public bool PodeEnsinar { get; set; }
+    [Parameter] public EventCallback<PedidoSugestao> AoPedir { get; set; }
+
+    private bool editando;
+    private string texto = "";
+
+    private Task Pedir(AcaoSugestao a) => AoPedir.InvokeAsync(new PedidoSugestao(C, a));
+
+    private void Editar() => (editando, texto) = (true, C.Texto.Replace("___", "").Trim());
+
+    private async Task Salvar()
+    {
+        if (string.IsNullOrWhiteSpace(texto)) return;
+        editando = false;
+        await AoPedir.InvokeAsync(new PedidoSugestao(C, AcaoSugestao.Editar, texto.Trim()));
+    }
+}

@@ -53,6 +53,9 @@ Name: "{autodesktop}\Econcenter"; Filename: "{app}\Econcenter.exe"
 
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Instalando o componente de tela (WebView2)…"; Flags: skipifdoesntexist; Check: PrecisaWebView2
+; Celular da Dra. no Wi-Fi da clínica: libera só a rede privada (casa/trabalho) nas portas 8443 (página) e 8480 (certificado)
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Econcenter - celular da Dra."""; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Econcenter - celular da Dra."" dir=in action=allow protocol=TCP localport=8443,8480 profile=private,domain"; StatusMsg: "Liberando o celular da Dra. no Wi-Fi da clínica…"; Flags: runhidden waituntilterminated
 Filename: "{app}\Econcenter.exe"; Description: "Abrir o Econcenter e ligar ao servidor"; Flags: postinstall nowait
 
 [Code]

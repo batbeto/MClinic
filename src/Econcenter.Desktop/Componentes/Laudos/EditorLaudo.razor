@@ -1,7 +1,15 @@
 @* Editor do laudo de um exame (protótipo Laudo.dc.html): modelo, com estrutura / texto livre, título e técnica,
    considerações, estruturas com linhas e campos, "+ Palavra-chave", estrutura só deste laudo, conclusão com sugestões
-   e busca na biblioteca, rodapé. Cada mudança chama AoMudar (o pai salva sozinho). *@
+   e busca na biblioteca, rodapé. Cada mudança chama AoMudar (o pai salva sozinho).
+   Marina (Parte 04): números discretos nas estruturas e linhas, cartões amarelos junto da linha/estrutura/conclusão,
+   linha riscada e linha verde. Quem decide é a tela Laudos (AoSugestao).
+   Parte 05: botões da Doutora — "+" no topo (estrutura no começo), "+" e "+ Estrutura" em cada estrutura, "+ ✎ ×" em cada
+   linha, "+" e "✎" na conclusão — com a caixa de edição e a mesma pesquisa no banco (CaixaEdicao). Entram direto (AoDireto):
+   a tela Laudos grava pelo MarinaRepositorio, com histórico "clique" e desfazer.
+   Parte 05b: "↑ ↓" nas linhas (dentro da estrutura) e nas estruturas (levam as linhas) — direto, só muda a ordem.
+   Parte 06: "Marcar como revisada" por estrutura (a tela guarda; perde a marca se a estrutura mudar) e "desmarcar". *@
 @using Econcenter.Core.Laudo
+@using Econcenter.Dados.Marina
 @inject Sessao Sessao
 
 <div class="pilha" style="gap: 12px">
@@ -47,67 +55,107 @@
         }
         @foreach (var c in Soltas(PosicaoLinha.Inicio)) { <Consideracao C="c" Rotulo="CONSIDERAÇÃO · INÍCIO DO LAUDO" SoLeitura="SoLeitura" AoMudar="Mudou" /> }
 
+        @if (!SoLeitura)
+        {
+            <div class="linha" style="gap: 8px">
+                <button type="button" class="bt-linha" title="Incluir uma estrutura no começo do laudo" aria-label="Incluir estrutura no começo do laudo"
+                        @onclick="() => Abrir(ModoEdicao.Estrutura, null, null)">+</button>
+                <span class="help" style="margin: 0">Estrutura no começo do laudo</span>
+            </div>
+            @if (EhAqui(ModoEdicao.Estrutura, null, null)) { @Caixa() }
+        }
+
         @foreach (var es in L.Estruturas.Where(e => !e.Removida))
         {
-            <div class="cartao pilha estrutura-laudo @(es.Impressa ? "" : "desligada")" style="gap: 6px">
+            <div class="cartao pilha estrutura-laudo @(es.Impressa ? "" : "desligada") @ClasseMarina(es)" style="gap: 6px">
                 <div class="linha" style="justify-content: space-between">
-                    <h2 style="font-size: 15px; letter-spacing: .03em">@((es.TituloImpresso ?? es.Nome).ToUpperInvariant())
-                        <span class="help" style="font-size: 12px">@(es.Adicional ? "· incluída só neste laudo" : es.Impressa ? "" : "· não sai na impressão")</span></h2>
+                    <h2 style="font-size: 15px; letter-spacing: .03em">@if (Numeros && Marina.Estrutura(es.Id) is not null) { <span class="num-discreto" title="Estrutura @Marina.Estrutura(es.Id) (só na tela)">@Marina.Estrutura(es.Id)</span> }@((es.TituloImpresso ?? es.Nome).ToUpperInvariant())
+                        <span class="help" style="font-size: 12px">@(es.Adicional ? "· incluída só neste laudo" : es.Impressa ? "" : "· não sai na impressão")</span>
+                        @if (SoLeitura && es.Id is { } rv && Revisadas.ContainsKey(rv)) { <span class="selo-revisada">✓ revisada</span> }</h2>
                     @if (!SoLeitura)
                     {
                         <div class="linha" style="gap: 4px">
+                            @if (es.Id is { } rid && AoRevisar.HasDelegate)
+                            {
+                                if (Revisadas.TryGetValue(rid, out var quando))
+                                {
+                                    <button type="button" class="bt-revisada" title="Revisada às @(quando.ToLocalTime().ToString("HH:mm")). Clique para desmarcar."
+                                            aria-label="@es.Nome revisada. Desmarcar" @onclick="() => AoRevisar.InvokeAsync(new RevisaoEstrutura(es, false))">✓ Revisada</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn2" style="min-height: 36px" title="A Doutora conferiu esta estrutura (não confirma o exame)"
+                                            @onclick="() => AoRevisar.InvokeAsync(new RevisaoEstrutura(es, true))">Marcar como revisada</button>
+                                }
+                            }
                             <label class="caixa" style="min-height: 36px; font-size: 14px"><input type="checkbox" checked="@es.Impressa" @onchange="e => { es.Impressa = e.Value is true; Mudou(); }" /> Imprimir</label>
-                            @if (es.EstruturaId is not null) { <button type="button" class="btn2" style="min-height: 36px" @onclick="() => AbrirBiblioteca(es)">+ Palavra-chave</button> }
-                            <button type="button" class="lnk lnk-ok pq" @onclick="() => NovaLinha(es)">+ Linha nova</button>
+                            @if (es.Id is not null)
+                            {
+                                if (Posicao(es) > 0)
+                                {
+                                    <button type="button" class="bt-linha" title="Subir @es.Nome uma posição (as linhas vão junto)" aria-label="Subir a estrutura @es.Nome"
+                                            @onclick="() => AndarEstrutura(es, -1)">↑</button>
+                                }
+                                if (Posicao(es) < EstruturasNoLaudo - 1)
+                                {
+                                    <button type="button" class="bt-linha" title="Descer @es.Nome uma posição (as linhas vão junto)" aria-label="Descer a estrutura @es.Nome"
+                                            @onclick="() => AndarEstrutura(es, +1)">↓</button>
+                                }
+                                <button type="button" class="bt-linha" title="Incluir uma linha em @es.Nome (palavra-chave ou texto)" aria-label="Incluir linha em @es.Nome"
+                                        @onclick="() => Abrir(ModoEdicao.IncluirNoFim, es, null)">+</button>
+                                <button type="button" class="btn2" style="min-height: 36px" title="Incluir outra estrutura depois de @es.Nome"
+                                        @onclick="() => Abrir(ModoEdicao.Estrutura, es, null)">+ Estrutura</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="lnk lnk-ok pq" @onclick="() => NovaLinha(es)">+ Linha nova</button>
+                            }
                             @if (es.Adicional) { <button type="button" class="lnk pq" @onclick="() => { es.Removida = true; Mudou(); }">Remover estrutura</button> }
                         </div>
                     }
                 </div>
-                @if (biblioteca == es)
-                {
-                    <div class="biblioteca">
-                        <div class="linha" style="flex-wrap: nowrap">
-                            <input aria-label="Buscar palavra-chave de @es.Nome" value="@buscaBiblioteca" @oninput="e => Buscar(e.Value?.ToString())" placeholder="Buscar nas frases de @es.Nome: esteatose, cisto, nódulo…" />
-                            <button type="button" class="lnk lnk-ok" @onclick="() => biblioteca = null">Fechar</button>
-                        </div>
-                        <div class="itens">
-                            @foreach (var f in frases)
-                            {
-                                <button type="button" class="item-frase" @onclick="() => IncluirFrase(es, f)">
-                                    @if (!string.IsNullOrWhiteSpace(f.Rotulo)) { <strong>@f.Rotulo – </strong> }
-                                    @System.Text.RegularExpressions.Regex.Replace(f.Texto, @"\{c\d+\}", "___")
-                                    @if (!string.IsNullOrWhiteSpace(f.ConclusaoSugerida)) { <span class="sugestao">sugere na conclusão: @f.ConclusaoSugerida</span> }
-                                </button>
-                            }
-                            @if (frases.Count == 0) { <div class="help" style="padding: 6px">Nada encontrado. Use "+ Linha nova" para escrever do zero.</div> }
-                        </div>
-                    </div>
-                }
+                @if (EhAqui(ModoEdicao.IncluirNoFim, es, null) || EhAqui(ModoEdicao.Estrutura, es, null)) { @Caixa() }
                 @for (var n = 0; n < es.Linhas.Count; n++)
                 {
                     var i = n;
                     var ln = es.Linhas[i];
                     if (ln.Removida) continue;
-                    <LinhaLaudo L="ln" SoLeitura="SoLeitura" AoMudar="Mudou" AoConsiderar="() => ConsideracaoDepois(es, i)" />
+                    <LinhaLaudo L="ln" SoLeitura="SoLeitura" AoMudar="Mudou" AoConsiderar="() => ConsideracaoDepois(es, i)"
+                                Numero="@(Numeros ? Marina.Linha(ln.Id) : null)" Riscada="@Riscada(ln)"
+                                Verde="@Verde(ln)" Botoes="@ComBotoes(ln)"
+                                AoMais="() => Abrir(ModoEdicao.IncluirDepois, es, ln)" AoLapis="() => Abrir(ModoEdicao.Editar, es, ln)"
+                                AoTirar="() => Tirar(es, ln)"
+                                PodeSubir="@(ComBotoes(ln) && LugarDaLinha(es, ln) > 0)" PodeDescer="@(ComBotoes(ln) && LugarDaLinha(es, ln) < LinhasNa(es) - 1)"
+                                AoSubir="() => AndarLinha(es, ln, -1)" AoDescer="() => AndarLinha(es, ln, +1)" />
+                    @if (EhAqui(ModoEdicao.IncluirDepois, es, ln) || EhAqui(ModoEdicao.Editar, es, ln)) { @Caixa() }
+                    @foreach (var c in Marina.DaLinha(ln.Id))
+                    {
+                        <CartaoMarina C="c" SoLeitura="SoLeitura" Ocupado="Decidindo" PodeEnsinar="PodeEnsinar" AoPedir="AoSugestao" />
+                    }
                 }
-            </div>
-        }
-
-        @if (!SoLeitura && Disponiveis.Count > 0)
-        {
-            <div class="cartao linha" style="gap: 8px">
-                <span style="font-weight: 600">Incluir outra estrutura só neste laudo:</span>
-                <select aria-label="Estrutura para incluir" @bind="estruturaNova" style="width: auto; min-width: 200px">
-                    @foreach (var c in Disponiveis) { <option value="@c.Id">@c.Nome</option> }
-                </select>
-                <button type="button" class="btn2" @onclick="IncluirEstrutura">Incluir</button>
+                @foreach (var c in Marina.DaEstrutura(es.Id))
+                {
+                    <CartaoMarina C="c" SoLeitura="SoLeitura" Ocupado="Decidindo" PodeEnsinar="PodeEnsinar" AoPedir="AoSugestao" />
+                }
             </div>
         }
 
         @foreach (var c in Soltas(PosicaoLinha.AntesConclusao)) { <Consideracao C="c" Rotulo="CONSIDERAÇÃO · ANTES DA CONCLUSÃO" SoLeitura="SoLeitura" AoMudar="Mudou" /> }
 
         <div class="cartao pilha" style="gap: 8px">
-            <h2 style="font-size: 15px; letter-spacing: .08em">CONCLUSÃO</h2>
+            <div class="linha" style="justify-content: space-between">
+                <h2 style="font-size: 15px; letter-spacing: .08em">CONCLUSÃO</h2>
+                @if (!SoLeitura)
+                {
+                    <div class="linha" style="gap: 4px">
+                        <button type="button" class="bt-linha" title="Acrescentar na conclusão (com a pesquisa)" aria-label="Acrescentar na conclusão"
+                                @onclick="() => Abrir(ModoEdicao.ConclusaoAcrescentar, null, null)">+</button>
+                        <button type="button" class="bt-linha" title="Editar a conclusão (com a pesquisa)" aria-label="Editar a conclusão"
+                                @onclick="() => Abrir(ModoEdicao.ConclusaoEditar, null, null)">✎</button>
+                    </div>
+                }
+            </div>
+            @if (EhAqui(ModoEdicao.ConclusaoAcrescentar, null, null) || EhAqui(ModoEdicao.ConclusaoEditar, null, null)) { @Caixa() }
             @if (!SoLeitura && L.Sugestoes.Count > 0)
             {
                 <div class="linha" style="gap: 6px">
@@ -115,22 +163,12 @@
                     @foreach (var s in L.Sugestoes) { <button type="button" class="chip-sugestao" @onclick="() => AcrescentarConclusao(s)">+ @s</button> }
                 </div>
             }
+            @foreach (var c in Marina.DaConclusao)
+            {
+                <CartaoMarina C="c" SoLeitura="SoLeitura" Ocupado="Decidindo" PodeEnsinar="PodeEnsinar" AoPedir="AoSugestao" />
+            }
             <textarea aria-label="Conclusão" rows="3" maxlength="@(TextoLaudo.LimiteCaracteres)" disabled="@SoLeitura" @bind="L.Conclusao" @bind:event="oninput" @bind:after="Mudou"></textarea>
             <div class="contador">@TextoLaudo.Contador(L.Conclusao)</div>
-            @if (!SoLeitura)
-            {
-                <input aria-label="Buscar na biblioteca de conclusões" value="@buscaConclusao" @oninput="e => BuscarConclusao(e.Value?.ToString())"
-                       placeholder="Buscar nas conclusões da médica: cálculo, esteatose, cisto…" />
-                @if (conclusoes.Count > 0)
-                {
-                    <div class="pilha" style="gap: 4px; max-height: 220px; overflow-y: auto">
-                        @foreach (var c in conclusoes)
-                        {
-                            <button type="button" class="item-frase" @onclick="() => UsarConclusao(c)">@c.Texto</button>
-                        }
-                    </div>
-                }
-            }
             @if (!string.IsNullOrWhiteSpace(L.Rodape)) { <div class="help" style="margin: 0">Rodapé: @L.Rodape</div> }
         </div>
     }
@@ -143,20 +181,117 @@
     [Parameter] public IReadOnlyList<EstruturaCatalogo> Catalogo { get; set; } = [];
     [Parameter] public EventCallback AoMudar { get; set; }
     [Parameter] public EventCallback<long> AoTrocarModelo { get; set; }
+    // Marina (Parte 04)
+    [Parameter] public TelaSugestoes Marina { get; set; } = TelaSugestoes.Vazia;
+    [Parameter] public bool Numeros { get; set; }
+    [Parameter] public IReadOnlySet<long> Verdes { get; set; } = new HashSet<long>();
+    [Parameter] public bool Decidindo { get; set; }
+    [Parameter] public bool PodeEnsinar { get; set; }
+    [Parameter] public EventCallback<PedidoSugestao> AoSugestao { get; set; }
+    // Botões da Doutora (Parte 05): a tela grava direto (MarinaRepositorio.AplicarDiretoAsync). Sem ela, aplica aqui e salva sozinho.
+    [Parameter] public EventCallback<PropostaMarina> AoDireto { get; set; }
+    // Parte 06: estruturas revisadas (id da estrutura → quando) e o botão marcar/desmarcar
+    [Parameter] public IReadOnlyDictionary<long, DateTime> Revisadas { get; set; } = new Dictionary<long, DateTime>();
+    [Parameter] public EventCallback<RevisaoEstrutura> AoRevisar { get; set; }
 
-    private EstruturaLaudoEdicao? biblioteca;
-    private string buscaBiblioteca = "", buscaConclusao = "";
-    private List<FraseParaLaudo> frases = [];
-    private List<ConclusaoModelo> conclusoes = [];
-    private long estruturaNova;
+    /// <summary>Onde a caixa de edição está aberta (um alvo por vez).</summary>
+    private sealed record Alvo(ModoEdicao Modo, EstruturaLaudoEdicao? Es, LinhaLaudoEdicao? Ln);
+    private Alvo? edicao;
+    private string? erroEdicao;
 
-    private List<EstruturaCatalogo> Disponiveis =>
-        Catalogo.Where(c => c.Ativo && L.Estruturas.Where(e => !e.Removida).All(e => e.EstruturaId != c.Id)).ToList();
+    private bool ComBotoes(LinhaLaudoEdicao ln) => !SoLeitura && ln.Id is not null && ln.Tipo != TipoLinha.Consideracao;
+    private bool EhAqui(ModoEdicao m, EstruturaLaudoEdicao? es, LinhaLaudoEdicao? ln) => edicao is { } a && a.Modo == m && a.Es == es && a.Ln == ln;
+    private void Abrir(ModoEdicao m, EstruturaLaudoEdicao? es, LinhaLaudoEdicao? ln) =>
+        (edicao, erroEdicao) = (EhAqui(m, es, ln) ? null : new Alvo(m, es, ln), null);   // de novo no mesmo botão: fecha
 
-    protected override void OnParametersSet()
+    private string NumeroDe(LinhaLaudoEdicao? ln) => Marina.Linha(ln?.Id) is { } n ? "a linha " + n : "esta linha";
+
+    private string TituloEdicao(Alvo a) => a.Modo switch
     {
-        if (!Disponiveis.Any(d => d.Id == estruturaNova)) estruturaNova = Disponiveis.FirstOrDefault()?.Id ?? 0;
+        ModoEdicao.IncluirDepois => $"Incluir em {a.Es!.Nome}, depois d{NumeroDe(a.Ln)}",
+        ModoEdicao.IncluirNoFim => $"Incluir linha em {a.Es!.Nome} (no fim)",
+        ModoEdicao.Editar => $"Editar {NumeroDe(a.Ln)} de {a.Es!.Nome}",
+        ModoEdicao.Estrutura => a.Es is null ? "Incluir estrutura no começo do laudo" : $"Incluir estrutura depois de {a.Es.Nome}",
+        ModoEdicao.ConclusaoAcrescentar => "Acrescentar na conclusão",
+        _ => "Editar a conclusão",
+    };
+
+    private string? TextoInicial(Alvo a) => a.Modo switch
+    {
+        ModoEdicao.Editar when a.Ln is { } x => TextoLaudo.Preencher(x.Texto, x.Campos, x.Valores).Replace(TextoLaudo.Vazio, "___"),
+        ModoEdicao.ConclusaoEditar => L.Conclusao,
+        _ => null,
+    };
+
+    private RenderFragment Caixa() => __builder =>
+    {
+        if (edicao is not { } a) return;
+        if (erroEdicao is not null) { <div class="erro-edicao" role="alert">@erroEdicao</div> }
+        <CaixaEdicao Modo="a.Modo" Chave="@(a.Modo + "|" + (a.Es?.Id ?? 0) + "|" + (a.Ln?.Id ?? 0))" Titulo="@TituloEdicao(a)" Estrutura="a.Es"
+                     TextoInicial="@TextoInicial(a)" ExameId="L.ExameId" Catalogo="Catalogo" NoLaudo="NoLaudo" Sugestoes="L.Sugestoes"
+                     AoEscolher="Escolheu" AoFechar="() => edicao = null" />
+    };
+
+    private IReadOnlyCollection<string> NoLaudo => [.. L.Estruturas.Where(e => !e.Removida).Select(e => e.Nome)];
+
+    private async Task Escolheu(EscolhaEdicao x)
+    {
+        if (edicao is not { } a) return;
+        try
+        {
+            var p = a.Modo switch
+            {
+                ModoEdicao.IncluirDepois => AcoesDaDoutora.IncluirDepois(L, a.Es!, a.Ln!, Linha(x), x.FraseId),
+                ModoEdicao.IncluirNoFim => AcoesDaDoutora.IncluirNoFim(L, a.Es!, Linha(x), x.FraseId),
+                ModoEdicao.Editar => AcoesDaDoutora.Editar(L, a.Es!, a.Ln!, Linha(x), x.FraseId),
+                ModoEdicao.Estrutura => AcoesDaDoutora.IncluirEstrutura(L, x.NomeEstrutura ?? "", a.Es),
+                ModoEdicao.ConclusaoAcrescentar => AcoesDaDoutora.Conclusao(L, Linha(x).Texto, editar: false),
+                _ => AcoesDaDoutora.Conclusao(L, Linha(x).Texto, editar: true),
+            };
+            await Direto(p);
+        }
+        catch (RegraNegocioException ex) { erroEdicao = ex.Message; }
+
+        static LinhaNova Linha(EscolhaEdicao x) => x.Nova ?? throw new RegraNegocioException("Escreva o texto ou escolha uma frase da pesquisa.");
     }
+
+    // ---------- ↑ ↓ (Parte 05b): anda uma casa a partir de onde está; na ponta o botão nem aparece ----------
+    private int EstruturasNoLaudo => L.Estruturas.Count(e => !e.Removida);
+    private int Posicao(EstruturaLaudoEdicao es) => L.Estruturas.Where(e => !e.Removida).ToList().IndexOf(es);
+    private static int LinhasNa(EstruturaLaudoEdicao es) => es.Linhas.Count(x => !x.Removida);
+    private static int LugarDaLinha(EstruturaLaudoEdicao es, LinhaLaudoEdicao ln) => es.Linhas.Where(x => !x.Removida).ToList().IndexOf(ln);
+
+    private async Task AndarLinha(EstruturaLaudoEdicao es, LinhaLaudoEdicao ln, int delta)
+    {
+        try { if (AcoesDaDoutora.AndarLinha(L, es, ln, delta) is { } p) await Direto(p); }
+        catch (RegraNegocioException ex) { (edicao, erroEdicao) = (new Alvo(ModoEdicao.Editar, es, ln), ex.Message); }
+    }
+
+    private async Task AndarEstrutura(EstruturaLaudoEdicao es, int delta)
+    {
+        try { if (AcoesDaDoutora.AndarEstrutura(L, es, delta) is { } p) await Direto(p); }
+        catch (RegraNegocioException ex) { (edicao, erroEdicao) = (new Alvo(ModoEdicao.IncluirNoFim, es, null), ex.Message); }
+    }
+
+    /// <summary>"×": a linha sai direto (o aviso da tela oferece desfazer).</summary>
+    private async Task Tirar(EstruturaLaudoEdicao es, LinhaLaudoEdicao ln)
+    {
+        try { await Direto(AcoesDaDoutora.Tirar(L, es, ln)); }
+        catch (RegraNegocioException ex) { (edicao, erroEdicao) = (new Alvo(ModoEdicao.Editar, es, ln), ex.Message); }
+    }
+
+    private async Task Direto(PropostaMarina p)
+    {
+        (edicao, erroEdicao) = (null, null);
+        if (AoDireto.HasDelegate) { await AoDireto.InvokeAsync(p); return; }
+        AplicadorMarina.Aplicar(L, p);
+        await Mudou();
+    }
+
+    private string ClasseMarina(EstruturaLaudoEdicao es) =>
+        es.Id is not { } id ? "" : (Marina.EstruturasQueSaem.Contains(id) ? "vai-sair " : "") + (Marina.Cartoes.Any(c => c.EstruturaId == id) ? "com-sugestao" : "");
+    private bool Riscada(LinhaLaudoEdicao ln) => ln.Id is { } id && Marina.Riscadas.Contains(id);
+    private bool Verde(LinhaLaudoEdicao ln) => ln.Id is { } id && Verdes.Contains(id);
 
     private IEnumerable<LinhaLaudoEdicao> Soltas(PosicaoLinha p) => L.Soltas.Where(x => x.Posicao == p && !x.Removida);
 
@@ -193,56 +328,6 @@
         return Mudou();
     }
 
-    private async Task AbrirBiblioteca(EstruturaLaudoEdicao es)
-    {
-        if (biblioteca == es) { biblioteca = null; return; }
-        (biblioteca, buscaBiblioteca) = (es, "");
-        await Buscar("");
-    }
-
-    private async Task Buscar(string? q)
-    {
-        buscaBiblioteca = q ?? "";
-        if (biblioteca?.EstruturaId is not { } id) return;
-        try { frases = await LaudoModelosRepositorio.FrasesAsync(Sessao.Banco!, id, buscaBiblioteca); }
-        catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { frases = []; }
-    }
-
-    private Task IncluirFrase(EstruturaLaudoEdicao es, FraseParaLaudo f)
-    {
-        es.Linhas.Add(new LinhaLaudoEdicao { FraseId = f.Id, Texto = f.Texto, Campos = [.. f.Campos], ConclusaoSugerida = f.ConclusaoSugerida });
-        return Mudou();
-    }
-
-    private Task IncluirEstrutura()
-    {
-        var c = Catalogo.FirstOrDefault(x => x.Id == estruturaNova);
-        if (c is null) return Task.CompletedTask;
-        var nova = new EstruturaLaudoEdicao { EstruturaId = c.Id, Nome = c.Nome, Adicional = true };
-        L.Estruturas.Add(nova);
-        biblioteca = nova;
-        _ = Buscar("");
-        return Mudou();
-    }
-
-    private async Task BuscarConclusao(string? q)
-    {
-        buscaConclusao = q ?? "";
-        if (buscaConclusao.Trim().Length < 2 || L.ExameId is not { } ex) { conclusoes = []; return; }
-        try { conclusoes = await LaudoModelosRepositorio.ConclusoesAsync(Sessao.Banco!, ex, buscaConclusao); }
-        catch (Exception e) when (Sessao.EhFalhaConexao(e)) { conclusoes = []; }
-    }
-
-    /// <summary>Conclusão da biblioteca: escolha usa o padrão; os outros campos ficam "___" para a médica completar.</summary>
-    private Task UsarConclusao(ConclusaoModelo c) =>
-        AcrescentarConclusao(TextoLaudo.Preencher(c.Texto, c.Campos, new Dictionary<string, string?>()).Replace(TextoLaudo.Vazio, "___"));
-
-    private Task AcrescentarConclusao(string texto)
-    {
-        var t = texto.Trim();
-        var normal = Modelos.Count > 0 && L.Conclusao.Contains("limites da normalidade", StringComparison.OrdinalIgnoreCase);
-        L.Conclusao = string.IsNullOrWhiteSpace(L.Conclusao) || normal ? t : $"{L.Conclusao.TrimEnd()} {t}";
-        (buscaConclusao, conclusoes) = ("", []);
-        return Mudou();
-    }
+    /// <summary>"Sugestões das frases usadas": acrescenta direto (como o "+" da conclusão).</summary>
+    private Task AcrescentarConclusao(string texto) => Direto(AcoesDaDoutora.Conclusao(L, texto, editar: false));
 }
