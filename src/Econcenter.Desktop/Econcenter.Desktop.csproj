@@ -15,6 +15,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Wpf" />
     <PackageReference Include="QRCoder" />
+    <PackageReference Include="Microsoft.Extensions.Validation" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Econcenter.Dados\Econcenter.Dados.csproj" />

@@ -12,6 +12,8 @@
 // =====================================================================
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Text.Json.Nodes;
 using Econcenter.Nuvem;
 
@@ -21,7 +23,18 @@ var cfg = builder.Configuration.GetSection("Nuvem");
 var pasta = cfg["Pasta"] is { Length: > 0 } p ? p : Path.Combine(AppContext.BaseDirectory, "dados");
 builder.Services.AddSingleton(new Armazem(pasta));
 builder.Services.AddSingleton<Correio>();
+// Limite por IP (revisão de segurança, 12/12/2026): código de acesso do resultado, pedidos e voz do celular
+static RateLimitPartition<string> PorIp(HttpContext c, int limite) => RateLimitPartition.GetFixedWindowLimiter(
+    c.Connection.RemoteIpAddress?.ToString() ?? "?", _ => new FixedWindowRateLimiterOptions { PermitLimit = limite, Window = TimeSpan.FromMinutes(1) });
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("codigo", c => PorIp(c, 10));
+    o.AddPolicy("celular", c => PorIp(c, 240));
+    o.AddPolicy("voz", c => PorIp(c, 30));
+});
 var app = builder.Build();
+app.UseRateLimiter();
 
 var chaveApi = cfg["ChaveApi"];
 if (string.IsNullOrWhiteSpace(chaveApi) || chaveApi.Length < 24)
@@ -42,9 +55,22 @@ bool Liberado(HttpRequest r, Resultado res)
 
 app.Use(async (ctx, next) =>
 {
-    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
-    ctx.Response.Headers["X-Frame-Options"] = "DENY";
+    var h = ctx.Response.Headers;
+    h["X-Content-Type-Options"] = "nosniff";
+    h["Referrer-Policy"] = "no-referrer";
+    h["X-Frame-Options"] = "DENY";
+    h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+    h["Permissions-Policy"] = "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)";
+    ctx.Response.OnStarting(() =>
+    {
+        // páginas sem política própria (resultado do paciente, erros): só o necessário; /c define a dela
+        if (!h.ContainsKey("Content-Security-Policy"))
+            h["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; " +
+                                           "form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+        // resultado do paciente: nada em cache (computador ou celular compartilhado)
+        if (ctx.Request.Path.StartsWithSegments("/r")) h["Cache-Control"] = "no-store";
+        return Task.CompletedTask;
+    });
     await next();
 });
 
@@ -148,7 +174,7 @@ app.MapPost("/r/{token}", async (string token, HttpRequest r, HttpResponse resp,
         HttpOnly = true, Secure = true, SameSite = SameSiteMode.Lax, Path = $"/r/{token}", MaxAge = TimeSpan.FromHours(2),
     });
     return Results.Redirect($"/r/{token}");
-});
+}).RequireRateLimiting("codigo");
 
 app.MapGet("/r/{token}/arquivo/{i:int}", (string token, int i, HttpRequest r, Armazem armazem) =>
 {
@@ -206,7 +232,7 @@ app.MapGet("/c/voz/{nome}", (string nome, string? c, Correio correio, HttpRespon
         return Results.StatusCode(503);   // baixando: o celular usa a voz do aparelho e tenta depois
     }
     return VozNaNuvem.Pequeno(nome) is { } bytes ? Results.Bytes(bytes, tipo) : Results.NotFound();
-});
+}).RequireRateLimiting("voz");
 
 app.MapPost("/c/api/pedido", async (HttpRequest r, Correio correio) =>
 {
@@ -215,7 +241,7 @@ app.MapPost("/c/api/pedido", async (HttpRequest r, Correio correio) =>
     try { j = await JsonNode.ParseAsync(r.Body); } catch (System.Text.Json.JsonException) { }
     var seq = correio.Pedir(canal, j?["blob"]?.GetValue<string>() ?? "", DateTime.UtcNow);
     return seq is null ? Results.BadRequest(new { erro = "pedido recusado" }) : Results.Ok(new { seq });
-});
+}).RequireRateLimiting("celular");
 
 app.MapGet("/c/api/respostas", async (HttpRequest r, long depois, int? esperar, Correio correio, CancellationToken ct) =>
 {
