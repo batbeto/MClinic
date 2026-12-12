@@ -13,6 +13,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Text.Json.Nodes;
 using Econcenter.Nuvem;
@@ -34,6 +35,8 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("voz", c => PorIp(c, 30));
 });
 var app = builder.Build();
+// Atrás do proxy HTTPS (Caddy/Nginx na mesma máquina): IP e https verdadeiros do visitante, para o limite por IP e os links
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
 app.UseRateLimiter();
 
 var chaveApi = cfg["ChaveApi"];

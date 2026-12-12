@@ -11,7 +11,8 @@ namespace Econcenter.Dados.Celular;
 /// Um computador só faz isso por vez: quem pegar a trava do banco (pg_try_advisory_lock). Os outros ficam esperando a vez.
 /// O app (Desktop) liga isto depois do login; erro de rede só faz tentar de novo.
 /// </summary>
-public sealed class PonteCelularLaco(BancoEconcenter banco, Func<HttpClient>? http = null) : IAsyncDisposable
+/// <param name="local">No Wi-Fi da clínica: o correio deste PC (sem nuvem e sem trava: cada PC atende quem fala com ele).</param>
+public sealed class PonteCelularLaco(BancoEconcenter banco, Func<HttpClient>? http = null, Econcenter.Core.Celular.Correio? local = null) : IAsyncDisposable
 {
     private const long Trava = 7_510_042_010;   // número fixo da trava "ponte do celular"
     private static readonly string[] Tabelas = ["atendimentos", "atendimento_exames", "laudos", "marina_propostas", "marina_historico", "laudo_impressoes"];
@@ -20,7 +21,7 @@ public sealed class PonteCelularLaco(BancoEconcenter banco, Func<HttpClient>? ht
     private readonly Dictionary<long, DateTime> _acesso = [];
     private CancellationTokenSource? _cts;
     private Task? _laco;
-    private volatile bool _mudou;
+    private volatile bool _mudou, _recarregar;
     private volatile CancellationTokenSource? _espera;   // a espera por pedidos; mudança no banco corta (o aviso sai na hora)
 
     /// <summary>"Atendendo os celulares" / "Outro computador atende" / o último problema. Só para a tela de Integrações.</summary>
@@ -55,9 +56,10 @@ public sealed class PonteCelularLaco(BancoEconcenter banco, Func<HttpClient>? ht
     /// <summary>Uma "rodada": pega a trava e atende até a lista de celulares mudar (a cada minuto confere de novo).</summary>
     private async Task<TimeSpan> RodadaAsync(CancellationToken ct)
     {
-        var (cfg, _) = await ConfigNuvem.LerAsync(banco, ct);
-        if (!cfg.Pronta) { Situacao = "Configure o serviço na nuvem."; return TimeSpan.FromMinutes(2); }
         var celulares = await CelularesRepositorio.AtivosAsync(banco, ct);
+        if (local is not null) return await AtenderComAsync(new CorreioLocal(local), celulares, ct);
+        var (cfg, _) = await ConfigNuvem.LerAsync(banco, ct);
+        if (!cfg.Pronta) { Situacao = "Sem serviço na nuvem (o celular funciona no Wi-Fi da clínica)."; return TimeSpan.FromMinutes(2); }
         if (celulares.Count == 0) { Situacao = "Nenhum celular autorizado."; return TimeSpan.FromMinutes(1); }
 
         await using var travaCon = await banco.AbrirAsync(ct);   // a trava vale enquanto esta conexão estiver aberta
@@ -65,24 +67,37 @@ public sealed class PonteCelularLaco(BancoEconcenter banco, Func<HttpClient>? ht
             if (await c.ExecuteScalarAsync(ct) is not true) { Situacao = "Outro computador da clínica está atendendo os celulares."; return TimeSpan.FromMinutes(1); }
 
         using var cliente = http?.Invoke() ?? new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
-        var nuvem = new ClienteNuvem(cfg, cliente);
-        var cursor = await nuvem.CanaisCelularAsync(celulares.Select(c => c.Canal), ct);
+        return await AtenderComAsync(new CorreioNaNuvem(new ClienteNuvem(cfg, cliente)), celulares, ct);
+    }
+
+    /// <summary>Atende por um minuto pelo correio dado (nuvem ou Wi-Fi) e volta para conferir a lista de celulares.</summary>
+    private async Task<TimeSpan> AtenderComAsync(ICorreioCelular nuvem, List<CelularAtivo> celulares, CancellationToken ct)
+    {
+        var cursor = await nuvem.CanaisAsync(celulares.Select(c => c.Canal), ct);
+        if (celulares.Count == 0) { Situacao = "Nenhum celular autorizado."; return TimeSpan.FromMinutes(1); }
         var porCanal = celulares.ToDictionary(c => c.Canal);
-        Situacao = $"Atendendo {celulares.Count} celular(es).";
+        Situacao = local is null ? $"Atendendo {celulares.Count} celular(es) pela nuvem." : $"Atendendo {celulares.Count} celular(es) no Wi-Fi da clínica.";
 
         // ouve tudo (também o que este computador grava), para avisar os celulares
         await using var escuta = banco.ComoEstacao("PONTE-CELULAR").CriarEscuta();
-        escuta.AoMudar += m => { if (!Tabelas.Contains(m.Tabela)) return; _mudou = true; try { _espera?.Cancel(); } catch (ObjectDisposedException) { } };
+        escuta.AoMudar += m =>
+        {
+            if (m.Tabela == "celulares") _recarregar = true;          // autorizou/desativou: relê a lista já (não espera o minuto)
+            else if (Tabelas.Contains(m.Tabela)) _mudou = true;
+            else return;
+            try { _espera?.Cancel(); } catch (ObjectDisposedException) { }
+        };
         escuta.Iniciar();
 
         var ate = DateTime.UtcNow.AddMinutes(1);
-        while (DateTime.UtcNow < ate && !ct.IsCancellationRequested)
+        _recarregar = false;
+        while (DateTime.UtcNow < ate && !ct.IsCancellationRequested && !_recarregar)
         {
             List<(long Seq, string Canal, string Blob, DateTime Em)> pedidos = [];
             using (var espera = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
                 _espera = espera;
-                try { if (!_mudou) pedidos = await nuvem.PedidosCelularAsync(cursor, 15, espera.Token); }
+                try { if (!_mudou && !_recarregar) pedidos = await nuvem.PedidosAsync(cursor, 15, espera.Token); }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested) { /* mudou algo: avisa já */ }
                 finally { _espera = null; }
             }
@@ -96,20 +111,20 @@ public sealed class PonteCelularLaco(BancoEconcenter banco, Func<HttpClient>? ht
             {
                 _mudou = false;
                 foreach (var cel in celulares)
-                    await nuvem.ResponderCelularAsync(cel.Canal, CifraCelular.Cifrar(cel.Chave, """{"t":"mudou"}"""), ct);
+                    await nuvem.ResponderAsync(cel.Canal, CifraCelular.Cifrar(cel.Chave, """{"t":"mudou"}"""), ct);
             }
         }
         return TimeSpan.Zero;   // volta já (e confere a lista de celulares)
     }
 
     /// <summary>Abre o envelope, atende com a "estação" do celular e devolve a resposta cifrada. Envelope que não abre é ignorado.</summary>
-    public async Task AtenderAsync(ClienteNuvem nuvem, CelularAtivo cel, string blob, CancellationToken ct)
+    public async Task AtenderAsync(ICorreioCelular nuvem, CelularAtivo cel, string blob, CancellationToken ct)
     {
         JsonObject pedido;
         try { pedido = JsonNode.Parse(CifraCelular.Decifrar(cel.Chave, blob)) as JsonObject ?? throw new InvalidDataException(); }
         catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException) { return; }
         var resposta = await AtenderAsync(cel, pedido, ct);
-        await nuvem.ResponderCelularAsync(cel.Canal, CifraCelular.Cifrar(cel.Chave, resposta.ToJsonString()), ct);
+        await nuvem.ResponderAsync(cel.Canal, CifraCelular.Cifrar(cel.Chave, resposta.ToJsonString()), ct);
     }
 
     /// <summary>Atende um pedido já aberto (os testes usam direto, sem a nuvem).</summary>

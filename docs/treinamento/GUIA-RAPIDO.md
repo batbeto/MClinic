@@ -34,7 +34,11 @@ Quase tudo tem **Desfazer** no aviso verde logo depois da ação.
 - Lista completa: "Marina, o que eu posso falar?" (ou `docs/marina/COMANDOS.md`).
 
 ### Celular da Dra.
-- A administradora autoriza em **Integrações → Celular da Dra.**: escolhe quem usa e mostra o QR code; a Doutora aponta a câmera.
+- **No Wi-Fi da clínica** (não precisa de internet nem de serviço de fora), uma vez em cada celular:
+  1. Integrações → Celular da Dra. → **Mostrar o QR code do certificado**; o celular lê e baixa o certificado.
+  2. No Android: Configurações → procure "certificado" → **Certificado CA** → Instalar mesmo assim → `econcenter-clinica.crt`.
+  3. Volte ao PC: escolha quem usa → **Autorizar e mostrar o QR code** → a Doutora lê com a câmera → no menu do Chrome,
+     **Adicionar à tela inicial**.
 - No celular: abas **Marina**, **Laudo** e **Histórico**, iguais às do PC. Um computador da clínica precisa estar ligado com o
   programa aberto (é ele que grava). "Imprimir no PC" aparece na tela Laudos em **Para imprimir · pedidos do celular**.
 - Perdeu o celular? Integrações → Celular da Dra. → **Desativar** (corta em até 1 minuto).

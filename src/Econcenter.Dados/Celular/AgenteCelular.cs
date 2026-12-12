@@ -33,6 +33,7 @@ public sealed class AgenteCelular(BancoEconcenter banco, long usuarioId)
                 "lote" => new() { ["res"] = JsonNode.Parse(await new PonteMarina(banco).ExecutarAsync(Laudo(pedido), pedido["lote"]!.ToJsonString(), ct)) },
                 "finalizar" => await FinalizarAsync(Laudo(pedido), Forma(pedido), ct),
                 "fila_pc" => await FilaDoPcAsync(Laudo(pedido), ct),
+                "enderecos" => new() { ["enderecos"] = new JsonArray([.. (await ServidorWifi.AbertosAsync(banco, ct)).Select(e => (JsonNode)e)]) },
                 "ordem" => await OrdemAsync(pedido["codes"]!.AsArray().Select(c => c!.GetValue<string>()).ToList(), ct),
                 "pdf" => await PdfAsync(Laudo(pedido), pedido["modo"]?.GetValue<string>() == "imprimir" ? "celular" : "pdf", ct),
                 var t => throw new RegraNegocioException($"Pedido do celular desconhecido: {t}."),

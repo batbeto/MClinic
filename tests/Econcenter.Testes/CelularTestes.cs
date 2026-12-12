@@ -3,6 +3,7 @@ using Econcenter.Core.Dominio;
 using Econcenter.Dados;
 using Econcenter.Dados.Celular;
 using Econcenter.Dados.Impressao;
+using Econcenter.Core.Celular;
 using Econcenter.Nuvem;
 
 namespace Econcenter.Testes;

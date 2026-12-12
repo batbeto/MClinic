@@ -134,13 +134,30 @@
                 <h2 style="font-size: 20px">Celular da Dra.</h2>
                 <span class="chip @(CelAtivos > 0 ? "chip-ok" : "chip-alerta")">@(CelAtivos switch { 0 => "Nenhum celular", 1 => "1 celular autorizado", var n => $"{n} celulares autorizados" })</span>
             </div>
-            <p class="help" style="margin: 0; font-size: 14px">A Doutora fala com a Marina pelo celular, de qualquer lugar. Tudo vai cifrado entre o celular e a clínica: o serviço na nuvem só repassa, sem conseguir ler. Um computador da clínica precisa estar ligado com o programa aberto.</p>
-            @if (!nuvem.Pronta)
+            <p class="help" style="margin: 0; font-size: 14px">A Doutora fala com a Marina pelo celular. No <b>Wi-Fi da clínica</b> funciona sem nada de fora: um computador com o programa aberto atende (se ele fechar, o celular passa para outro aberto). Fora da clínica, só com o serviço na nuvem. Tudo vai cifrado.</p>
+            @if (PonteCelular.EnderecoWifi is null && !nuvem.Pronta)
             {
-                <div class="help">Primeiro configure o serviço na nuvem (acima).</div>
+                <div class="help">Este computador ainda não está pronto para o celular (sem rede, ou a porta 8443 está bloqueada pelo firewall). Feche e abra o programa; se continuar, veja "Liberar o firewall" no guia.</div>
             }
             else
             {
+                @if (PonteCelular.EnderecoWifi is not null)
+                {
+                    <div class="pilha" style="gap: 6px; padding: 10px 12px; border: 1px solid var(--borda, #DDE5E4); border-radius: 12px">
+                        <strong>1º passo, uma vez em cada celular: instalar o certificado da clínica</strong>
+                        <span class="help" style="margin: 0">Com o celular no Wi-Fi da clínica, leia este QR code e siga a página que abrir (2 minutos). Sem isso o celular não deixa usar o microfone.</span>
+                        @if (qrCertificado is null) { <button type="button" class="btn2" style="align-self: flex-start" @onclick="MostrarCertificado">Mostrar o QR code do certificado</button> }
+                        else
+                        {
+                            <img src="data:image/png;base64,@qrCertificado" alt="QR code para instalar o certificado da clínica" style="width: 200px; height: 200px; image-rendering: pixelated; align-self: center" />
+                            <button type="button" class="btn2" style="align-self: center" @onclick="() => qrCertificado = null">Fechar</button>
+                        }
+                    </div>
+                    @if (nuvem.Pronta)
+                    {
+                        <label class="linha" style="gap: 8px"><input type="checkbox" @bind="celSoWifi" /> Usar só no Wi-Fi da clínica (sem passar pela nuvem)</label>
+                    }
+                }
                 <div class="grid2">
                     <div><label for="cel-pessoa">Quem vai usar</label>
                         <select id="cel-pessoa" @bind="celPessoa">
@@ -150,7 +167,7 @@
                     <div><label for="cel-nome">Nome do celular</label><input id="cel-nome" @bind="celNome" maxlength="60" placeholder="Celular da Dra." /></div>
                 </div>
                 <div class="linha" style="justify-content: space-between">
-                    <span class="help">@PonteCelular.Situacao</span>
+                    <span class="help">@(PonteCelular.EnderecoWifi is not null ? "Wi-Fi: " + PonteCelular.SituacaoWifi : "")@(nuvem.Pronta ? " · Nuvem: " + PonteCelular.Situacao : "")</span>
                     <button type="button" class="btn" disabled="@Ocupado" @onclick="AutorizarCelular">Autorizar e mostrar o QR code</button>
                 </div>
             }
@@ -384,6 +401,17 @@
     private List<PessoaMarina> pessoasMarina = [];
     private string? celPessoa, celNome = "Celular da Dra.";
     private string? qrCelular;   // só na memória desta tela, até fechar
+    private string? qrCertificado;
+    private bool celSoWifi = true;
+
+    private static string Qr(string texto, int tamanho)
+    {
+        using var gerador = new QRCoder.QRCodeGenerator();
+        using var dados = gerador.CreateQrCode(texto, QRCoder.QRCodeGenerator.ECCLevel.M);
+        return Convert.ToBase64String(new QRCoder.PngByteQRCode(dados).GetGraphic(tamanho));
+    }
+
+    private void MostrarCertificado() { if (PonteCelular.EnderecoCertificado is { } e) qrCertificado = Qr(e, 7); }
     private int CelAtivos => celulares.Count(c => c.Ativo);
 
     private async Task CarregarCelulares()
@@ -395,10 +423,10 @@
     private Task AutorizarCelular() => Executar(async () =>
     {
         if (!long.TryParse(celPessoa, out var pessoa)) throw new RegraNegocioException("Escolha quem vai usar o celular.");
-        var (_, endereco) = await CelularesRepositorio.AutorizarAsync(Banco, pessoa, celNome ?? "", nuvem.Base);
-        using var gerador = new QRCoder.QRCodeGenerator();
-        using var dados = gerador.CreateQrCode(endereco, QRCoder.QRCodeGenerator.ECCLevel.M);
-        qrCelular = Convert.ToBase64String(new QRCoder.PngByteQRCode(dados).GetGraphic(8));
+        var baseCelular = (celSoWifi || !nuvem.Pronta ? PonteCelular.EnderecoWifi : nuvem.Base)
+                          ?? throw new RegraNegocioException("Este computador ainda não está pronto para o celular. Feche e abra o programa.");
+        var (_, endereco) = await CelularesRepositorio.AutorizarAsync(Banco, pessoa, celNome ?? "", baseCelular);
+        qrCelular = Qr(endereco, 8);
         await CarregarAsync();   // a integração "nuvem" ganhou a chave da clínica (versão nova da linha)
     }, "Celular autorizado. Leia o QR code com o celular.");
 

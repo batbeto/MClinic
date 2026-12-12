@@ -3111,8 +3111,9 @@ function palavra(w0) {
   }
 
   // ------------------------------------------------------------------ correio (pedidos e respostas pela nuvem)
-  function correio(ac, c, fetch_, aoMudar, aoEstado) {
-    const pend = {}; let cursor = -1, parar = false, pronto;
+  function correio(ac, c, fetch_, aoMudar, aoEstado, op) {
+    const tentar401 = (op && op.tentar401) || 40, espera401 = (op && op.espera401) || 3000;
+    const pend = {}; let cursor = -1, parar = false, pronto, negado = 0;
     const cab = { 'X-Econ-Celular': ac.token, 'Content-Type': 'application/json' };
     const comecou = new Promise(ok => { pronto = ok; });
     const estado = (e, clinica) => { try { aoEstado(e, clinica); } catch (x) { /* desenha na próxima */ } };
@@ -3122,7 +3123,9 @@ function palavra(w0) {
         let r;
         try { r = await fetch_('c/api/respostas?depois=' + cursor + '&esperar=' + (cursor < 0 ? 0 : 20), { headers: cab, cache: 'no-store' }); }
         catch (e) { estado('rede'); await new Promise(f => setTimeout(f, 4000)); continue; }
-        if (r.status === 401) { parar = true; estado('sem-acesso'); for (const k in pend) pend[k].nao('sem-acesso'); return; }
+        // 401: o computador pode ainda não ter registrado este celular (acabou de autorizar ou de abrir): só desiste depois de ~2 minutos
+        if (r.status === 401) { if (++negado < tentar401) { estado('rede'); await new Promise(f => setTimeout(f, espera401)); continue; } parar = true; estado('sem-acesso'); for (const k in pend) pend[k].nao('sem-acesso'); return; }
+        negado = 0;
         if (!r.ok) { estado('rede'); await new Promise(f => setTimeout(f, 4000)); continue; }
         const j = await r.json();
         if (cursor < 0) { cursor = j.ultimo; pronto(); estado('ok', j.clinica); continue; }
@@ -3145,7 +3148,7 @@ function palavra(w0) {
       });
       try {
         const r = await fetch_('c/api/pedido', { method: 'POST', headers: cab, body: JSON.stringify({ blob: await c.fechar(JSON.stringify({ ...obj, id })) }) });
-        if (r.status === 401) { estado('sem-acesso'); throw new Error('sem-acesso'); }
+        if (r.status === 401) throw new Error('sem-acesso');
         if (!r.ok) throw new Error('rede');
       } catch (e) {
         const p = pend[id]; if (p) { delete pend[id]; clearTimeout(p.timer); }
@@ -3180,11 +3183,25 @@ function palavra(w0) {
     if (!ac) return semAcesso();
     if (ac.doLink) try { win.history.replaceState(null, '', win.location.pathname); } catch (e) { /* fica no endereço */ }
 
+    // Wi-Fi da clínica (sem nuvem): se este computador fechou, muda para outro PC aberto (a lista vem do próprio PC)
+    let falhas = 0, avisoRede = false;
+    function outroPC() {
+      let l = []; try { l = JSON.parse(win.localStorage.getItem('econ.celular.outros') || '[]'); } catch (e) { /* nada */ }
+      const aqui = win.location.origin, outros = l.filter(u => { try { return new URL(u).origin !== aqui; } catch (e) { return false; } });
+      if (!outros.length) return false;
+      const i = l.findIndex(u => { try { return new URL(u).origin === aqui; } catch (e) { return false; } });
+      const prox = l.slice(i + 1).concat(l.slice(0, i + 1)).find(u => outros.includes(u));
+      win.location.replace(prox.replace(/\/$/, '') + '/c#' + ac.token + '.' + ac.chave);
+      return true;
+    }
     const estadoRede = (e, online) => {
       if (e === 'sem-acesso') return semAcesso();
+      falhas = e === 'rede' ? falhas + 1 : 0;
+      if (falhas >= 3 && outroPC()) return;
       if (avisoFixo) return;
       clinica = online !== false;
-      aviso(e === 'rede' ? 'Sem internet agora. Tentando de novo…' : !clinica ? 'O PC da clínica está desligado ou sem internet.' : '');
+      const msg = e === 'rede' ? 'Sem conexão agora. Tentando de novo…' : !clinica ? 'O computador da clínica está desligado ou sem internet.' : '';
+      if (msg) { avisoRede = true; aviso(msg); } else if (avisoRede) { avisoRede = false; aviso(''); }   // não apaga outros avisos (PDF, voz)
     };
 
     // o PC avisou que algo mudou (aqui ou em outro computador): atualiza a fila e o laudo aberto
@@ -3309,6 +3326,7 @@ function palavra(w0) {
       tela.desmontar = () => { tela.parar(); try { tela.A.parar = true; tela.A.desligarMic(); win.speechSynthesis.cancel(); } catch (e) { /* já parada */ } el.textContent = ''; };
       desenho.desenhar();
       const f = await pedir({ t: 'fila' }); if (f.ok) tela.pacientes(f.fila);
+      pedir({ t: 'enderecos' }).then(e => { if (e.ok && e.enderecos) try { win.localStorage.setItem('econ.celular.outros', JSON.stringify(e.enderecos)); } catch (x) { /* nada */ } });
       oferecerVoz();
       return tela;
     });

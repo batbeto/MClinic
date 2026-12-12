@@ -29,6 +29,21 @@
 | 12 Entrega | **pronta** (falta o teste na clínica) | 12/12/2026 | ver `git log` (Marina P12) | CI pronto para ativar (tools/ci); guia rápido com a Marina, o celular e a Dora; roteiro e nuvem atualizados |
 
 ## Notas para a próxima parte
+**Celular no Wi-Fi da clínica (12/12/2026)** — pedido do Adalberto: o celular da Dra. funcionando **sem o serviço na nuvem**.
+- Cada PC com o programa aberto serve a MESMA página do celular em `https://IP:8443/c` e atende ali mesmo (`ServidorWifi`, Kestrel
+  dentro do programa; o mesmo `Correio`, agora em `Core/Celular`, e a mesma `PonteCelularLaco`, sem trava). Se o PC fechar, o
+  celular muda sozinho para outro PC aberto (lista em `econ.configuracoes`, chaves `celular.wifi.pc.*`, renovada a cada minuto).
+- HTTPS sem nuvem: autoridade de certificado da clínica criada uma vez (`celular.wifi.ca`, chave cifrada pelo CofreSegredos);
+  cada PC emite o seu certificado (nome, nome.local, IPs). O celular instala a autoridade **uma vez** pela página
+  `http://IP:8480/` (QR code em Integrações → Celular da Dra. → "1º passo").
+- Firewall: o instalador novo libera as portas 8443/8480 só na rede privada; nos PCs já instalados, rodar uma vez
+  `tools\liberar-celular-wifi.bat` como administrador (e a rede Wi-Fi do Windows precisa estar como **Privada**).
+- A voz da Dora no celular vem do próprio PC (a que ele já baixou). Com o serviço na nuvem configurado, os dois modos convivem.
+- Celular: um 401 logo depois de autorizar ou de abrir o PC não derruba mais o acesso (espera ~2 min); autorizar/desativar no PC
+  vale na hora (a ponte ouve `celulares`).
+- Testado aqui: `CelularWifiTestes` (certificado e pedido cifrado ponta a ponta) e o Chrome do "celular" falando com o PC
+  (página do certificado, abrir paciente, sugerir, lista de PCs, voz da Dora vinda do PC). **Falta**: Android de verdade.
+
 **Parte 12 (12/12/2026)**
 - CI: `tools/ci/testes.yml` (GitHub Actions, Windows) — **para ativar, copie para `.github/workflows/testes.yml`** (o Claude não
   pode gravar na pasta `.github`). Faz: build, `dotnet test` (os testes de banco são pulados lá: sem

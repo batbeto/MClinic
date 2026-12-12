@@ -51,15 +51,17 @@ const esperar = ms => new Promise(f => setTimeout(f, ms));
     return { status: 200, ok: true, json: async () => ({ itens, ultimo: seq, clinica: true }) };
   };
   let mudou = 0, estado = '';
-  const k = C.correio({ token: tok }, c, fetch_, () => mudou++, e => { estado = e; });
+  const k = C.correio({ token: tok }, c, fetch_, () => mudou++, e => { estado = e; }, { tentar401: 3, espera401: 40 });
   const r = await k.pedir({ t: 'fila' });
   await confere('Pedido cifrado chega ao PC e a resposta volta pelo id', () => r.ok && r.fila[0].nome === 'Ana' && pedidos[0].t === 'fila' && !!pedidos[0].id);
   respostas.push({ seq: ++seq, blob: await c.fechar('{"t":"mudou"}') }); await esperar(50);
   await confere('Aviso "mudou" do PC chega', () => mudou === 1);
   respostas.push({ seq: ++seq, blob: 'lixo-que-nao-abre' }); await esperar(50);
   await confere('Envelope que não abre é ignorado', () => estado === 'ok');
-  status = 401; await esperar(50); k.parar();
-  await confere('Celular desautorizado no PC: aviso de sem acesso', () => estado === 'sem-acesso');
+  status = 401; await esperar(20);
+  await confere('Um 401 sozinho não derruba o celular (o PC pode ainda não ter registrado)', () => estado !== 'sem-acesso');
+  await esperar(200); k.parar();
+  await confere('Celular desautorizado no PC (401 seguido): aviso de sem acesso', () => estado === 'sem-acesso');
 
   // ganchos do kit no celular: PDF e "Imprimir no PC" vão ao PC (o celular não imprime folha montada aqui)
   const pt = require(path.join(W, 'ponte.js')).criar(MZ, { async invokeMethodAsync(m, ...a) { return m === 'Carregar' ? JSON.stringify({ laudo: a[0], propostas: [], historico: [{ acao: 'finalizar', onde: 'pc', origem: 'clique', est: 'Laudo', quando: '10:00' }], revisadas: {} }) : JSON.stringify({ ids: {}, erro: null, disse: [] }); } }, window.localStorage);
