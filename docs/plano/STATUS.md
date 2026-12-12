@@ -25,10 +25,21 @@
 | 08 Voz da Marina (Dora) | **pronta** | 12/12/2026 | ver `git log` (Marina P08) | Dora (Kokoro, grátis, no próprio aparelho) no PC e no celular; frases do laudo só quando pedir; voz.js 18, 2 testes C# |
 | 09 Tempo real | **pronta** | 09/12/2026 | ver `git log` (Marina P09) | NOTIFY de sugestões, histórico e impressão recarrega a tela; aviso padrão de conflito; 2 testes novos |
 | 10 Celular | **pronta** | 11/12/2026 | ver `git log` (Marina P10) | página /c na nuvem, cifra de ponta a ponta, QR code em Integrações, fila de impressão do PC; sem migração; 5 testes C# novos, celular.js 13 |
-| 11 IA externa (§15) | aguardando decisão | | | |
-| 12 Entrega | pendente | | | |
+| 11 IA externa (§15) | aguardando decisão da cliente | | | sem decisão sobre provedores e LGPD não começa (regra da parte) |
+| 12 Entrega | **pronta** (falta o teste na clínica) | 12/12/2026 | ver `git log` (Marina P12) | CI pronto para ativar (tools/ci); guia rápido com a Marina, o celular e a Dora; roteiro e nuvem atualizados |
 
 ## Notas para a próxima parte
+**Parte 12 (12/12/2026)**
+- CI: `tools/ci/testes.yml` (GitHub Actions, Windows) — **para ativar, copie para `.github/workflows/testes.yml`** (o Claude não
+  pode gravar na pasta `.github`). Faz: build, `dotnet test` (os testes de banco são pulados lá: sem
+  PostgreSQL nem config.ini) e os 8 testes da Marina em Node. Os testes de banco continuam rodando no PC pelo `.bat` de cada parte.
+- `docs/treinamento/GUIA-RAPIDO.md`: Marina (comandos mais usados, amarelo/confirmar, "lê…"), a Dora e o celular da Dra.
+- `docs/ROADMAP.md` e `docs/nuvem/LEIA-ME.md` atualizados (endereços /c, publicar de novo depois de mudar a página do celular).
+- Instalador: nada novo precisa ir junto (a voz o app baixa sozinho; QRCoder vai no publish do Desktop).
+- **Falta (com a Doutora)**: teste na clínica — voz da Dora no PC dela, celular de verdade com a nuvem publicada, impressão
+  pedida pelo celular. Anotar os ajustes como novas partes aqui.
+- **Próxima**: Parte 11 quando a cliente decidir o modelo de IA e os provedores (LGPD). Depois: revisão de segurança.
+
 **Parte 08 (12/12/2026)** — **a Dora** no lugar da Francisca/Azure (o Adalberto ouviu e aprovou: "adorei a Dora, coloca em tudo").
 - Grátis e sem terceiros: Kokoro-82M int8 (Apache 2.0) + onnxruntime-web 1.31.1 (MIT), rodando no aparelho. Nada do que a
   Marina fala sai do aparelho. O pacote grande (modelo 92 MB + motor 15 MB) é baixado uma vez de endereços fixos

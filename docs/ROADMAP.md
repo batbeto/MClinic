@@ -77,15 +77,19 @@ Sem imagens (são impressas pelo aparelho).
 - [ ] Teste na clínica com a médica (ajustes de texto e de espaçamento da folha)
 - [ ] Guardar o PDF na pasta do servidor (`\\SERVIDOR\Econcenter`) (`laudos.pdf_caminho`) para o link do paciente (Fase 6)
 
-## Marina — assistente de voz da médica · *protótipo pronto; aguardando aprovação da cliente (07/12/2026)*
+## Marina — assistente de voz da médica · *pronta no app (12/12/2026); falta o teste na clínica com a Doutora*
 - [x] Protótipo: `docs/marina` (motor, kit, página de teste de voz) e telas `Laudo`/`Marina` em `docs/prototipo`
 - [x] Especificação funcional da cliente: `docs/marina/ESPECIFICACAO.md` (mapa de cada seção para o protótipo)
 - [x] Teste automático: `node docs/marina/testes/especificacao.js` (214 verificações) + cenários, aprendizado e eco
 - [x] Catálogo de comandos de voz: `docs/marina/COMANDOS.md`
 - [x] Rascunho de banco `docs/marina/V013__marina.rascunho.sql` (testado sobre V001–V012; **não mover** antes da aprovação)
-- [ ] Aprovação da cliente
-- [ ] Desenvolvimento em 13 partes (uma por sessão): `docs/plano/COMECE-AQUI.md` · andamento em `docs/plano/STATUS.md` · comando `/proxima-parte`
-- [ ] Decidir §15 (modelo de IA principal + OmniRoute e quais provedores podem receber dados de saúde)
+- [x] Aprovação da cliente
+- [x] Desenvolvimento em partes (uma por sessão): `docs/plano/COMECE-AQUI.md` · andamento em `docs/plano/STATUS.md` —
+      partes 00 a 10 e 12 prontas: banco V013, repositório, ponte, sugestões e botões na tela Laudos, revisão/confirmar/imprimir,
+      Marina no canto, tempo real, **celular da Dra.** (nuvem cifrada de ponta a ponta) e a **voz da Dora** (grátis, no aparelho)
+- [ ] Ativar os testes no CI: copiar `tools/ci/testes.yml` para `.github/workflows/` (GitHub Actions: `dotnet test` + `docs/marina/testes/*.js`)
+- [ ] Teste na clínica com a Doutora (anotar os ajustes como novas partes no STATUS)
+- [ ] Decidir §15 (modelo de IA principal + OmniRoute e quais provedores podem receber dados de saúde) — Parte 11 espera a decisão
 
 ## Fase 4 — Financeiro · sem nota fiscal (emitida manualmente) · *em andamento (tela pronta em 27/11/2026)*
 - [x] Dados: receita e quantidade de atendimentos/exames por período (de/até, padrão mês atual), por exame, por dia e relatório do dia; despesas PAGO/EM ABERTO

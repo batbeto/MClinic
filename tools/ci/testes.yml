@@ -1,0 +1,31 @@
+# Para ativar: copie este arquivo para .github/workflows/testes.yml (o Claude não pode gravar em .github).
+# Testes a cada envio (Parte 12 da Marina): build, testes do app (os de banco são pulados aqui: sem PostgreSQL nem
+# config.ini) e os testes da Marina em Node (protótipo, ponte, tela, celular e voz).
+name: Testes
+on:
+  push:
+  pull_request:
+jobs:
+  testes:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build
+        run: dotnet build Econcenter.sln -c Release -nologo
+      - name: Testes do app
+        run: dotnet test Econcenter.sln -c Release --no-build -nologo
+      - name: Testes da Marina
+        shell: pwsh
+        run: |
+          $falhou = 0
+          foreach ($t in 'especificacao', 'cenarios', 'aprendizado', 'eco', 'ponte', 'tela', 'celular', 'voz') {
+            node "docs/marina/testes/$t.js" | Select-Object -Last 1
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error::docs/marina/testes/$t.js falhou"; $falhou = 1 }
+          }
+          exit $falhou
