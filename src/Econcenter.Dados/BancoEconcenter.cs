@@ -11,7 +11,7 @@ namespace Econcenter.Dados;
 public sealed class BancoEconcenter : IAsyncDisposable
 {
     /// <summary>Versão de estrutura que esta versão do app espera (última migração).</summary>
-    public const int VersaoEsperada = 17;
+    public const int VersaoEsperada = 18;
 
     private readonly NpgsqlDataSource _fonte;
     private long? _usuarioId;
@@ -80,6 +80,9 @@ public sealed class BancoEconcenter : IAsyncDisposable
 
     /// <summary>Chamado após o login. A partir daí toda alteração é registrada com este usuário.</summary>
     public void DefinirUsuario(long? usuarioId) => _usuarioId = usuarioId;
+
+    /// <summary>Quem entrou neste computador (o banco confere pela sessão; aqui serve para a ponte do celular e a tela).</summary>
+    public long? UsuarioId => _usuarioId;
 
     /// <summary>
     /// Código da sessão que econ.entrar devolveu (V017). A partir daí cada conexão é ligada a ela no banco, e só ela

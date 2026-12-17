@@ -303,8 +303,9 @@ public static class EstacoesRepositorio
     public static async Task SinalAsync(BancoEconcenter banco, long sessaoId, CancellationToken ct = default)
     {
         await using var con = await banco.AbrirAsync(ct);
-        await Sql.ExecAsync(con, null, "UPDATE econ.sessoes SET ultimo_sinal_em = now() WHERE id = @id AND encerrada_em IS NULL", ct,
-            ("id", sessaoId));
+        // V018: renova só a sessão ligada a esta conexão (o app não altera mais a tabela de sessões); sessaoId fica para conferência
+        _ = sessaoId;
+        await Sql.ExecAsync(con, null, "SELECT econ.sinal()", ct);
     }
 
     /// <summary>

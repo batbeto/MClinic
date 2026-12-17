@@ -41,7 +41,7 @@ public class CelularWifiTestes
     {
         if (CertificadoLocal.IpsDaRede().Count == 0) return;   // computador sem rede: nada a testar
         var t = await LaudoDeTeste.NovoAsync(B);
-        var (cel, endereco) = await CelularesRepositorio.AutorizarAsync(B, 0, "Celular Wi-Fi", "https://teste.local");
+        var (cel, endereco) = await CelularesRepositorio.AutorizarAsync(B, BancoTeste.UsuarioId, "Celular Wi-Fi", "https://teste.local");
         var token = endereco.Split('#')[1].Split('.')[0];
         var chave = CifraCelular.DeB64(endereco.Split('.')[^1]);
         await using var wifi = new ServidorWifi(B, _ => null, 18443, 18480);

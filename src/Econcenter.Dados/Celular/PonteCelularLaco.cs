@@ -130,6 +130,14 @@ public sealed class PonteCelularLaco(BancoEconcenter banco, Func<HttpClient>? ht
     /// <summary>Atende um pedido já aberto (os testes usam direto, sem a nuvem).</summary>
     public async Task<JsonObject> AtenderAsync(CelularAtivo cel, JsonObject pedido, CancellationToken ct)
     {
+        // V018: o banco só deixa a ponte agir como o dono do celular se quem está neste PC for o próprio dono
+        if (banco.UsuarioId is { } noPc && noPc != cel.UsuarioId)
+            return new JsonObject
+            {
+                ["ok"] = false,
+                ["erro"] = "Este celular só funciona pelo computador em que o dono dele está conectado.",
+                ["id"] = pedido["id"]?.DeepClone(),
+            };
         var estacao = _estacoes.GetOrAdd(cel.Id, _ =>
         {
             var b = banco.ComoEstacao($"Celular {cel.Codigo}");

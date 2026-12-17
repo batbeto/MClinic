@@ -71,7 +71,7 @@ public class CelularAgenteTestes
 
     private static async Task<(PonteCelularLaco Ponte, CelularAtivo Cel)> CelularAsync()
     {
-        var (cel, endereco) = await CelularesRepositorio.AutorizarAsync(B, 0, "Celular de teste", "https://nuvem.exemplo/");
+        var (cel, endereco) = await CelularesRepositorio.AutorizarAsync(B, BancoTeste.UsuarioId, "Celular de teste", "https://nuvem.exemplo/");
         Assert.Matches(@"^https://nuvem\.exemplo/c#[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$", endereco);
         var ativo = (await CelularesRepositorio.AtivosAsync(B)).Single(c => c.Id == cel.Id);
         var (token, chave) = (endereco.Split('#')[1].Split('.')[0], endereco.Split('.')[^1]);
@@ -85,8 +85,8 @@ public class CelularAgenteTestes
     [FatoBanco]
     public async Task Autorizar_exige_nuvem_https_e_desativar_corta()
     {
-        await Assert.ThrowsAsync<RegraNegocioException>(() => CelularesRepositorio.AutorizarAsync(B, 0, "Cel", "http://sem-https"));
-        await Assert.ThrowsAsync<RegraNegocioException>(() => CelularesRepositorio.AutorizarAsync(B, 0, " ", "https://x.exemplo"));
+        await Assert.ThrowsAsync<RegraNegocioException>(() => CelularesRepositorio.AutorizarAsync(B, BancoTeste.UsuarioId, "Cel", "http://sem-https"));
+        await Assert.ThrowsAsync<RegraNegocioException>(() => CelularesRepositorio.AutorizarAsync(B, BancoTeste.UsuarioId, " ", "https://x.exemplo"));
         var (ponte, cel) = await CelularAsync();
         await using var _ = ponte;
         var linha = (await CelularesRepositorio.ListarAsync(B)).Single(c => c.Id == cel.Id);

@@ -78,7 +78,6 @@ DECLARE r record;
 BEGIN
     IF to_regclass('econ.conexoes_autenticadas') IS NOT NULL THEN
         REVOKE INSERT, UPDATE ON econ.sessoes, econ.conexoes_autenticadas, econ.tentativas_login, econ.permissoes FROM econcenter_app;
-        GRANT UPDATE (ultimo_sinal_em) ON econ.sessoes TO econcenter_app;
     END IF;
     -- toda função SECURITY DEFINER do schema pertence ao dono sem login (nunca ao superusuário)
     FOR r IN SELECT p.oid::regprocedure AS f FROM pg_proc p WHERE p.pronamespace = 'econ'::regnamespace AND p.prosecdef
@@ -89,9 +88,36 @@ END $$;
 -- o dono precisa ver o início da conexão do app (pg_stat_activity) dentro das funções SECURITY DEFINER
 GRANT pg_read_all_stats TO econcenter_dono;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA econ TO econcenter_app;
--- V016: funções do schema só para o app (nada para PUBLIC)
-REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA econ FROM PUBLIC;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA econ TO econcenter_app, econcenter_dono;   -- o dono roda cascatas e a função de situação
+-- V016/V018: nada para PUBLIC; o dono executa tudo (cascatas e funções privilegiadas).
+-- O app recebe as funções que rodam com os direitos DELE (não dão poder nenhum) e, das privilegiadas (SECURITY DEFINER),
+-- só a lista fechada abaixo. Função privilegiada nova fica de fora até entrar nesta lista.
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA econ FROM PUBLIC, econcenter_app;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA econ TO econcenter_dono;
+DO $$
+DECLARE
+    r record;
+    v_lista constant text[] := ARRAY[
+        'econ.laudo_mudar_situacao(bigint,text,text,integer)',   -- V015: situação do laudo, confere permissão e motivo
+        'econ.login_parametros(text)',                            -- V017: salt e voltas para derivar a chave
+        'econ.entrar(text,text,text,text)',                       -- V017: confere a senha e cria a sessão
+        'econ.usar_sessao(text)',                                 -- V017: liga a conexão conferindo o código
+        'econ.usar_sessao_celular(text,bigint)',                  -- V017/V018: celular do próprio dono
+        'econ.sair()',                                            -- V017: encerra a sessão desta conexão
+        'econ.sinal()'                                            -- V018: app aberto renova a própria sessão
+    ];
+BEGIN
+    FOR r IN SELECT p.oid::regprocedure AS f, p.prosecdef,
+                    p.oid IN (SELECT to_regprocedure(x) FROM unnest(v_lista) x) AS na_lista
+               FROM pg_proc p WHERE p.pronamespace = 'econ'::regnamespace
+    LOOP
+        IF NOT r.prosecdef OR r.na_lista THEN
+            EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO econcenter_app', r.f);
+        END IF;
+    END LOOP;
+    IF to_regclass('econ.segredo_servidor') IS NOT NULL THEN
+        REVOKE ALL ON econ.segredo_servidor FROM econcenter_app;
+    END IF;
+END $$;
 
 ALTER ROLE econcenter_app SET search_path = econ, public;
 ALTER ROLE econcenter_app SET statement_timeout = '60s';

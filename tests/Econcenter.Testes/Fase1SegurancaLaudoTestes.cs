@@ -513,3 +513,126 @@ public class Fase1IdentidadeAutenticadaTestes
         Assert.Contains("sessão foi encerrada", erro.Message);
     }
 }
+
+/// <summary>
+/// V018 — ataques da quarta auditoria hostil, com a conexão real do app e sessões de verdade:
+/// ligar a conexão à sessão de outra pessoa, usar o celular de outra pessoa, funções privilegiadas fora da lista,
+/// conexão reaproveitada pelo pool, sessão sem sinal e descoberta de logins.
+/// </summary>
+public class Fase1SessaoSemAtalhoTestes
+{
+    private static BancoEconcenter B => BancoTeste.Banco;
+
+    private static async Task<object?> Em(BancoEconcenter b, string sql, params (string, object?)[] p)
+    {
+        await using var con = await b.AbrirAsync();
+        await using var cmd = new NpgsqlCommand(sql, con);
+        foreach (var (n, v) in p) cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+        return await cmd.ExecuteScalarAsync();
+    }
+
+    private static async Task<(BancoEconcenter Banco, long Id)> RecepcaoNoPcAsync()
+    {
+        var (id, login) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
+        var b = new BancoEconcenter(BancoTeste.StringConexao, "PC-RECEPCAO");
+        await BancoTeste.EntrarAsync(b, login, Fase1AutorizacaoBancoTestes.SenhaDeTeste);
+        return (b, id);
+    }
+
+    [FatoBanco]
+    public async Task Ataque1_ligar_a_conexao_na_sessao_do_administrador_e_recusado()
+    {
+        var (rec, recId) = await RecepcaoNoPcAsync();
+        await using var _ = rec;
+        var sessaoAdmin = await LaudoDeTeste.LongoAsync(B, "SELECT sessao_id FROM econ.conexoes_autenticadas WHERE pid = pg_backend_pid()");
+        await using var con = await rec.AbrirAsync();
+        await using (var c = new NpgsqlCommand("SELECT econ.vincular_conexao(@s, NULL)", con))
+        {
+            c.Parameters.AddWithValue("s", sessaoAdmin);
+            Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteNonQueryAsync())).SqlState);
+        }
+        await using (var c = new NpgsqlCommand("SELECT econ.usuario_atual()", con))
+            Assert.Equal(recId, (long)(await c.ExecuteScalarAsync())!);   // continua sendo a recepção
+    }
+
+    [FatoBanco]
+    public async Task Funcoes_privilegiadas_do_app_sao_so_as_da_lista()
+    {
+        var expostas = new List<string>();
+        await using (var con = await B.AbrirAsync())
+        await using (var c = new NpgsqlCommand("""
+            SELECT p.oid::regprocedure::text FROM pg_proc p
+             WHERE p.pronamespace = 'econ'::regnamespace AND p.prosecdef AND has_function_privilege(current_user, p.oid, 'EXECUTE')
+             ORDER BY 1
+            """, con))
+        await using (var r = await c.ExecuteReaderAsync())
+            while (await r.ReadAsync()) expostas.Add(r.GetString(0).Replace("econ.", ""));
+        Assert.Equal(["entrar(text,text,text,text)", "laudo_mudar_situacao(bigint,text,text,integer)", "login_parametros(text)",
+                      "sair()", "sinal()", "usar_sessao(text)", "usar_sessao_celular(text,bigint)"], expostas);
+    }
+
+    [FatoBanco]
+    public async Task Ataque3_celular_de_outra_pessoa_nao_vale_com_a_minha_sessao()
+    {
+        var (rec, _) = await RecepcaoNoPcAsync();
+        await using var __ = rec;
+        var (cel, _) = await Econcenter.Dados.Celular.CelularesRepositorio.AutorizarAsync(B, BancoTeste.UsuarioId, "Celular do administrador", "https://teste.local");
+        // com o código de sessão VERDADEIRO da recepção, pedir o celular do administrador: o banco recusa a ligação
+        var comoCelular = rec.ComoEstacao("Celular roubado");
+        await using (comoCelular)
+        {
+            comoCelular.DefinirCelular(cel.Id);
+            await Assert.ThrowsAsync<RegraNegocioException>(() => comoCelular.AbrirAsync());
+        }
+        // a ponte, com a recepção no PC, responde que o celular não é dela
+        await using var ponte = new Econcenter.Dados.Celular.PonteCelularLaco(rec);
+        var ativo = (await Econcenter.Dados.Celular.CelularesRepositorio.AtivosAsync(B)).Single(x => x.Id == cel.Id);
+        var resp = await ponte.AtenderAsync(ativo, new System.Text.Json.Nodes.JsonObject { ["id"] = "x1", ["t"] = "fila" }, default);
+        Assert.False(resp["ok"]!.GetValue<bool>());
+        Assert.Contains("dono dele", resp["erro"]!.GetValue<string>());
+    }
+
+    [FatoBanco]
+    public async Task Conexao_reaproveitada_pelo_pool_nao_herda_a_sessao()
+    {
+        await using var pc = new BancoEconcenter(BancoTeste.StringConexao, "PC-POOL");
+        var (_, login) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
+        var id = await BancoTeste.EntrarAsync(pc, login, Fase1AutorizacaoBancoTestes.SenhaDeTeste);
+        int pid;
+        await using (var con = await pc.AbrirAsync())
+        {
+            pid = con.ProcessID;
+            await using var c = new NpgsqlCommand("SELECT econ.usuario_atual()", con);
+            Assert.Equal(id, (long)(await c.ExecuteScalarAsync())!);
+        }
+        pc.DefinirSessao(null);   // saiu (ou trocou de pessoa): a mesma conexão física volta do pool sem ninguém
+        await using (var con = await pc.AbrirAsync())
+        {
+            Assert.Equal(pid, con.ProcessID);
+            await using var c = new NpgsqlCommand("SELECT econ.usuario_atual()", con);
+            Assert.IsType<DBNull>(await c.ExecuteScalarAsync());
+        }
+    }
+
+    [FatoBanco]
+    public async Task Sinal_renova_so_a_propria_sessao_e_app_nao_mexe_em_sessoes()
+    {
+        Assert.True((bool)(await Em(B, "SELECT econ.sinal()"))!);
+        Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => Em(B, "UPDATE econ.sessoes SET ultimo_sinal_em = now()"))).SqlState);
+        Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => Em(B, "SELECT valor FROM econ.segredo_servidor"))).SqlState);
+        // a regra de validade: 15 minutos sem sinal = sessão morta
+        Assert.False((bool)(await Em(B, "SELECT econ.sessao_viva(NULL, now() - interval '1 hour', now() - interval '16 minutes')"))!);
+        Assert.True((bool)(await Em(B, "SELECT econ.sessao_viva(NULL, now() - interval '9 hours', now() - interval '1 minute')"))!);
+        Assert.False((bool)(await Em(B, "SELECT econ.sessao_viva(now(), now(), now())"))!);
+    }
+
+    [FatoBanco]
+    public async Task Login_inexistente_nao_se_revela_pelo_salt()
+    {
+        var a = (string)(await Em(B, "SELECT salt FROM econ.login_parametros('ninguem_aqui_123')"))!;
+        Assert.Equal(a, (string)(await Em(B, "SELECT salt FROM econ.login_parametros('NINGUEM_AQUI_123')"))!);   // estável
+        var formulaAntiga = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes("econcenter:ninguem_aqui_123"))[..16]);
+        Assert.NotEqual(formulaAntiga, a);
+    }
+}
