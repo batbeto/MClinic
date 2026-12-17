@@ -17,6 +17,19 @@ BEGIN
 END $$;
 
 ALTER ROLE econcenter_app WITH PASSWORD :'senha_app' CONNECTION LIMIT 40;
+-- V016: atributos explícitos a cada execução (um papel que já existia com poderes demais é corrigido aqui)
+ALTER ROLE econcenter_app  NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS LOGIN;
+ALTER ROLE econcenter_dono NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOLOGIN;
+DO $$
+DECLARE r record;
+BEGIN
+    -- o app não pode ser membro de nenhum papel (nem do dono): nada de SET ROLE
+    FOR r IN SELECT g.rolname FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid JOIN pg_roles u ON u.oid = m.member
+              WHERE u.rolname = 'econcenter_app'
+    LOOP
+        EXECUTE format('REVOKE %I FROM econcenter_app', r.rolname);
+    END LOOP;
+END $$;
 
 ALTER SCHEMA econ OWNER TO econcenter_dono;
 DO $$
@@ -53,7 +66,7 @@ BEGIN
           FROM information_schema.columns
          WHERE table_schema = 'econ' AND table_name = 'laudos' AND is_generated = 'NEVER'
            AND column_name NOT IN ('id', 'status', 'pronto_em', 'pronto_por', 'assinado_em', 'assinado_por',
-                                   'atendimento_exame_id', 'atendimento_id', 'paciente_id', 'id_publico');
+                                   'atendimento_exame_id', 'atendimento_id', 'paciente_id', 'id_publico', 'identidade_travada');
         EXECUTE format('GRANT UPDATE (%s) ON econ.laudos TO econcenter_app', v_colunas);
         REVOKE INSERT, UPDATE ON econ.laudo_transicoes FROM econcenter_app;
         REVOKE INSERT ON econ.integridade_pendencias FROM econcenter_app;
@@ -61,7 +74,9 @@ BEGIN
     END IF;
 END $$;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA econ TO econcenter_app;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA econ TO econcenter_app;
+-- V016: funções do schema só para o app (nada para PUBLIC)
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA econ FROM PUBLIC;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA econ TO econcenter_app, econcenter_dono;   -- o dono roda cascatas e a função de situação
 
 ALTER ROLE econcenter_app SET search_path = econ, public;
 ALTER ROLE econcenter_app SET statement_timeout = '60s';

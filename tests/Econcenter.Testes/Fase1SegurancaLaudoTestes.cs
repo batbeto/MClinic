@@ -313,10 +313,10 @@ public class Fase1AutorizacaoBancoTestes
             c.Parameters.AddWithValue("l", t.Laudo);
             await c.ExecuteScalarAsync();
         }
-        var incluir = Executar("INSERT INTO econ.laudo_linhas (laudo_id, laudo_estrutura_id, texto_final, ordem) VALUES (@l, @e, 'linha atrasada', 9)",
+        await using var conIncluir = await B.AbrirAsync();
+        var incluir = ExecutarEm(conIncluir, "INSERT INTO econ.laudo_linhas (laudo_id, laudo_estrutura_id, texto_final, ordem) VALUES (@l, @e, 'linha atrasada', 9)",
             ("l", t.Laudo), ("e", t.Figado));
-        await Task.Delay(400);
-        Assert.False(incluir.IsCompleted);          // esperando a outra transação
+        await EsperarBloqueioAsync(conIncluir.ProcessID, incluir);   // esperando a outra transação
         await txPronto.CommitAsync();
         var ex = await Assert.ThrowsAsync<PostgresException>(() => incluir);
         Assert.Equal("ECON-LAU-04", ex.Hint);
@@ -331,12 +331,75 @@ public class Fase1AutorizacaoBancoTestes
             c.Parameters.AddWithValue("e", t2.Figado);
             await c.ExecuteNonQueryAsync();
         }
-        var pronto = Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t2.Laudo));
-        await Task.Delay(400);
-        Assert.False(pronto.IsCompleted);
+        await using var conMarca = await B.AbrirAsync();
+        var pronto = ExecutarEm(conMarca, "SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t2.Laudo));
+        await EsperarBloqueioAsync(conMarca.ProcessID, pronto);
         await txEdita.CommitAsync();
         await pronto;
         Assert.Equal(1L, await Longo("SELECT count(*) FROM econ.laudo_linhas WHERE laudo_id = @l AND texto_final = 'linha a tempo'", ("l", t2.Laudo)));
+    }
+
+    private static async Task<object?> ExecutarEm(NpgsqlConnection con, string sql, params (string, object?)[] p)
+    {
+        await using var cmd = new NpgsqlCommand(sql, con);
+        foreach (var (n, v) in p) cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+        return await cmd.ExecuteScalarAsync();
+    }
+
+    /// <summary>Barreira explícita: espera (até 10 s) o PostgreSQL mostrar a conexão parada num bloqueio; falha se terminar antes.</summary>
+    private static async Task EsperarBloqueioAsync(int pid, Task operacao)
+    {
+        var limite = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < limite)
+        {
+            Assert.False(operacao.IsCompleted, "a operação terminou sem esperar a outra transação");
+            if ((string?)await Executar("SELECT wait_event_type FROM pg_stat_activity WHERE pid = @p", ("p", pid)) == "Lock") return;
+            await Task.Delay(25);
+        }
+        Assert.Fail("a conexão não ficou esperando o bloqueio em 10 s");
+    }
+
+    [FatoBanco]
+    public async Task Retificar_nao_troca_paciente_nem_exame()
+    {
+        var t = await LaudoDeTeste.NovoAsync(B);
+        var outro = await Longo("INSERT INTO econ.pacientes (nome) VALUES ('Outro paciente') RETURNING id");
+        var at = (long)(await Executar("SELECT atendimento_id FROM econ.laudos WHERE id = @l", ("l", t.Laudo)))!;
+        var ae = (long)(await Executar("SELECT atendimento_exame_id FROM econ.laudos WHERE id = @l", ("l", t.Laudo)))!;
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t.Laudo));
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'assinado')", ("l", t.Laudo));
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Retificar a conclusão')", ("l", t.Laudo));   // em rascunho de novo
+        Assert.Equal("ECON-LAU-03", (await Falha("UPDATE econ.atendimentos SET paciente_id = @p WHERE id = @a", ("p", outro), ("a", at))).Hint);
+        Assert.Equal("ECON-LAU-03", (await Falha("UPDATE econ.atendimento_exames SET exame_avulso_nome = 'Tireoide' WHERE id = @e", ("e", ae))).Hint);
+        Assert.Equal("42501", (await Falha("UPDATE econ.laudos SET identidade_travada = false WHERE id = @l", ("l", t.Laudo))).SqlState);
+        // o conteúdo, sim, pode ser corrigido na retificação
+        await Executar("UPDATE econ.laudo_linhas SET texto_final = 'corrigido' WHERE id = @x", ("x", t.LinhasFigado[0]));
+
+        // laudo que nunca saiu do rascunho: a recepção ainda corrige o paciente
+        var novo = await LaudoDeTeste.NovoAsync(B);
+        var atNovo = (long)(await Executar("SELECT atendimento_id FROM econ.laudos WHERE id = @l", ("l", novo.Laudo)))!;
+        await Executar("UPDATE econ.atendimentos SET paciente_id = @p WHERE id = @a", ("p", outro), ("a", atNovo));
+        Assert.Equal(outro, await Longo("SELECT paciente_id FROM econ.laudos WHERE id = @l", ("l", novo.Laudo)));
+    }
+
+    [FatoBanco]
+    public async Task Papel_do_app_nao_vira_dono_nem_desliga_gatilhos()
+    {
+        Assert.Equal("f f f f f f", (string?)await Executar("""
+            SELECT concat_ws(' ', rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls,
+                             pg_has_role(current_user, 'econcenter_dono', 'MEMBER'))
+              FROM pg_roles WHERE rolname = current_user
+            """) is { } x ? x.Replace("false", "f").Replace("true", "t") : null);
+        Assert.Equal("42501", (await Falha("SET ROLE econcenter_dono")).SqlState);
+        Assert.Equal("42501", (await Falha("ALTER TABLE econ.laudos DISABLE TRIGGER tg_08_conteudo_travado")).SqlState);
+        Assert.Equal("42501", (await Falha("UPDATE econ.laudos SET status = 'assinado' WHERE id = -1")).SqlState);
+        // a função privilegiada não fica aberta a PUBLIC
+        Assert.Equal(0L, await Longo("""
+            SELECT count(*) FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+             WHERE p.oid = 'econ.laudo_mudar_situacao(bigint, text, text, integer)'::regprocedure AND a.grantee = 0
+            """));
+        Assert.Equal("econcenter_dono", (string?)await Executar(
+            "SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid = 'econ.laudo_mudar_situacao(bigint, text, text, integer)'::regprocedure"));
     }
 
     [FatoBanco]
