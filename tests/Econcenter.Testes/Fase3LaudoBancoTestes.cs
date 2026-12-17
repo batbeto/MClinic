@@ -69,7 +69,7 @@ public class Fase3LaudoBancoTestes
         await Assert.ThrowsAsync<RegraNegocioException>(() => LaudoRepositorio.SalvarAsync(B, relido));   // pronto não se edita
 
         // Reabrir e marcar pronto de novo → duas versões "pronto"
-        await LaudoRepositorio.ReabrirAsync(B, relido, podeRetificar: false);
+        await LaudoRepositorio.ReabrirAsync(B, relido, podeRetificar: false, "Corrigir a medida do rim");
         await LaudoRepositorio.MarcarProntoAsync(B, relido);
 
         // Médica: enviar e assinar → Finalizou; aparece nos anteriores do paciente
@@ -80,7 +80,7 @@ public class Fase3LaudoBancoTestes
         Assert.Contains(anteriores, a => a.LaudoId == l.Id && a.Texto.Contains("Esteatose hepática leve."));
 
         var final = (await LaudoRepositorio.LerAsync(B, l.Id))!;
-        await Assert.ThrowsAsync<RegraNegocioException>(() => LaudoRepositorio.ReabrirAsync(B, final, podeRetificar: false));
+        await Assert.ThrowsAsync<RegraNegocioException>(() => LaudoRepositorio.ReabrirAsync(B, final, podeRetificar: false, "Retificar a conclusão"));
 
         // Finalizou sai da fila (fica em "Finalizados hoje")
         Assert.DoesNotContain(StatusAtendimento.Finalizado, StatusAtendimento.NaFilaDeLaudos);
@@ -88,7 +88,7 @@ public class Fase3LaudoBancoTestes
                         f => f.AtendimentoId == at && f.Status == StatusAtendimento.Finalizado);
 
         // Retificar: quem pode reabre o assinado → atendimento volta para Laudo; assinar de novo → Finalizou
-        await LaudoRepositorio.ReabrirAsync(B, final, podeRetificar: true);
+        await LaudoRepositorio.ReabrirAsync(B, final, podeRetificar: true, "Retificar a conclusão");
         Assert.Equal(StatusAtendimento.Laudo, (await AgendaRepositorio.ObterAsync(B, at))!.Status);
         Assert.Equal(at, await LaudoRepositorio.AtendimentoDoExameAsync(B, ae));
         final.Conclusao = "esteatose hepática moderada";

@@ -331,10 +331,10 @@ public static class MarinaRepositorio
         return v;
     }
 
-    public static async Task<int> ReabrirAsync(BancoEconcenter banco, LaudoEdicao l, bool podeRetificar, QuemPediu quem, CancellationToken ct = default)
+    public static async Task<int> ReabrirAsync(BancoEconcenter banco, LaudoEdicao l, bool podeRetificar, string motivo, QuemPediu quem, CancellationToken ct = default)
     {
-        var v = await LaudoRepositorio.ReabrirAsync(banco, l, podeRetificar, ct);
-        await RegistrarAsync(banco, l.Id, "reabrir", "Laudo reaberto", quem, ct);
+        var v = await LaudoRepositorio.ReabrirAsync(banco, l, podeRetificar, motivo, ct);
+        await RegistrarAsync(banco, l.Id, "reabrir", "Laudo reaberto: " + motivo.Trim(), quem, ct);
         return v;
     }
 

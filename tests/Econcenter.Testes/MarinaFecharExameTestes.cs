@@ -95,7 +95,7 @@ public class MarinaFecharExameTestes
         await ImpressaoRepositorio.MudarAsync(B, id, v, EstadoImpressao.Concluido, null, Clique);
 
         l = (await LaudoRepositorio.LerAsync(B, t.Laudo))!;
-        await MarinaRepositorio.ReabrirAsync(B, l, podeRetificar: true, Clique);
+        await MarinaRepositorio.ReabrirAsync(B, l, podeRetificar: true, "Corrigir o lado do cisto", Clique);
         var acoes = (await MarinaRepositorio.HistoricoDetalhadoAsync(B, t.Laudo)).Select(h => h.Acao).ToList();
         Assert.Equal(["reabrir", "imprimir", "finalizar"], acoes.Take(3));
     }

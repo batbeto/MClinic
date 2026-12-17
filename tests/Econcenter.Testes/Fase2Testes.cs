@@ -196,14 +196,14 @@ public class Fase2BancoTestes
 
         // Laudo pronto → Laudo; assinado (único exame) → Finalizou
         await using var con = await B.AbrirAsync();
-        // (V014: laudo novo começa em rascunho e só então fica pronto)
-        await using (var c = new NpgsqlCommand("INSERT INTO econ.laudos (atendimento_exame_id) VALUES (@ae); UPDATE econ.laudos SET status = 'pronto' WHERE atendimento_exame_id = @ae", con))
+        // (V014: laudo novo começa em rascunho; V015: a situação só muda pela função do banco)
+        await using (var c = new NpgsqlCommand("INSERT INTO econ.laudos (atendimento_exame_id) VALUES (@ae); SELECT econ.laudo_mudar_situacao(id, 'pronto') FROM econ.laudos WHERE atendimento_exame_id = @ae", con))
         {
             c.Parameters.AddWithValue("ae", ae);
             await c.ExecuteNonQueryAsync();
         }
         Assert.Equal(StatusAtendimento.Laudo, (await AgendaRepositorio.ObterAsync(B, at))!.Status);
-        await using (var c = new NpgsqlCommand("UPDATE econ.laudos SET status = 'assinado' WHERE atendimento_exame_id = @ae", con))
+        await using (var c = new NpgsqlCommand("SELECT econ.laudo_mudar_situacao(id, 'assinado') FROM econ.laudos WHERE atendimento_exame_id = @ae", con))
         {
             c.Parameters.AddWithValue("ae", ae);
             await c.ExecuteNonQueryAsync();

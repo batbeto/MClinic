@@ -196,9 +196,21 @@
                                     <span style="font-weight: 600; color: #0B5554">Este laudo está @StatusLaudo.Rotulo(laudo.Status). O texto foi guardado para comparações futuras.</span>
                                     @if (travadoPor is null && (laudo.Status is StatusLaudo.Pronto or StatusLaudo.ComMedica || Usuario.Pode(Permissoes.LdRetificar)))
                                     {
-                                        <button type="button" class="btn2" @onclick="Reabrir">@(laudo.Status is StatusLaudo.Assinado or StatusLaudo.Entregue ? "Reabrir para retificar" : "Reabrir para corrigir")</button>
+                                        @if (!pedindoMotivo)
+                                        {
+                                            <button type="button" class="btn2" @onclick="PedirMotivo">@(laudo.Status is StatusLaudo.Assinado or StatusLaudo.Entregue ? "Reabrir para retificar" : "Reabrir para corrigir")</button>
+                                        }
                                     }
                                 </div>
+                                @if (pedindoMotivo)
+                                {
+                                    <div class="linha">
+                                        <label for="motivo-reabrir">Motivo (fica registrado)</label>
+                                        <input id="motivo-reabrir" @bind="motivoReabrir" @bind:event="oninput" maxlength="300" style="flex: 1" />
+                                        <button type="button" class="btn" disabled="@(Ocupado || motivoReabrir.Trim().Length < 5)" @onclick="Reabrir">Reabrir</button>
+                                        <button type="button" class="btn2" @onclick="() => pedindoMotivo = false">Cancelar</button>
+                                    </div>
+                                }
                             }
                         </div>
                     </section>
@@ -396,6 +408,10 @@
     private string estadoSalvo = "";
     private CancellationTokenSource? salvando;
     private bool comparando, mesmoTipo = true, todosNoPdf;
+    // Reabrir pede o motivo (V015: a função do banco exige e registra em laudo_transicoes)
+    private bool pedindoMotivo;
+    private string motivoReabrir = "";
+    private void PedirMotivo() { pedindoMotivo = true; motivoReabrir = ""; }
     private int escolhido;
     private IReadOnlyList<byte[]>? previa;
 
@@ -532,6 +548,7 @@
     private async Task AbrirExame(ExameParaLaudar e)
     {
         await SairDoLaudo();
+        pedindoMotivo = false;
         await Executar(async () =>
         {
             var aberto = await LaudoRepositorio.AbrirAsync(Banco, e.AtendimentoExameId, Usuario.Id);
@@ -641,7 +658,8 @@
         var retificando = l.Status is StatusLaudo.Assinado or StatusLaudo.Entregue;
         var ok = await Executar(async () =>
         {
-            await MarinaRepositorio.ReabrirAsync(Banco, l, Usuario.Pode(Permissoes.LdRetificar), NoPc);   // histórico "reabrir"
+            await MarinaRepositorio.ReabrirAsync(Banco, l, Usuario.Pode(Permissoes.LdRetificar), motivoReabrir, NoPc);   // histórico "reabrir"
+            pedindoMotivo = false;
             await CarregarAsync();
         }, retificando
             ? $"Laudo de {l.Exame} reaberto para retificar. O texto assinado fica guardado; o atendimento voltou para Laudo e finaliza de novo ao assinar."

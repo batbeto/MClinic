@@ -83,7 +83,7 @@ public class MarinaBancoTestes
         var (laudo, _, _) = await NovoLaudoAsync();
         Assert.Equal("23514", (await FalhaAsync("INSERT INTO econ.laudo_impressoes (laudo_id, estado, pedido_em) VALUES (@l, 'na_fila', 'celular')", ("l", laudo))).SqlState);
 
-        await Executar("UPDATE econ.laudos SET status = 'pronto' WHERE id = @l", ("l", laudo));
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", laudo));
         var imp = await Longo("INSERT INTO econ.laudo_impressoes (laudo_id, estado, pedido_em) VALUES (@l, 'na_fila', 'celular') RETURNING id", ("l", laudo));
         Assert.Equal(1L, await Longo("SELECT count(*) FROM econ.vw_fila_impressao WHERE laudo_id = @l", ("l", laudo)));
         Assert.Equal("23505", (await FalhaAsync("INSERT INTO econ.laudo_impressoes (laudo_id, estado) VALUES (@l, 'na_fila')", ("l", laudo))).SqlState);   // uma vez só na fila
@@ -102,8 +102,8 @@ public class MarinaBancoTestes
     public async Task Laudo_assinado_nao_recebe_sugestao()
     {
         var (laudo, est, _) = await NovoLaudoAsync();
-        await Executar("UPDATE econ.laudos SET status = 'pronto' WHERE id = @l", ("l", laudo));
-        await Executar("UPDATE econ.laudos SET status = 'assinado' WHERE id = @l", ("l", laudo));
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", laudo));
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'assinado')", ("l", laudo));
         Assert.Equal("23514", (await FalhaAsync("INSERT INTO econ.marina_propostas (laudo_id, origem, tipo, estrutura_id, destino) VALUES (@l, 'pc', 'mover_estrutura', @e, 'inicio')",
             ("l", laudo), ("e", est))).SqlState);
     }

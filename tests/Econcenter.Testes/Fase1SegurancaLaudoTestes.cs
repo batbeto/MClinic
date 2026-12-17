@@ -138,7 +138,7 @@ public class Fase1SegurancaLaudoBancoTestes
         Assert.Equal(certo, await Longo("SELECT paciente_id FROM econ.laudos WHERE id = @l", ("l", laudo)));
         Assert.Equal(certo, await Longo("SELECT paciente_id FROM econ.atendimento_exames WHERE id = @e", ("e", a.Exame)));
 
-        await Executar("UPDATE econ.laudos SET status = 'pronto' WHERE id = @l", ("l", laudo));
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", laudo));
         var e1 = await Falha("UPDATE econ.atendimentos SET paciente_id = @p WHERE id = @a", ("p", a.Paciente), ("a", a.Atendimento));
         Assert.Equal(("23514", "ECON-LAU-03"), (e1.SqlState, e1.Hint));
         var e2 = await Falha("UPDATE econ.atendimento_exames SET exame_avulso_nome = 'Pélvico' WHERE id = @e", ("e", a.Exame));
@@ -156,17 +156,18 @@ public class Fase1SegurancaLaudoBancoTestes
         var a = await AtendimentoAsync("Ciclo");
         Assert.Equal("ECON-LAU-02", (await Falha("INSERT INTO econ.laudos (atendimento_exame_id, status) VALUES (@e, 'assinado')", ("e", a.Exame))).Hint);
         var laudo = await Longo("INSERT INTO econ.laudos (atendimento_exame_id) VALUES (@e) RETURNING id", ("e", a.Exame));
-        Assert.Equal("ECON-LAU-02", (await Falha("UPDATE econ.laudos SET status = 'assinado' WHERE id = @l", ("l", laudo))).Hint);
-        await Executar("UPDATE econ.laudos SET status = 'pronto' WHERE id = @l", ("l", laudo));
-        await Executar("UPDATE econ.laudos SET status = 'assinado' WHERE id = @l", ("l", laudo));
-        Assert.Equal("ECON-LAU-02", (await Falha("UPDATE econ.laudos SET status = 'pronto' WHERE id = @l", ("l", laudo))).Hint);
+        Assert.Equal("ECON-LAU-02", (await Falha("SELECT econ.laudo_mudar_situacao(@l, 'assinado')", ("l", laudo))).Hint);
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", laudo));
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'assinado')", ("l", laudo));
+        Assert.Equal("ECON-LAU-02", (await Falha("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", laudo))).Hint);
     }
 
     [FatoBanco]
     public async Task F09_conteudo_travado_fora_do_rascunho_ate_reabrir()
     {
         var t = await LaudoDeTeste.NovoAsync(B);
-        await Executar("UPDATE econ.laudos SET status = 'pronto', texto_final = 'TEXTO' WHERE id = @l", ("l", t.Laudo));
+        await Executar("UPDATE econ.laudos SET texto_final = 'TEXTO' WHERE id = @l", ("l", t.Laudo));
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t.Laudo));
         Assert.Equal("ECON-LAU-04", (await Falha("UPDATE econ.laudos SET impressao_diagnostica = 'Outra coisa.' WHERE id = @l", ("l", t.Laudo))).Hint);
         Assert.Equal("ECON-LAU-04", (await Falha("UPDATE econ.laudo_linhas SET texto_final = 'mudou' WHERE id = @x", ("x", t.LinhasFigado[0]))).Hint);
         Assert.Equal("ECON-LAU-04", (await Falha("INSERT INTO econ.laudo_linhas (laudo_id, laudo_estrutura_id, texto_final, ordem) VALUES (@l, @e, 'nova', 9)",
@@ -174,8 +175,8 @@ public class Fase1SegurancaLaudoBancoTestes
         Assert.Equal("ECON-LAU-04", (await Falha("UPDATE econ.laudo_estruturas SET titulo_impresso = 'X' WHERE id = @e", ("e", t.Baco))).Hint);
         // o que não é conteúdo continua livre (trava "em edição" entre computadores)
         await Executar("UPDATE econ.laudos SET em_edicao_por = NULL, em_edicao_desde = NULL WHERE id = @l", ("l", t.Laudo));
-        // reabriu: volta a editar
-        await Executar("UPDATE econ.laudos SET status = 'rascunho' WHERE id = @l", ("l", t.Laudo));
+        // reabriu (com motivo, pela função): volta a editar
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Corrigir a ecotextura')", ("l", t.Laudo));
         await Executar("UPDATE econ.laudo_linhas SET texto_final = 'mudou' WHERE id = @x", ("x", t.LinhasFigado[0]));
     }
 
@@ -199,5 +200,149 @@ public class Fase1SegurancaLaudoBancoTestes
         await LaudoRepositorio.MarcarProntoAsync(B, pc1);
         await Assert.ThrowsAsync<ConflitoEdicaoException>(() => LaudoRepositorio.MarcarProntoAsync(B, pc2));
         Assert.Equal(1L, await Longo("SELECT count(*) FROM econ.laudo_versoes WHERE laudo_id = @l AND motivo = 'pronto'", ("l", t.Laudo)));
+    }
+}
+
+/// <summary>
+/// V015 — ataques da auditoria hostil da V014, feitos com a conexão real do app (econcenter_app, sem DDL):
+/// reabrir por SQL direto, usuário sem permissão, motivo, laudo inativo trocando de paciente e concorrência.
+/// </summary>
+public class Fase1AutorizacaoBancoTestes
+{
+    private static BancoEconcenter B => BancoTeste.Banco;
+    private static Task<long> Longo(string sql, params (string, object?)[] p) => LaudoDeTeste.LongoAsync(B, sql, p);
+    private static Task<object?> Executar(string sql, params (string, object?)[] p) => LaudoDeTeste.ExecutarAsync(B, sql, p);
+    private static async Task<PostgresException> Falha(string sql, params (string, object?)[] p) =>
+        await Assert.ThrowsAsync<PostgresException>(() => Executar(sql, p));
+
+    private static async Task<object?> ComoUsuario(long usuario, string sql, params (string, object?)[] p)
+    {
+        await using var con = await B.AbrirAsync();
+        await using (var c = new NpgsqlCommand("SELECT set_config('econ.usuario_id', @u, false)", con))
+        {
+            c.Parameters.AddWithValue("u", usuario.ToString());
+            await c.ExecuteNonQueryAsync();
+        }
+        await using var cmd = new NpgsqlCommand(sql, con);
+        foreach (var (n, v) in p) cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+        return await cmd.ExecuteScalarAsync();
+    }
+
+    private static async Task<long> UsuarioDoPerfilAsync(string perfil) => await Longo("""
+        INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id)
+        SELECT 'Teste ' || @p, 'teste_' || md5(random()::text), 'x', id FROM econ.perfis WHERE nome ILIKE @p || '%' ORDER BY id LIMIT 1
+        RETURNING id
+        """, ("p", perfil));
+
+    [FatoBanco]
+    public async Task Testes_rodam_como_o_usuario_real_do_app()
+    {
+        Assert.Equal("econcenter_app", (string?)await Executar("SELECT current_user"));
+        Assert.False((bool)(await Executar("SELECT rolsuper FROM pg_roles WHERE rolname = current_user"))!);
+    }
+
+    [FatoBanco]
+    public async Task App_nao_muda_situacao_por_SQL_direto()
+    {
+        var t = await LaudoDeTeste.NovoAsync(B);
+        Assert.Equal("42501", (await Falha("UPDATE econ.laudos SET status = 'pronto' WHERE id = @l", ("l", t.Laudo))).SqlState);
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t.Laudo));
+        // reabrir e editar na mesma transação por SQL direto: o primeiro passo já é recusado
+        Assert.Equal("42501", (await Falha("UPDATE econ.laudos SET status = 'rascunho' WHERE id = @l; UPDATE econ.laudos SET texto_final = 'x' WHERE id = @l",
+            ("l", t.Laudo))).SqlState);
+        Assert.Equal("42501", (await Falha("UPDATE econ.laudos SET assinado_por = 0, assinado_em = now() WHERE id = @l", ("l", t.Laudo))).SqlState);
+        // o registro das mudanças é só da função
+        Assert.Equal("42501", (await Falha("INSERT INTO econ.laudo_transicoes (laudo_id, de, para) VALUES (@l, 'pronto', 'rascunho')", ("l", t.Laudo))).SqlState);
+        Assert.Equal("42501", (await Falha("UPDATE econ.laudo_transicoes SET motivo = 'x' WHERE laudo_id = @l", ("l", t.Laudo))).SqlState);
+    }
+
+    [FatoBanco]
+    public async Task Sem_permissao_nao_assina_nem_retifica_e_reabrir_exige_motivo()
+    {
+        var recepcao = await UsuarioDoPerfilAsync("Recep");
+        var t = await LaudoDeTeste.NovoAsync(B);
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t.Laudo));
+        var semAssinar = await Assert.ThrowsAsync<PostgresException>(() => ComoUsuario(recepcao, "SELECT econ.laudo_mudar_situacao(@l, 'assinado')", ("l", t.Laudo)));
+        Assert.Equal("ECON-LAU-06", semAssinar.Hint);
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'assinado')", ("l", t.Laudo));     // administrador assina
+
+        var semRetificar = await Assert.ThrowsAsync<PostgresException>(() =>
+            ComoUsuario(recepcao, "SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Quero mudar o texto')", ("l", t.Laudo)));
+        Assert.Equal("ECON-LAU-06", semRetificar.Hint);
+        // sem usuário na sessão também não
+        Assert.Equal("ECON-LAU-06", (await Assert.ThrowsAsync<PostgresException>(() =>
+            ComoUsuario(999_999, "SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Quero mudar o texto')", ("l", t.Laudo)))).Hint);
+
+        Assert.Equal("ECON-LAU-07", (await Falha("SELECT econ.laudo_mudar_situacao(@l, 'rascunho')", ("l", t.Laudo))).Hint);
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Lado do cisto estava trocado')", ("l", t.Laudo));
+        Assert.Equal(1L, await Longo("""
+            SELECT count(*) FROM econ.laudo_transicoes
+             WHERE laudo_id = @l AND de = 'assinado' AND para = 'rascunho' AND motivo = 'Lado do cisto estava trocado' AND usuario_id = 0
+            """, ("l", t.Laudo)));
+        Assert.Equal(3L, await Longo("SELECT count(*) FROM econ.laudo_transicoes WHERE laudo_id = @l", ("l", t.Laudo)));   // pronto, assinado, rascunho
+    }
+
+    [FatoBanco]
+    public async Task Laudo_que_saiu_do_rascunho_nao_troca_de_paciente_mesmo_desativado()
+    {
+        var t = await LaudoDeTeste.NovoAsync(B);
+        var outro = await Longo("INSERT INTO econ.pacientes (nome) VALUES ('Outro paciente') RETURNING id");
+        var (at, pacienteOriginal) = ((long)(await Executar("SELECT atendimento_id FROM econ.laudos WHERE id = @l", ("l", t.Laudo)))!,
+                                      (long)(await Executar("SELECT paciente_id FROM econ.laudos WHERE id = @l", ("l", t.Laudo)))!);
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t.Laudo));
+        await Executar("UPDATE econ.laudos SET ativo = false WHERE id = @l", ("l", t.Laudo));   // pronto pode ser desativado
+        Assert.Equal("ECON-LAU-03", (await Falha("UPDATE econ.atendimentos SET paciente_id = @p WHERE id = @a", ("p", outro), ("a", at))).Hint);
+        Assert.Equal(pacienteOriginal, await Longo("SELECT paciente_id FROM econ.laudos WHERE id = @l", ("l", t.Laudo)));
+
+        // assinado não é desativado
+        var t2 = await LaudoDeTeste.NovoAsync(B);
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t2.Laudo));
+        await Executar("SELECT econ.laudo_mudar_situacao(@l, 'assinado')", ("l", t2.Laudo));
+        Assert.Equal("ECON-LAU-04", (await Falha("UPDATE econ.laudos SET ativo = false WHERE id = @l", ("l", t2.Laudo))).Hint);
+    }
+
+    [FatoBanco]
+    public async Task Concorrencia_editar_enquanto_outro_marca_pronto()
+    {
+        // 1) quem marca pronto chega primeiro e ainda não confirmou: a inclusão espera e depois é recusada
+        var t = await LaudoDeTeste.NovoAsync(B);
+        await using var conPronto = await B.AbrirAsync();
+        await using var txPronto = await conPronto.BeginTransactionAsync();
+        await using (var c = new NpgsqlCommand("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", conPronto, txPronto))
+        {
+            c.Parameters.AddWithValue("l", t.Laudo);
+            await c.ExecuteScalarAsync();
+        }
+        var incluir = Executar("INSERT INTO econ.laudo_linhas (laudo_id, laudo_estrutura_id, texto_final, ordem) VALUES (@l, @e, 'linha atrasada', 9)",
+            ("l", t.Laudo), ("e", t.Figado));
+        await Task.Delay(400);
+        Assert.False(incluir.IsCompleted);          // esperando a outra transação
+        await txPronto.CommitAsync();
+        var ex = await Assert.ThrowsAsync<PostgresException>(() => incluir);
+        Assert.Equal("ECON-LAU-04", ex.Hint);
+
+        // 2) a edição chega primeiro e ainda não confirmou: marcar pronto espera e entra depois, com a linha incluída
+        var t2 = await LaudoDeTeste.NovoAsync(B);
+        await using var conEdita = await B.AbrirAsync();
+        await using var txEdita = await conEdita.BeginTransactionAsync();
+        await using (var c = new NpgsqlCommand("INSERT INTO econ.laudo_linhas (laudo_id, laudo_estrutura_id, texto_final, ordem) VALUES (@l, @e, 'linha a tempo', 9)", conEdita, txEdita))
+        {
+            c.Parameters.AddWithValue("l", t2.Laudo);
+            c.Parameters.AddWithValue("e", t2.Figado);
+            await c.ExecuteNonQueryAsync();
+        }
+        var pronto = Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t2.Laudo));
+        await Task.Delay(400);
+        Assert.False(pronto.IsCompleted);
+        await txEdita.CommitAsync();
+        await pronto;
+        Assert.Equal(1L, await Longo("SELECT count(*) FROM econ.laudo_linhas WHERE laudo_id = @l AND texto_final = 'linha a tempo'", ("l", t2.Laudo)));
+    }
+
+    [FatoBanco]
+    public async Task Dados_antigos_inconsistentes_ficam_listados()
+    {
+        Assert.Equal(0L, await Longo("SELECT count(*) FROM econ.integridade_pendencias WHERE resolvido_em IS NULL AND tabela = 'laudo_linhas'"));
+        Assert.Equal("42501", (await Falha("INSERT INTO econ.integridade_pendencias (tabela, registro_id, regra) VALUES ('x', 1, 'y')")).SqlState);
     }
 }

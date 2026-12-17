@@ -171,10 +171,17 @@ public static class EntregaResultado
         if (enviados > 0)
         {
             await using var con = await banco.AbrirAsync(ct);
-            await Repositorios.Sql.ExecAsync(con, null, """
-                UPDATE econ.laudos l SET status = 'entregue'
-                  FROM econ.atendimento_exames ae WHERE ae.id = l.atendimento_exame_id AND ae.atendimento_id = @a AND l.ativo AND l.status = 'assinado'
-                """, ct, ("a", atendimentoId));
+            await using var tx = await con.BeginTransactionAsync(ct);
+            var ids = new List<long>();
+            await using (var c = Repositorios.Sql.Cmd(con, tx, """
+                SELECT l.id FROM econ.laudos l JOIN econ.atendimento_exames ae ON ae.id = l.atendimento_exame_id
+                 WHERE ae.atendimento_id = @a AND l.ativo AND l.status = 'assinado' ORDER BY l.id
+                """, ("a", atendimentoId)))
+            await using (var r = await c.ExecuteReaderAsync(ct))
+                while (await r.ReadAsync(ct)) ids.Add(r.GetInt64(0));
+            foreach (var id in ids)
+                await Repositorios.LaudoRepositorio.MudarSituacaoAsync(con, tx, id, Repositorios.StatusLaudo.Entregue, null, null, ct);
+            await tx.CommitAsync(ct);
         }
         if (erros.Count > 0) throw new RegraNegocioException($"Não foi enviado: {erros[0]} A mensagem ficou na tela WhatsApp para tentar de novo.");
         return comoPdf ? $"{enviados} {(enviados == 1 ? "laudo enviado" : "laudos enviados")} em PDF pelo WhatsApp para {Core.Dominio.WhatsApp.Mostrar(s.Telefone)}."

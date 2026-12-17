@@ -445,10 +445,8 @@ public static class LaudoRepositorio
         await using var con = await banco.AbrirAsync(ct);
         await using var tx = await con.BeginTransactionAsync(ct);
         await GravarAsync(con, tx, l, ct);
-        var nova = (await Sql.ScalarAsync<int?>(con, tx, """
-            UPDATE econ.laudos SET status = 'pronto', texto_final = @t, pronto_em = now(), pronto_por = econ.usuario_atual()
-             WHERE id = @id RETURNING versao_linha
-            """, ct, ("t", texto), ("id", l.Id)))!.Value;
+        await Sql.ExecAsync(con, tx, "UPDATE econ.laudos SET texto_final = @t WHERE id = @id", ct, ("t", texto), ("id", l.Id));
+        var nova = await MudarSituacaoAsync(con, tx, l.Id, StatusLaudo.Pronto, null, null, ct) ?? throw new ConflitoEdicaoException("laudos", l.Id);
         await Sql.ExecAsync(con, tx, "INSERT INTO econ.laudo_versoes (laudo_id, versao, motivo, texto_final) VALUES (@l, 0, 'pronto', @t)", ct,
             ("l", l.Id), ("t", texto));
         await tx.CommitAsync(ct);
@@ -457,16 +455,16 @@ public static class LaudoRepositorio
     }
 
     /// <summary>"Reabrir para corrigir": pronto ou com a médica voltam a ser rascunho. Assinado só com ld_retificar (retificação).</summary>
-    public static async Task<int> ReabrirAsync(BancoEconcenter banco, LaudoEdicao l, bool podeRetificar, CancellationToken ct = default)
+    public static async Task<int> ReabrirAsync(BancoEconcenter banco, LaudoEdicao l, bool podeRetificar, string motivo, CancellationToken ct = default)
     {
         CicloLaudo.Exigir(l.Status, StatusLaudo.Rascunho, podeRetificar);
+        if (string.IsNullOrWhiteSpace(motivo) || motivo.Trim().Length < 5)
+            throw new RegraNegocioException("Para reabrir o laudo, escreva o motivo.");
         var retificando = CicloLaudo.EhRetificacao(l.Status, StatusLaudo.Rascunho);
         await using var con = await banco.AbrirAsync(ct);
         await using var tx = await con.BeginTransactionAsync(ct);
-        var nova = await Sql.ScalarAsync<int?>(con, tx, """
-            UPDATE econ.laudos SET status = 'rascunho', pronto_em = NULL, pronto_por = NULL
-             WHERE id = @id AND versao_linha = @v RETURNING versao_linha
-            """, ct, ("id", l.Id), ("v", l.VersaoLinha)) ?? throw new ConflitoEdicaoException("laudos", l.Id);
+        var nova = await MudarSituacaoAsync(con, tx, l.Id, StatusLaudo.Rascunho, motivo.Trim(), l.VersaoLinha, ct)
+                   ?? throw new ConflitoEdicaoException("laudos", l.Id);
         // Retificação: o texto assinado continua em laudo_versoes; o atendimento volta de Finalizou para Laudo
         // (volta para a fila) e só finaliza de novo quando todos estiverem assinados outra vez.
         if (retificando)
@@ -497,10 +495,13 @@ public static class LaudoRepositorio
                AND NOT EXISTS (SELECT 1 FROM econ.laudos l WHERE l.atendimento_exame_id = ae.id AND l.ativo AND l.status <> 'rascunho')
             """, ct, ("a", atendimentoId));
         if (faltam > 0) throw new RegraNegocioException(faltam == 1 ? "Falta 1 laudo ficar pronto." : $"Faltam {faltam} laudos ficarem prontos.");
-        await Sql.ExecAsync(con, null, """
-            UPDATE econ.laudos l SET status = 'com_medica'
-              FROM econ.atendimento_exames ae WHERE ae.id = l.atendimento_exame_id AND ae.atendimento_id = @a AND l.ativo AND l.status = 'pronto'
-            """, ct, ("a", atendimentoId));
+        await using var tx = await con.BeginTransactionAsync(ct);
+        foreach (var id in await IdsAsync(con, tx, """
+            SELECT l.id FROM econ.laudos l JOIN econ.atendimento_exames ae ON ae.id = l.atendimento_exame_id
+             WHERE ae.atendimento_id = @a AND l.ativo AND l.status = 'pronto' ORDER BY l.id
+            """, atendimentoId, ct))
+            await MudarSituacaoAsync(con, tx, id, StatusLaudo.ComMedica, null, null, ct);
+        await tx.CommitAsync(ct);
     }
 
     /// <summary>
@@ -521,14 +522,39 @@ public static class LaudoRepositorio
         if (ids.Count == 0) throw new RegraNegocioException("Não há laudo pronto para assinar neste atendimento.");
         foreach (var (id, texto) in ids)
         {
-            await Sql.ExecAsync(con, tx, """
-                UPDATE econ.laudos SET status = 'assinado', assinado_em = now(), assinado_por = econ.usuario_atual(), tipo_assinatura = @tipo
-                 WHERE id = @id
-                """, ct, ("id", id), ("tipo", tipoAssinatura));
+            await Sql.ExecAsync(con, tx, "UPDATE econ.laudos SET tipo_assinatura = @tipo WHERE id = @id", ct, ("id", id), ("tipo", tipoAssinatura));
+            await MudarSituacaoAsync(con, tx, id, StatusLaudo.Assinado, null, null, ct);
             await Sql.ExecAsync(con, tx, "INSERT INTO econ.laudo_versoes (laudo_id, versao, motivo, texto_final) VALUES (@l, 0, 'assinado', @t)", ct,
                 ("l", id), ("t", texto));
         }
         await tx.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// Única forma de mudar a situação do laudo (V015): a função do banco confere a mudança, a permissão do usuário da sessão
+    /// e o motivo, trava a linha e registra em laudo_transicoes. Devolve a nova versão, ou null se <paramref name="versao"/> não bate.
+    /// </summary>
+    public static async Task<int?> MudarSituacaoAsync(NpgsqlConnection con, NpgsqlTransaction? tx, long laudoId, string para,
+                                                      string? motivo, int? versao, CancellationToken ct = default)
+    {
+        try
+        {
+            return await Sql.ScalarAsync<int?>(con, tx, "SELECT econ.laudo_mudar_situacao(@l, @p, @m, @v)", ct,
+                ("l", laudoId), ("p", para), ("m", (object?)motivo ?? DBNull.Value), ("v", (object?)versao ?? DBNull.Value));
+        }
+        catch (PostgresException ex) when (ex.Hint?.StartsWith("ECON-LAU", StringComparison.Ordinal) == true)
+        {
+            throw new RegraNegocioException(ex.MessageText);
+        }
+    }
+
+    private static async Task<List<long>> IdsAsync(NpgsqlConnection con, NpgsqlTransaction tx, string sql, long atendimentoId, CancellationToken ct)
+    {
+        var ids = new List<long>();
+        await using var c = Sql.Cmd(con, tx, sql, ("a", atendimentoId));
+        await using var r = await c.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) ids.Add(r.GetInt64(0));
+        return ids;
     }
 
     // ------------------------------------------------------------------ comparar com anteriores
