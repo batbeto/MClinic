@@ -18,7 +18,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Implantador falhou no banco econcenter.' }
 
 Write-Host "`n=== Banco dos testes: econcenter_teste ===" -ForegroundColor Cyan
 dotnet run --project $proj -- --host localhost --porta 5433 --banco econcenter_teste --nova-senha-app nao `
-    --admin-nome 'Administrador (testes)' --admin-login admin
+    --admin-nome 'Administrador (testes)' --admin-login admin --usuario-testes-senha 'testes-econcenter-local'
 if ($LASTEXITCODE -ne 0) { throw 'Implantador falhou no banco econcenter_teste.' }
 
 Write-Host "`nPronto. Agora rode: dotnet test" -ForegroundColor Green

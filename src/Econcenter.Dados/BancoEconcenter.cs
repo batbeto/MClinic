@@ -11,18 +11,30 @@ namespace Econcenter.Dados;
 public sealed class BancoEconcenter : IAsyncDisposable
 {
     /// <summary>Versão de estrutura que esta versão do app espera (última migração).</summary>
-    public const int VersaoEsperada = 16;
+    public const int VersaoEsperada = 17;
 
     private readonly NpgsqlDataSource _fonte;
     private long? _usuarioId;
+    // V017: código da sessão autenticada pelo banco (econ.entrar), compartilhado com as "estações" derivadas (celular)
+    private readonly SessaoDoBanco _sessao;
+    private long? _celularId;
+
+    private sealed class SessaoDoBanco
+    {
+        public string? Token;
+        public bool JaUsou;   // depois do primeiro login, toda conexão (re)liga ou desliga a sessão: o pool reaproveita conexões
+    }
 
     public string Estacao { get; }
 
     public BancoEconcenter(ConfigIni cfg, ICifradorLocal cifrador)
         : this(MontarStringConexao(cfg, cifrador), cfg.EstacaoNome) { }
 
-    public BancoEconcenter(string stringConexao, string estacao)
+    public BancoEconcenter(string stringConexao, string estacao) : this(stringConexao, estacao, new SessaoDoBanco()) { }
+
+    private BancoEconcenter(string stringConexao, string estacao, SessaoDoBanco sessao)
     {
+        _sessao = sessao;
         Estacao = estacao;
         _stringConexao = stringConexao;
         _fonte = NpgsqlDataSource.Create(stringConexao);
@@ -33,7 +45,7 @@ public sealed class BancoEconcenter : IAsyncDisposable
     internal NpgsqlConnectionStringBuilder Conexao() => new(_stringConexao);
 
     /// <summary>Outra "estação" no mesmo banco (ex.: o celular da Dra. atendido por este computador, Parte 10). Feche com DisposeAsync.</summary>
-    public BancoEconcenter ComoEstacao(string estacao) => new(_stringConexao, estacao);
+    public BancoEconcenter ComoEstacao(string estacao) => new(_stringConexao, estacao, _sessao);
 
     /// <summary>Cifra os tokens das integrações (chave derivada da senha do app no banco).</summary>
     public Seguranca.CofreSegredos Cofre { get; }
@@ -69,14 +81,45 @@ public sealed class BancoEconcenter : IAsyncDisposable
     /// <summary>Chamado após o login. A partir daí toda alteração é registrada com este usuário.</summary>
     public void DefinirUsuario(long? usuarioId) => _usuarioId = usuarioId;
 
+    /// <summary>
+    /// Código da sessão que econ.entrar devolveu (V017). A partir daí cada conexão é ligada a ela no banco, e só ela
+    /// diz quem está agindo (o econ.usuario_id do app virou só informativo). null = sair.
+    /// </summary>
+    public void DefinirSessao(string? token)
+    {
+        _sessao.Token = token;
+        _sessao.JaUsou = true;
+    }
+
+    /// <summary>Esta "estação" atende um celular pareado: as conexões agem como o dono do celular (V017, econ.usar_sessao_celular).</summary>
+    public void DefinirCelular(long? celularId) => _celularId = celularId;
+
     public async Task<NpgsqlConnection> AbrirAsync(CancellationToken ct = default)
     {
         var con = await _fonte.OpenConnectionAsync(ct);
+        var ligar = _sessao.JaUsou || _celularId is not null;
         await using var cmd = new NpgsqlCommand(
-            "SELECT set_config('econ.usuario_id', @u, false), set_config('econ.estacao', @e, false)", con);
+            "SELECT set_config('econ.usuario_id', @u, false), set_config('econ.estacao', @e, false)"
+            + (!ligar ? "" : _celularId is null ? ", econ.usar_sessao(@t)" : ", econ.usar_sessao_celular(@t, @c)"), con);
         cmd.Parameters.AddWithValue("u", _usuarioId?.ToString() ?? "");
         cmd.Parameters.AddWithValue("e", Estacao);
-        await cmd.ExecuteNonQueryAsync(ct);
+        if (ligar)
+        {
+            cmd.Parameters.AddWithValue("t", (object?)_sessao.Token ?? DBNull.Value);
+            if (_celularId is { } cel) cmd.Parameters.AddWithValue("c", cel);
+        }
+        try
+        {
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            await r.ReadAsync(ct);
+            if (ligar && (_sessao.Token is not null || _celularId is not null) && r.IsDBNull(2))
+                throw new Core.Dominio.RegraNegocioException("Sua sessão foi encerrada. Feche o programa e entre de novo.");
+        }
+        catch
+        {
+            await con.DisposeAsync();
+            throw;
+        }
         return con;
     }
 

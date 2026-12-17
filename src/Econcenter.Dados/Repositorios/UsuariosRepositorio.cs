@@ -61,7 +61,7 @@ public static class UsuariosRepositorio
             return (await Sql.ScalarAsync<string>(con, null, """
                 INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id, trocar_senha, senha_alterada_em)
                 VALUES (@n, @l, @s, @p, true, now()) RETURNING codigo
-                """, ct, ("n", nome.Trim()), ("l", RegrasUsuarios.NormalizarLogin(login)), ("s", HashSenha.Gerar(senhaProvisoria)),
+                """, ct, ("n", nome.Trim()), ("l", RegrasUsuarios.NormalizarLogin(login)), ("s", HashSenha.GerarParaBanco(senhaProvisoria)),
                 ("p", perfilId)))!;
         }
         catch (PostgresException ex) when (Sql.EhUnico(ex))
@@ -104,7 +104,7 @@ public static class UsuariosRepositorio
             UPDATE econ.usuarios SET senha_hash = @s, trocar_senha = true, tentativas_falhas = 0, bloqueado_ate = NULL,
                    senha_alterada_em = now()
              WHERE id = @id AND versao_linha = @v RETURNING versao_linha
-            """, ct, ("s", HashSenha.Gerar(senhaProvisoria)), ("id", id), ("v", versao));
+            """, ct, ("s", HashSenha.GerarParaBanco(senhaProvisoria)), ("id", id), ("v", versao));
         return nova ?? throw new ConflitoEdicaoException("usuarios", id);
     }
 
@@ -112,7 +112,7 @@ public static class UsuariosRepositorio
     public static async Task TrocarPropriaSenhaAsync(NpgsqlConnection con, long id, string novaSenha, CancellationToken ct = default) =>
         await Sql.ExecAsync(con, null, """
             UPDATE econ.usuarios SET senha_hash = @s, trocar_senha = false, senha_alterada_em = now() WHERE id = @id
-            """, ct, ("s", HashSenha.Gerar(novaSenha)), ("id", id));
+            """, ct, ("s", HashSenha.GerarParaBanco(novaSenha)), ("id", id));
 
     public static async Task<int> AlternarAtivoAsync(BancoEconcenter banco, UsuarioLista u, bool ativo, long usuarioLogadoId,
                                                      CancellationToken ct = default)

@@ -22,6 +22,7 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
     public IReadOnlyList<string> OutrasEstacoes { get; private set; } = [];
 
     private long? _sessaoId;
+    private string? _token;   // V017: código da sessão autenticada pelo banco (só em memória)
     private Timer? _sinal;
 
     // Login que passou na senha mas precisa criar senha nova antes de entrar.
@@ -62,48 +63,44 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
             await using var con = await Banco!.AbrirAsync();
             Politica = PoliticaAcesso.De(await ConfiguracoesRepositorio.ObterAsync(con));
 
-            long id; string hash; int falhas; DateTime? bloqueadoAte, alteradaEm; bool ativo, trocar;
-            await using (var q = new NpgsqlCommand("""
-                SELECT u.id, coalesce(u.senha_hash, ''), u.tentativas_falhas, u.bloqueado_ate, u.ativo, u.trocar_senha, u.senha_alterada_em
-                  FROM econ.usuarios u
-                 WHERE lower(u.login) = lower(@l)
-                """, con))
+            // V017: a senha é conferida pelo banco. O app deriva a chave PBKDF2 e o banco devolve o código da sessão;
+            // tentativas e bloqueio ficam no banco.
+            int voltas; string salt;
+            await using (var q = new NpgsqlCommand("SELECT iteracoes, salt FROM econ.login_parametros(@l)", con))
             {
                 q.Parameters.AddWithValue("l", login.Trim());
                 await using var r = await q.ExecuteReaderAsync();
-                if (!await r.ReadAsync())
-                {
-                    await RegistrarTentativaAsync(con, login, false, "login_inexistente");
-                    return ResultadoLogin.Invalido;
-                }
-                (id, hash, falhas, bloqueadoAte, ativo, trocar, alteradaEm) =
-                    (r.GetInt64(0), r.GetString(1), r.GetInt32(2), r.DataHora(3), r.GetBoolean(4), r.GetBoolean(5), r.DataHora(6));
+                await r.ReadAsync();
+                (voltas, salt) = (r.GetInt32(0), r.GetString(1));
             }
+            var chave = HashSenha.DerivarChave(senha, voltas, salt);
 
-            if (!ativo) { await RegistrarTentativaAsync(con, login, false, "inativo"); return ResultadoLogin.Invalido; }
-            if (bloqueadoAte > DateTime.UtcNow) { await RegistrarTentativaAsync(con, login, false, "bloqueado"); return ResultadoLogin.Bloqueado; }
-
-            if (!HashSenha.Conferir(senha, hash))
+            string resultado; long id = 0; long sessaoId = 0; string? token = null; bool trocar = false; DateTime? alteradaEm = null;
+            await using (var q = new NpgsqlCommand(
+                "SELECT resultado, usuario_id, sessao_id, token, trocar_senha, senha_alterada_em FROM econ.entrar(@l, @c, @e, @v)", con))
             {
-                // N erros seguidos = bloqueio (Usuários → Segurança; padrão 5 erros / 15 minutos)
-                await using var up = new NpgsqlCommand("""
-                    UPDATE econ.usuarios SET tentativas_falhas = tentativas_falhas + 1,
-                           bloqueado_ate = CASE WHEN tentativas_falhas + 1 >= @max THEN now() + make_interval(mins => @min) END
-                     WHERE id = @id
-                    """, con);
-                up.Parameters.AddWithValue("id", id);
-                up.Parameters.AddWithValue("max", Politica.TentativasBloqueio);
-                up.Parameters.AddWithValue("min", Politica.BloqueioMinutos);
-                await up.ExecuteNonQueryAsync();
-                await RegistrarTentativaAsync(con, login, false, "senha_incorreta");
-                return falhas + 1 >= Politica.TentativasBloqueio ? ResultadoLogin.Bloqueado : ResultadoLogin.Invalido;
+                q.Parameters.AddWithValue("l", login.Trim());
+                q.Parameters.AddWithValue("c", chave);
+                q.Parameters.AddWithValue("e", Banco.Estacao);
+                q.Parameters.AddWithValue("v", typeof(Sessao).Assembly.GetName().Version?.ToString(3) ?? "");
+                await using var r = await q.ExecuteReaderAsync();
+                await r.ReadAsync();
+                resultado = r.GetString(0);
+                if (resultado == "ok")
+                    (id, sessaoId, token, trocar, alteradaEm) = (r.GetInt64(1), r.GetInt64(2), r.GetString(3), r.GetBoolean(4), r.DataHora(5));
             }
+            if (resultado == "bloqueado") return ResultadoLogin.Bloqueado;
+            if (resultado != "ok") return ResultadoLogin.Invalido;
+
+            _token = token;
+            _sessaoId = sessaoId;
+            Banco.DefinirSessao(token);
+            Banco.DefinirUsuario(id);
 
             var vencida = Politica.SenhaVencida(alteradaEm is null ? null : new DateTimeOffset(alteradaEm.Value, TimeSpan.Zero), DateTimeOffset.UtcNow);
             if (trocar || vencida)
             {
                 _trocaPendente = (id, login);
-                await RegistrarTentativaAsync(con, login, true, vencida ? "senha_vencida" : "trocar_senha");
                 return ResultadoLogin.TrocarSenha;
             }
 
@@ -126,8 +123,7 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
         if (nova != confirmacao) return "As duas senhas não são iguais.";
         try
         {
-            Banco!.DefinirUsuario(p.Id);
-            await using (var con = await Banco.AbrirAsync())
+            await using (var con = await Banco!.AbrirAsync())   // conexão já ligada à sessão de quem entrou
                 await UsuariosRepositorio.TrocarPropriaSenhaAsync(con, p.Id, nova);
             _trocaPendente = null;
             await FinalizarLoginAsync(p.Id, p.Login);
@@ -142,13 +138,34 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
     public void CancelarTroca()
     {
         _trocaPendente = null;
-        Banco?.DefinirUsuario(null);
+        _ = SairDoBancoAsync();
+    }
+
+    /// <summary>Encerra a sessão no banco (V017) e desliga as conexões deste computador.</summary>
+    private async Task SairDoBancoAsync()
+    {
+        try
+        {
+            if (Banco is not null && _token is not null)
+            {
+                await using var con = await Banco.AbrirAsync();
+                await using var c = new NpgsqlCommand("SELECT econ.sair()", con);
+                await c.ExecuteNonQueryAsync();
+            }
+        }
+        catch (Exception ex) when (EhFalhaConexao(ex) || ex is RegraNegocioException) { /* fechando: não atrapalha */ }
+        finally
+        {
+            _token = null;
+            _sessaoId = null;
+            Banco?.DefinirSessao(null);
+            Banco?.DefinirUsuario(null);
+        }
     }
 
     private async Task FinalizarLoginAsync(long id, string login)
     {
-        Banco!.DefinirUsuario(id);
-        await using var con = await Banco.AbrirAsync();   // conexão já com o usuário definido
+        await using var con = await Banco!.AbrirAsync();   // conexão já ligada à sessão autenticada
 
         string codigo, nome, perfilNome; long perfilId;
         await using (var q = new NpgsqlCommand("""
@@ -162,24 +179,6 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
         }
 
         var perms = await CarregarPermissoesAsync(con, perfilId);
-        await using (var s = new NpgsqlCommand("""
-            WITH upd AS (
-                UPDATE econ.estacoes SET ultimo_acesso_em = now(), versao_app = @ver WHERE upper(nome_pc) = upper(@e) RETURNING id),
-            ins AS (   -- sem ON CONFLICT para não "pular" números da sequence
-                INSERT INTO econ.estacoes (nome_pc, ultimo_acesso_em, versao_app)
-                SELECT @e, now(), @ver WHERE NOT EXISTS (SELECT 1 FROM upd) RETURNING id),
-            est AS (SELECT id FROM upd UNION ALL SELECT id FROM ins),
-            u AS (UPDATE econ.usuarios SET tentativas_falhas = 0, bloqueado_ate = NULL, ultimo_acesso_em = now()
-                   WHERE id = @u)
-            INSERT INTO econ.sessoes (usuario_id, estacao_id) SELECT @u, id FROM est RETURNING id
-            """, con))
-        {
-            s.Parameters.AddWithValue("e", Banco.Estacao);
-            s.Parameters.AddWithValue("u", id);
-            s.Parameters.AddWithValue("ver", typeof(Sessao).Assembly.GetName().Version?.ToString(3) ?? "");
-            _sessaoId = (long)(await s.ExecuteScalarAsync())!;
-        }
-        await RegistrarTentativaAsync(con, login, true, null);
 
         OutrasEstacoes = Politica.AvisarSessaoDupla
             ? await EstacoesRepositorio.OutrasEstacoesDoUsuarioAsync(con, id, _sessaoId.Value)
@@ -276,7 +275,11 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
         Banco = null;
         Config = null;
         Preparar();
-        if (Usuario is not null) Banco!.DefinirUsuario(Usuario.Id);
+        if (Usuario is not null)
+        {
+            Banco!.DefinirSessao(_token);
+            Banco.DefinirUsuario(Usuario.Id);
+        }
     }
 
     /// <summary>
@@ -306,26 +309,12 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
     {
         _sinal?.Dispose();
         if (Banco is null || _sessaoId is null) return;
-        await using var con = await Banco.AbrirAsync();
-        await using var c = new NpgsqlCommand("UPDATE econ.sessoes SET encerrada_em = now() WHERE id = @id", con);
-        c.Parameters.AddWithValue("id", _sessaoId.Value);
-        await c.ExecuteNonQueryAsync();
-        _sessaoId = null;
+        await SairDoBancoAsync();
     }
 
     public static bool EhFalhaConexao(Exception ex) =>
         ex is NpgsqlException or ConfigIniException or TimeoutException or System.Net.Sockets.SocketException
            or System.Security.Cryptography.CryptographicException;
-
-    private static async Task RegistrarTentativaAsync(NpgsqlConnection con, string login, bool ok, string? motivo)
-    {
-        await using var c = new NpgsqlCommand(
-            "INSERT INTO econ.tentativas_login (login, estacao, sucesso, motivo) VALUES (@l, current_setting('econ.estacao', true), @s, @m)", con);
-        c.Parameters.AddWithValue("l", login);
-        c.Parameters.AddWithValue("s", ok);
-        c.Parameters.AddWithValue("m", (object?)motivo ?? DBNull.Value);
-        await c.ExecuteNonQueryAsync();
-    }
 
     public async ValueTask DisposeAsync()
     {

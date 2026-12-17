@@ -19,9 +19,7 @@ public class MarinaTempoRealTestes
 
     private static BancoEconcenter Computador(string estacao)
     {
-        var b = new BancoEconcenter(BancoTeste.StringConexao, estacao);
-        b.DefinirUsuario(0);
-        return b;
+        return BancoTeste.OutroComputador(estacao);   // V017: entra de verdade
     }
 
     private static PropostaMarina Tirar(LaudoDeTeste.Criado t, int i) =>

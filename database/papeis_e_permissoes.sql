@@ -70,9 +70,24 @@ BEGIN
         EXECUTE format('GRANT UPDATE (%s) ON econ.laudos TO econcenter_app', v_colunas);
         REVOKE INSERT, UPDATE ON econ.laudo_transicoes FROM econcenter_app;
         REVOKE INSERT ON econ.integridade_pendencias FROM econcenter_app;
-        ALTER FUNCTION econ.laudo_mudar_situacao(bigint, text, text, integer) OWNER TO econcenter_dono;
     END IF;
 END $$;
+-- V017: identidade autenticada. Sessões, ligação conexão→sessão e tentativas de login só pelas funções do banco.
+DO $$
+DECLARE r record;
+BEGIN
+    IF to_regclass('econ.conexoes_autenticadas') IS NOT NULL THEN
+        REVOKE INSERT, UPDATE ON econ.sessoes, econ.conexoes_autenticadas, econ.tentativas_login, econ.permissoes FROM econcenter_app;
+        GRANT UPDATE (ultimo_sinal_em) ON econ.sessoes TO econcenter_app;
+    END IF;
+    -- toda função SECURITY DEFINER do schema pertence ao dono sem login (nunca ao superusuário)
+    FOR r IN SELECT p.oid::regprocedure AS f FROM pg_proc p WHERE p.pronamespace = 'econ'::regnamespace AND p.prosecdef
+    LOOP
+        EXECUTE format('ALTER FUNCTION %s OWNER TO econcenter_dono', r.f);
+    END LOOP;
+END $$;
+-- o dono precisa ver o início da conexão do app (pg_stat_activity) dentro das funções SECURITY DEFINER
+GRANT pg_read_all_stats TO econcenter_dono;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA econ TO econcenter_app;
 -- V016: funções do schema só para o app (nada para PUBLIC)
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA econ FROM PUBLIC;

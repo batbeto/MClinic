@@ -13,6 +13,8 @@ namespace Econcenter.Testes;
 ///
 ///   ECON_TESTE_CONFIG = caminho do config.ini (padrão C:\ProgramData\Econcenter\config.ini)
 ///   ECON_TESTE_BANCO  = nome do banco de teste (padrão econcenter_teste)
+///   ECON_TESTE_LOGIN / ECON_TESTE_SENHA = usuário que os testes usam para ENTRAR de verdade (V017; padrão "testes",
+///                       criado só no banco de testes por tools/implantar-dev.ps1)
 /// </summary>
 public static class BancoTeste
 {
@@ -23,6 +25,45 @@ public static class BancoTeste
 
     /// <summary>String de conexão do banco de teste (para simular outro computador).</summary>
     public static string StringConexao { get; private set; } = "";
+
+    /// <summary>Id do usuário com que os testes entraram (V017: a identidade vem da sessão do banco).</summary>
+    public static long UsuarioId { get; private set; }
+
+    public static string Login => Environment.GetEnvironmentVariable("ECON_TESTE_LOGIN") ?? "testes";
+    private static string Senha => Environment.GetEnvironmentVariable("ECON_TESTE_SENHA") ?? "testes-econcenter-local";
+
+    /// <summary>Entra no banco como no app (econ.login_parametros + econ.entrar) e liga as conexões de <paramref name="banco"/> à sessão.</summary>
+    public static async Task<long> EntrarAsync(BancoEconcenter banco, string login, string senha)
+    {
+        await using var con = await banco.AbrirAsync();
+        int voltas; string salt;
+        await using (var q = new NpgsqlCommand("SELECT iteracoes, salt FROM econ.login_parametros(@l)", con))
+        {
+            q.Parameters.AddWithValue("l", login);
+            await using var r = await q.ExecuteReaderAsync();
+            await r.ReadAsync();
+            (voltas, salt) = (r.GetInt32(0), r.GetString(1));
+        }
+        await using var e = new NpgsqlCommand("SELECT resultado, usuario_id, token FROM econ.entrar(@l, @c, @e)", con);
+        e.Parameters.AddWithValue("l", login);
+        e.Parameters.AddWithValue("c", Core.Seguranca.HashSenha.DerivarChave(senha, voltas, salt));
+        e.Parameters.AddWithValue("e", banco.Estacao);
+        await using var rr = await e.ExecuteReaderAsync();
+        await rr.ReadAsync();
+        if (rr.GetString(0) != "ok") throw new InvalidOperationException($"O usuário {login} não entrou ({rr.GetString(0)}).");
+        var id = rr.GetInt64(1);
+        banco.DefinirSessao(rr.GetString(2));
+        banco.DefinirUsuario(id);
+        return id;
+    }
+
+    /// <summary>Outro computador no mesmo banco, já com o usuário dos testes dentro.</summary>
+    public static BancoEconcenter OutroComputador(string estacao)
+    {
+        var b = new BancoEconcenter(StringConexao, estacao);
+        EntrarAsync(b, Login, Senha).GetAwaiter().GetResult();
+        return b;
+    }
 
     private static (BancoEconcenter?, string) Criar()
     {
@@ -58,7 +99,11 @@ public static class BancoTeste
             }
             StringConexao = cs;
             var banco = new BancoEconcenter(cs, "TESTES");
-            banco.DefinirUsuario(0);   // administrador do banco de teste
+            try { UsuarioId = EntrarAsync(banco, Login, Senha).GetAwaiter().GetResult(); }
+            catch (InvalidOperationException ex)
+            {
+                return (null, $"{ex.Message} Rode tools/implantar-dev.ps1 para criar o usuário dos testes.");
+            }
             return (banco, "");
         }
         catch (NpgsqlException ex)

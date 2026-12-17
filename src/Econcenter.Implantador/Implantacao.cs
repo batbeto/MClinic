@@ -28,6 +28,8 @@ public sealed class OpcoesImplantacao
     public string AdminNome { get; set; } = "Administrador";
     public string AdminLogin { get; set; } = "admin";
     public string AdminSenha { get; set; } = "";
+    /// <summary>Só para o banco de testes (tools/implantar-dev.ps1): cria/atualiza o usuário "testes" (Administrador) com esta senha.</summary>
+    public string? SenhaUsuarioTestes { get; set; }
     public string SenhaTecnica { get; set; } = "";
 
     public string Servidor { get; set; } = Environment.MachineName;
@@ -112,6 +114,7 @@ public sealed class Implantacao(OpcoesImplantacao o)
         if (o.CarregarConhecimento) t.Add(new("Carregar a base de conhecimento dos laudos (modelos, palavras-chave, conclusões)", ConhecimentoAsync));
         t.Add(new("Criar o usuário do aplicativo (sem poder de apagar)", PapeisAsync));
         t.Add(new("Criar o primeiro administrador", AdministradorAsync));
+        if (!string.IsNullOrEmpty(o.SenhaUsuarioTestes)) t.Add(new("Usuário dos testes automáticos", UsuarioTestesAsync));
         if (o.ConfigurarRede) t.Add(new("Aceitar conexões só da rede da clínica", RedeAsync));
         if (o.LiberarFirewall) t.Add(new("Liberar o banco no firewall do Windows (só rede interna)", async ct =>
         {
@@ -197,8 +200,28 @@ public sealed class Implantacao(OpcoesImplantacao o)
             "INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id, trocar_senha) VALUES (@n, @l, @s, 0, false) RETURNING codigo", con);
         ins.Parameters.AddWithValue("n", o.AdminNome.Trim());
         ins.Parameters.AddWithValue("l", o.AdminLogin.Trim().ToLowerInvariant());
-        ins.Parameters.AddWithValue("s", HashSenha.Gerar(o.AdminSenha));
+        ins.Parameters.AddWithValue("s", HashSenha.GerarParaBanco(o.AdminSenha));
         return $"{await ins.ExecuteScalarAsync(ct)} ({o.AdminLogin.Trim().ToLowerInvariant()})";
+    }
+
+    /// <summary>Banco de testes: os testes de integração entram de verdade (V017) com este usuário.</summary>
+    private async Task<string?> UsuarioTestesAsync(CancellationToken ct)
+    {
+        if (!o.Banco.Contains("teste", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("O usuário dos testes só pode ser criado num banco de testes.");
+        await using var con = await Abrir(ct);
+        var hash = HashSenha.GerarParaBanco(o.SenhaUsuarioTestes!);
+        await using (var up = new NpgsqlCommand(
+            "UPDATE econ.usuarios SET senha_hash = @s, perfil_id = 0, ativo = true, trocar_senha = false, tentativas_falhas = 0, bloqueado_ate = NULL WHERE login = 'testes'", con))
+        {
+            up.Parameters.AddWithValue("s", hash);
+            if (await up.ExecuteNonQueryAsync(ct) > 0) return "atualizado (testes)";
+        }
+        await using var ins = new NpgsqlCommand(
+            "INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id, trocar_senha) VALUES ('Testes automáticos', 'testes', @s, 0, false)", con);
+        ins.Parameters.AddWithValue("s", hash);
+        await ins.ExecuteNonQueryAsync(ct);
+        return "criado (testes)";
     }
 
     /// <summary>pg_hba (samenet + scram-sha-256) e listen_addresses; reinicia o serviço se mudou o listen.</summary>

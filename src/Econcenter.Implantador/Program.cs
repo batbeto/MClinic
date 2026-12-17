@@ -65,6 +65,7 @@ public static class Program
             AdminNome = a.Opcional("admin-nome") ?? "Administrador",
             AdminLogin = a.Opcional("admin-login") ?? "admin",
             AdminSenha = a.Opcional("admin-senha") ?? "",
+            SenhaUsuarioTestes = a.Opcional("usuario-testes-senha"),
             SenhaTecnica = a.Opcional("senha-tecnica") ?? "",
             Servidor = a.Opcional("servidor") ?? Environment.MachineName,
             Estacao = a.Opcional("estacao"),

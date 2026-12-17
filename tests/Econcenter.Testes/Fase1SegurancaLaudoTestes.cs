@@ -215,24 +215,32 @@ public class Fase1AutorizacaoBancoTestes
     private static async Task<PostgresException> Falha(string sql, params (string, object?)[] p) =>
         await Assert.ThrowsAsync<PostgresException>(() => Executar(sql, p));
 
-    private static async Task<object?> ComoUsuario(long usuario, string sql, params (string, object?)[] p)
+    internal const string SenhaDeTeste = "senha-de-teste-1";
+
+    /// <summary>Entra de verdade (V017) com outro usuário, num "computador" próprio, e roda o SQL. <paramref name="fingirSer"/> põe outro id no GUC.</summary>
+    internal static async Task<object?> ComoUsuario(string login, string sql, long? fingirSer = null, params (string, object?)[] p)
     {
-        await using var con = await B.AbrirAsync();
-        await using (var c = new NpgsqlCommand("SELECT set_config('econ.usuario_id', @u, false)", con))
-        {
-            c.Parameters.AddWithValue("u", usuario.ToString());
-            await c.ExecuteNonQueryAsync();
-        }
+        await using var b = new BancoEconcenter(BancoTeste.StringConexao, "PC-" + login);
+        await BancoTeste.EntrarAsync(b, login, SenhaDeTeste);
+        await using var con = await b.AbrirAsync();
+        if (fingirSer is { } f)
+            await using (var c = new NpgsqlCommand($"SELECT set_config('econ.usuario_id', '{f}', false)", con)) await c.ExecuteNonQueryAsync();
         await using var cmd = new NpgsqlCommand(sql, con);
         foreach (var (n, v) in p) cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
         return await cmd.ExecuteScalarAsync();
     }
 
-    private static async Task<long> UsuarioDoPerfilAsync(string perfil) => await Longo("""
-        INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id)
-        SELECT 'Teste ' || @p, 'teste_' || md5(random()::text), 'x', id FROM econ.perfis WHERE nome ILIKE @p || '%' ORDER BY id LIMIT 1
-        RETURNING id
-        """, ("p", perfil));
+    /// <summary>Cria (pela sessão do administrador dos testes) um usuário do perfil, com <see cref="SenhaDeTeste"/>. Devolve id e login.</summary>
+    internal static async Task<(long Id, string Login)> UsuarioDoPerfilAsync(string perfil)
+    {
+        var login = "teste_" + Guid.NewGuid().ToString("N")[..10];
+        var id = await LaudoDeTeste.LongoAsync(BancoTeste.Banco, """
+            INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id, trocar_senha)
+            SELECT 'Teste ' || @p, @l, @s, id, false FROM econ.perfis WHERE nome ILIKE @p || '%' ORDER BY id LIMIT 1
+            RETURNING id
+            """, ("p", perfil), ("l", login), ("s", Core.Seguranca.HashSenha.GerarParaBanco(SenhaDeTeste)));
+        return (id, login);
+    }
 
     [FatoBanco]
     public async Task Testes_rodam_como_o_usuario_real_do_app()
@@ -262,23 +270,23 @@ public class Fase1AutorizacaoBancoTestes
         var recepcao = await UsuarioDoPerfilAsync("Recep");
         var t = await LaudoDeTeste.NovoAsync(B);
         await Executar("SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t.Laudo));
-        var semAssinar = await Assert.ThrowsAsync<PostgresException>(() => ComoUsuario(recepcao, "SELECT econ.laudo_mudar_situacao(@l, 'assinado')", ("l", t.Laudo)));
+        var semAssinar = await Assert.ThrowsAsync<PostgresException>(() => ComoUsuario(recepcao.Login, "SELECT econ.laudo_mudar_situacao(@l, 'assinado')", null, ("l", t.Laudo)));
         Assert.Equal("ECON-LAU-06", semAssinar.Hint);
         await Executar("SELECT econ.laudo_mudar_situacao(@l, 'assinado')", ("l", t.Laudo));     // administrador assina
 
         var semRetificar = await Assert.ThrowsAsync<PostgresException>(() =>
-            ComoUsuario(recepcao, "SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Quero mudar o texto')", ("l", t.Laudo)));
+            ComoUsuario(recepcao.Login, "SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Quero mudar o texto')", null, ("l", t.Laudo)));
         Assert.Equal("ECON-LAU-06", semRetificar.Hint);
-        // sem usuário na sessão também não
+        // V017: a recepção se declarando o administrador no GUC continua sendo a recepção
         Assert.Equal("ECON-LAU-06", (await Assert.ThrowsAsync<PostgresException>(() =>
-            ComoUsuario(999_999, "SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Quero mudar o texto')", ("l", t.Laudo)))).Hint);
+            ComoUsuario(recepcao.Login, "SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Quero mudar o texto')", BancoTeste.UsuarioId, ("l", t.Laudo)))).Hint);
 
         Assert.Equal("ECON-LAU-07", (await Falha("SELECT econ.laudo_mudar_situacao(@l, 'rascunho')", ("l", t.Laudo))).Hint);
         await Executar("SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Lado do cisto estava trocado')", ("l", t.Laudo));
         Assert.Equal(1L, await Longo("""
             SELECT count(*) FROM econ.laudo_transicoes
-             WHERE laudo_id = @l AND de = 'assinado' AND para = 'rascunho' AND motivo = 'Lado do cisto estava trocado' AND usuario_id = 0
-            """, ("l", t.Laudo)));
+             WHERE laudo_id = @l AND de = 'assinado' AND para = 'rascunho' AND motivo = 'Lado do cisto estava trocado' AND usuario_id = @u
+            """, ("l", t.Laudo), ("u", BancoTeste.UsuarioId)));
         Assert.Equal(3L, await Longo("SELECT count(*) FROM econ.laudo_transicoes WHERE laudo_id = @l", ("l", t.Laudo)));   // pronto, assinado, rascunho
     }
 
@@ -407,5 +415,101 @@ public class Fase1AutorizacaoBancoTestes
     {
         Assert.Equal(0L, await Longo("SELECT count(*) FROM econ.integridade_pendencias WHERE resolvido_em IS NULL AND tabela = 'laudo_linhas'"));
         Assert.Equal("42501", (await Falha("INSERT INTO econ.integridade_pendencias (tabela, registro_id, regra) VALUES ('x', 1, 'y')")).SqlState);
+    }
+}
+
+/// <summary>
+/// V017 — identidade autenticada no banco (terceira auditoria hostil). Tudo com a conexão real do app (econcenter_app):
+/// o GUC econ.usuario_id não vale nada, a senha é conferida pelo banco, tentativas e bloqueio ficam no banco.
+/// </summary>
+public class Fase1IdentidadeAutenticadaTestes
+{
+    private static BancoEconcenter B => BancoTeste.Banco;
+
+    private static async Task<object?> SemSessao(string sql, params (string, object?)[] p)
+    {
+        await using var b = new BancoEconcenter(BancoTeste.StringConexao, "PC-SEM-LOGIN");
+        await using var con = await b.AbrirAsync();
+        await using var cmd = new NpgsqlCommand(sql, con);
+        foreach (var (n, v) in p) cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+        return await cmd.ExecuteScalarAsync();
+    }
+
+    private static async Task<string> TentarEntrarAsync(string login, string senha)
+    {
+        await using var b = new BancoEconcenter(BancoTeste.StringConexao, "PC-LOGIN");
+        try { await BancoTeste.EntrarAsync(b, login, senha); return "ok"; }
+        catch (InvalidOperationException ex) { return ex.Message.Contains("bloqueado") ? "bloqueado" : "invalido"; }
+    }
+
+    [FatoBanco]
+    public async Task Sem_login_o_GUC_nao_da_identidade_nenhuma()
+    {
+        var t = await LaudoDeTeste.NovoAsync(B);
+        await LaudoDeTeste.ExecutarAsync(B, "SELECT econ.laudo_mudar_situacao(@l, 'pronto')", ("l", t.Laudo));
+        Assert.IsType<DBNull>(await SemSessao("SELECT econ.usuario_atual() FROM (SELECT set_config('econ.usuario_id', @u, false)) x",
+            ("u", BancoTeste.UsuarioId.ToString())));
+        var ex = await Assert.ThrowsAsync<PostgresException>(() => SemSessao(
+            "SELECT econ.laudo_mudar_situacao(@l, 'rascunho', 'Tentativa sem login') FROM (SELECT set_config('econ.usuario_id', @u, false)) x",
+            ("u", BancoTeste.UsuarioId.ToString()), ("l", t.Laudo)));
+        Assert.Equal("ECON-LAU-06", ex.Hint);
+        Assert.Equal(BancoTeste.UsuarioId, await LaudoDeTeste.LongoAsync(B, "SELECT econ.usuario_atual()"));
+    }
+
+    [FatoBanco]
+    public async Task Senha_errada_bloqueia_no_banco_e_hash_lido_nao_serve_de_senha()
+    {
+        var (_, login) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
+        Assert.Equal("ok", await TentarEntrarAsync(login, Fase1AutorizacaoBancoTestes.SenhaDeTeste));
+        // quem lê a tabela tem o SHA-256 da chave, não a chave: mandar o que está guardado não entra
+        var guardado = (string)(await LaudoDeTeste.ExecutarAsync(B, "SELECT senha_hash FROM econ.usuarios WHERE login = @l", ("l", login)))!;
+        Assert.StartsWith("pbkdf2-sha256-v$", guardado);
+        Assert.Equal("invalido", (string?)await SemSessao("SELECT resultado FROM econ.entrar(@l, @c, 'X')", ("l", login), ("c", guardado.Split('$')[3])));
+        for (var i = 0; i < 3; i++) Assert.Equal("invalido", await TentarEntrarAsync(login, "errada" + i));   // 1 + 3 erros
+        Assert.Equal("bloqueado", await TentarEntrarAsync(login, "errada-final"));                         // 5º erro bloqueia
+        Assert.Equal("bloqueado", await TentarEntrarAsync(login, Fase1AutorizacaoBancoTestes.SenhaDeTeste)); // nem a certa entra
+        // o app não zera o contador nem tira o bloqueio de ninguém sem cfg_users
+        var (_, outro) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
+        var ex = await Assert.ThrowsAsync<PostgresException>(() => Fase1AutorizacaoBancoTestes.ComoUsuario(outro,
+            "UPDATE econ.usuarios SET tentativas_falhas = 0, bloqueado_ate = NULL WHERE login = @l", null, ("l", login)));
+        Assert.Equal("ECON-AUT-02", ex.Hint);
+    }
+
+    [FatoBanco]
+    public async Task Recepcao_nao_se_promove_nem_troca_senha_de_outro_mas_troca_a_propria()
+    {
+        var (id, login) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
+        Assert.Equal("ECON-AUT-02", (await Assert.ThrowsAsync<PostgresException>(() =>
+            Fase1AutorizacaoBancoTestes.ComoUsuario(login, "UPDATE econ.usuarios SET perfil_id = 0 WHERE id = @i", null, ("i", id)))).Hint);
+        Assert.Equal("ECON-AUT-02", (await Assert.ThrowsAsync<PostgresException>(() =>
+            Fase1AutorizacaoBancoTestes.ComoUsuario(login, "UPDATE econ.usuarios SET senha_hash = 'x' WHERE id = @i", null, ("i", BancoTeste.UsuarioId)))).Hint);
+        Assert.Equal("ECON-AUT-02", (await Assert.ThrowsAsync<PostgresException>(() =>
+            Fase1AutorizacaoBancoTestes.ComoUsuario(login, "UPDATE econ.perfil_permissoes SET permitido = true WHERE perfil_id = (SELECT perfil_id FROM econ.usuarios WHERE id = @i)", null, ("i", id)))).Hint);
+        Assert.Equal("ECON-AUT-02", (await Assert.ThrowsAsync<PostgresException>(() =>
+            Fase1AutorizacaoBancoTestes.ComoUsuario(login, "INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id) VALUES ('Intruso', 'intruso' || random(), 'x', 0)"))).Hint);
+        // a própria senha, sim
+        await Fase1AutorizacaoBancoTestes.ComoUsuario(login, "UPDATE econ.usuarios SET senha_hash = @s, trocar_senha = false WHERE id = @i", null,
+            ("s", Core.Seguranca.HashSenha.GerarParaBanco(Fase1AutorizacaoBancoTestes.SenhaDeTeste)), ("i", id));
+    }
+
+    [FatoBanco]
+    public async Task Sessao_e_registros_de_login_so_pelas_funcoes_e_sair_encerra()
+    {
+        Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => LaudoDeTeste.ExecutarAsync(B,
+            "INSERT INTO econ.sessoes (usuario_id, estacao_id) SELECT @u, min(id) FROM econ.estacoes", ("u", BancoTeste.UsuarioId)))).SqlState);
+        Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => LaudoDeTeste.ExecutarAsync(B,
+            "UPDATE econ.conexoes_autenticadas SET sessao_id = sessao_id"))).SqlState);
+        Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => LaudoDeTeste.ExecutarAsync(B,
+            "INSERT INTO econ.tentativas_login (login, sucesso) VALUES ('x', true)"))).SqlState);
+        Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => LaudoDeTeste.ExecutarAsync(B,
+            "UPDATE econ.sessoes SET encerrada_em = NULL"))).SqlState);
+
+        // sair: a sessão acaba e o mesmo código não religa
+        await using var b = new BancoEconcenter(BancoTeste.StringConexao, "PC-SAIR");
+        await BancoTeste.EntrarAsync(b, BancoTeste.Login, Environment.GetEnvironmentVariable("ECON_TESTE_SENHA") ?? "testes-econcenter-local");
+        await using (var con = await b.AbrirAsync())
+        await using (var c = new NpgsqlCommand("SELECT econ.sair()", con)) await c.ExecuteNonQueryAsync();
+        var erro = await Assert.ThrowsAsync<RegraNegocioException>(() => b.AbrirAsync());
+        Assert.Contains("sessão foi encerrada", erro.Message);
     }
 }

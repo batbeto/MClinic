@@ -27,9 +27,8 @@ public class Fase3LaudoBancoTestes
         var opcionaisModelo = l.Estruturas.SelectMany(e => e.Linhas).Count(x => !x.Impressa);
 
         // Outro computador: a trava mostra quem está com o laudo
-        await using (var outro = new BancoEconcenter(BancoTesteCs(), "OUTRO-PC"))
+        await using (var outro = BancoTeste.OutroComputador("OUTRO-PC"))
         {
-            outro.DefinirUsuario(0);
             var visto = await LaudoRepositorio.AbrirAsync(outro, ae, 0);
             Assert.Contains("TESTES", visto.TravadoPor);
         }

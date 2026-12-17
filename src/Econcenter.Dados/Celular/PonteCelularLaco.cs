@@ -134,6 +134,7 @@ public sealed class PonteCelularLaco(BancoEconcenter banco, Func<HttpClient>? ht
         {
             var b = banco.ComoEstacao($"Celular {cel.Codigo}");
             b.DefinirUsuario(cel.UsuarioId);
+            b.DefinirCelular(cel.Id);   // V017: o banco confere a sessão do PC e o celular ativo
             return b;
         });
         if (!_acesso.TryGetValue(cel.Id, out var ultimo) || DateTime.UtcNow - ultimo > TimeSpan.FromMinutes(1))

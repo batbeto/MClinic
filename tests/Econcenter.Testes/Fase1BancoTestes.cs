@@ -173,19 +173,18 @@ public class Fase1BancoTestes
     [FatoBanco]
     public async Task Estacao_conectada_aparece_e_sai_ao_encerrar()
     {
-        await using var con = await B.AbrirAsync();
-        await using var c = new NpgsqlCommand("""
-            WITH upd AS (UPDATE econ.estacoes SET ultimo_acesso_em = now() WHERE upper(nome_pc) = 'TESTES' RETURNING id),
-                 ins AS (INSERT INTO econ.estacoes (nome_pc) SELECT 'TESTES' WHERE NOT EXISTS (SELECT 1 FROM upd) RETURNING id)
-            INSERT INTO econ.sessoes (usuario_id, estacao_id) SELECT 0, id FROM (SELECT id FROM upd UNION ALL SELECT id FROM ins) e RETURNING id
-            """, con);
-        var sessao = (long)(await c.ExecuteScalarAsync())!;
-        await EstacoesRepositorio.SinalAsync(B, sessao);
-        Assert.Contains(await EstacoesRepositorio.ConectadasAsync(B), e => e.SessaoId == sessao && e.Computador == "TESTES");
+        // V017: a sessão nasce no login (econ.entrar) e acaba em econ.sair(); o app não cria sessão à mão
+        await using var pc = BancoTeste.OutroComputador("TESTES-ESTACAO");
+        long sessao;
+        await using (var con = await pc.AbrirAsync())
+        await using (var c = new NpgsqlCommand("SELECT sessao_id FROM econ.conexoes_autenticadas WHERE pid = pg_backend_pid()", con))
+            sessao = (long)(await c.ExecuteScalarAsync())!;
+        await EstacoesRepositorio.SinalAsync(pc, sessao);
+        Assert.Contains(await EstacoesRepositorio.ConectadasAsync(B), e => e.SessaoId == sessao && e.Computador == "TESTES-ESTACAO");
 
-        await using var fim = new NpgsqlCommand("UPDATE econ.sessoes SET encerrada_em = now() WHERE id = @id", con);
-        fim.Parameters.AddWithValue("id", sessao);
-        await fim.ExecuteNonQueryAsync();
+        await using (var con = await pc.AbrirAsync())
+        await using (var fim = new NpgsqlCommand("SELECT econ.sair()", con))
+            await fim.ExecuteNonQueryAsync();
         Assert.DoesNotContain(await EstacoesRepositorio.ConectadasAsync(B), e => e.SessaoId == sessao);
     }
 }
