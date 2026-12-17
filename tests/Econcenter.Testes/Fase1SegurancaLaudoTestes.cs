@@ -461,10 +461,11 @@ public class Fase1IdentidadeAutenticadaTestes
     {
         var (_, login) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
         Assert.Equal("ok", await TentarEntrarAsync(login, Fase1AutorizacaoBancoTestes.SenhaDeTeste));
-        // quem lê a tabela tem o SHA-256 da chave, não a chave: mandar o que está guardado não entra
-        var guardado = (string)(await LaudoDeTeste.ExecutarAsync(B, "SELECT senha_hash FROM econ.usuarios WHERE login = @l", ("l", login)))!;
-        Assert.StartsWith("pbkdf2-sha256-v$", guardado);
-        Assert.Equal("invalido", (string?)await SemSessao("SELECT resultado FROM econ.entrar(@l, @c, 'X')", ("l", login), ("c", guardado.Split('$')[3])));
+        // V019: o app nem lê o resumo da senha (e, se lesse, o SHA-256 da chave não serve de chave)
+        Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() =>
+            LaudoDeTeste.ExecutarAsync(B, "SELECT senha_hash FROM econ.usuarios WHERE login = @l", ("l", login)))).SqlState);
+        Assert.Equal("invalido", (string?)await SemSessao("SELECT resultado FROM econ.entrar(@l, @c, 'X')", ("l", login),
+            ("c", Convert.ToBase64String(new byte[32]))));
         for (var i = 0; i < 3; i++) Assert.Equal("invalido", await TentarEntrarAsync(login, "errada" + i));   // 1 + 3 erros
         Assert.Equal("bloqueado", await TentarEntrarAsync(login, "errada-final"));                         // 5º erro bloqueia
         Assert.Equal("bloqueado", await TentarEntrarAsync(login, Fase1AutorizacaoBancoTestes.SenhaDeTeste)); // nem a certa entra
@@ -634,5 +635,104 @@ public class Fase1SessaoSemAtalhoTestes
         var formulaAntiga = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes("econcenter:ninguem_aqui_123"))[..16]);
         Assert.NotEqual(formulaAntiga, a);
+    }
+}
+
+/// <summary>
+/// V019 — quinta auditoria: código de sessão capturado não serve em outra máquina; o app não lê senha_hash nem token_hash;
+/// o sinal real do app (EstacoesRepositorio.SinalAsync, chamado a cada minuto pela Sessao do desktop) renova a sessão.
+/// </summary>
+public class Fase1SessaoPresaAMaquinaTestes
+{
+    private static BancoEconcenter B => BancoTeste.Banco;
+
+    private static string ComHost(string host) => new NpgsqlConnectionStringBuilder(BancoTeste.StringConexao) { Host = host }.ConnectionString;
+
+    /// <summary>
+    /// Um caminho até o mesmo banco que chegue com OUTRO endereço de origem (simula outro computador):
+    /// IPv6 local, IP da rede desta máquina, ou o socket local indicado em ECON_TESTE_SOCKET.
+    /// </summary>
+    private static async Task<string?> OutroEnderecoAsync()
+    {
+        var candidatos = new List<string> { "::1" };
+        try
+        {
+            candidatos.AddRange(System.Net.Dns.GetHostAddresses(System.Net.Dns.GetHostName())
+                .Where(e => !System.Net.IPAddress.IsLoopback(e)).Select(e => e.ToString()));
+        }
+        catch (System.Net.Sockets.SocketException) { }
+        if (Environment.GetEnvironmentVariable("ECON_TESTE_SOCKET") is { Length: > 0 } sock) candidatos.Add(sock);
+        foreach (var host in candidatos)
+        {
+            var cs = new NpgsqlConnectionStringBuilder(BancoTeste.StringConexao) { Host = host, Timeout = 3, Pooling = false }.ConnectionString;
+            try
+            {
+                await using var con = new NpgsqlConnection(cs);
+                await con.OpenAsync();
+                await using var c = new NpgsqlCommand("SELECT coalesce(host(inet_client_addr()), 'socket')", con);
+                if ((string?)await c.ExecuteScalarAsync() is { } origem && origem != "127.0.0.1")
+                    return new NpgsqlConnectionStringBuilder(cs) { Pooling = true }.ConnectionString;
+            }
+            catch (Exception ex) when (ex is NpgsqlException or System.Net.Sockets.SocketException or OverflowException or TimeoutException) { }
+        }
+        return null;
+    }
+
+    [FatoBanco]
+    public async Task Codigo_capturado_nao_serve_em_outra_maquina()
+    {
+        var (_, login) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
+        // "máquina 1" chega pelo endereço IPv4 da própria máquina; "máquina 2" pelo IPv6 — dois endereços de origem diferentes
+        await using var maquina1 = new BancoEconcenter(ComHost("127.0.0.1"), "PC-1");
+        var (id, codigo) = await BancoTeste.EntrarComCodigoAsync(maquina1, login, Fase1AutorizacaoBancoTestes.SenhaDeTeste);
+        await using (var con = await maquina1.AbrirAsync())
+        await using (var c = new NpgsqlCommand("SELECT econ.usuario_atual()", con))
+            Assert.Equal(id, (long)(await c.ExecuteScalarAsync())!);
+
+        var outra = await OutroEnderecoAsync()
+                    ?? throw new Xunit.Sdk.XunitException("Nenhum outro caminho até o banco de testes (IPv6 local, IP da rede ou socket em ECON_TESTE_SOCKET).");
+        await using var maquina2 = new BancoEconcenter(outra, "PC-2");
+        maquina2.DefinirSessao(codigo);   // o código roubado, apresentado de outro endereço
+        await Assert.ThrowsAsync<RegraNegocioException>(() => maquina2.AbrirAsync());
+
+        // na máquina do login, duas conexões ao mesmo tempo continuam funcionando (o app abre várias)
+        await using var a = await maquina1.AbrirAsync();
+        await using var b = await maquina1.AbrirAsync();
+        Assert.NotEqual(a.ProcessID, b.ProcessID);
+    }
+
+    [FatoBanco]
+    public async Task App_nao_le_resumo_de_senha_nem_de_codigo_mas_le_o_resto()
+    {
+        await using var con = await B.AbrirAsync();
+        foreach (var sql in new[] { "SELECT senha_hash FROM econ.usuarios LIMIT 1", "SELECT token_hash FROM econ.sessoes LIMIT 1",
+                                    "SELECT * FROM econ.usuarios LIMIT 1" })
+        {
+            await using var c = new NpgsqlCommand(sql, con);
+            Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteScalarAsync())).SqlState);
+        }
+        await using var ok = new NpgsqlCommand("SELECT count(nome) + count(login) FROM econ.usuarios", con);
+        Assert.True((long)(await ok.ExecuteScalarAsync())! > 0);
+    }
+
+    [FatoBanco]
+    public async Task Sinal_real_do_app_renova_a_sessao_de_quem_esta_no_pc()
+    {
+        await using var pc = BancoTeste.OutroComputador("PC-SINAL");
+        long sessao;
+        DateTime? antes;
+        await using (var con = await pc.AbrirAsync())
+        {
+            await using var c = new NpgsqlCommand("""
+                SELECT s.id, s.ultimo_sinal_em FROM econ.sessoes s JOIN econ.conexoes_autenticadas x ON x.sessao_id = s.id
+                 WHERE x.pid = pg_backend_pid()
+                """, con);
+            await using var r = await c.ExecuteReaderAsync();
+            await r.ReadAsync();
+            (sessao, antes) = (r.GetInt64(0), r.IsDBNull(1) ? null : r.GetDateTime(1));
+        }
+        await EstacoesRepositorio.SinalAsync(pc, sessao);   // o mesmo método que o Timer da Sessao chama a cada minuto
+        var depois = (DateTime)(await LaudoDeTeste.ExecutarAsync(B, "SELECT ultimo_sinal_em FROM econ.sessoes WHERE id = @s", ("s", sessao)))!;
+        Assert.True(antes is null || depois > antes);
     }
 }

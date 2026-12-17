@@ -33,7 +33,11 @@ public static class BancoTeste
     private static string Senha => Environment.GetEnvironmentVariable("ECON_TESTE_SENHA") ?? "testes-econcenter-local";
 
     /// <summary>Entra no banco como no app (econ.login_parametros + econ.entrar) e liga as conexões de <paramref name="banco"/> à sessão.</summary>
-    public static async Task<long> EntrarAsync(BancoEconcenter banco, string login, string senha)
+    public static async Task<long> EntrarAsync(BancoEconcenter banco, string login, string senha) =>
+        (await EntrarComCodigoAsync(banco, login, senha)).Id;
+
+    /// <summary>Como <see cref="EntrarAsync"/>, devolvendo também o código da sessão (só os testes de ataque usam).</summary>
+    public static async Task<(long Id, string Codigo)> EntrarComCodigoAsync(BancoEconcenter banco, string login, string senha)
     {
         await using var con = await banco.AbrirAsync();
         int voltas; string salt;
@@ -52,9 +56,10 @@ public static class BancoTeste
         await rr.ReadAsync();
         if (rr.GetString(0) != "ok") throw new InvalidOperationException($"O usuário {login} não entrou ({rr.GetString(0)}).");
         var id = rr.GetInt64(1);
-        banco.DefinirSessao(rr.GetString(2));
+        var codigo = rr.GetString(2);
+        banco.DefinirSessao(codigo);
         banco.DefinirUsuario(id);
-        return id;
+        return (id, codigo);
     }
 
     /// <summary>Outro computador no mesmo banco, já com o usuário dos testes dentro.</summary>

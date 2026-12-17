@@ -85,6 +85,19 @@ BEGIN
         EXECUTE format('ALTER FUNCTION %s OWNER TO econcenter_dono', r.f);
     END LOOP;
 END $$;
+-- V019: o app não lê o resumo das senhas nem o dos códigos de sessão (leitura por coluna, sem essas duas)
+DO $$
+DECLARE v_t text; v_fora text; v_colunas text;
+BEGIN
+    FOR v_t, v_fora IN SELECT * FROM (VALUES ('usuarios', 'senha_hash'), ('sessoes', 'token_hash')) x(t, c)
+    LOOP
+        CONTINUE WHEN NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'econ' AND table_name = v_t AND column_name = v_fora);
+        EXECUTE format('REVOKE SELECT ON econ.%I FROM econcenter_app', v_t);
+        SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position) INTO v_colunas
+          FROM information_schema.columns WHERE table_schema = 'econ' AND table_name = v_t AND column_name <> v_fora;
+        EXECUTE format('GRANT SELECT (%s) ON econ.%I TO econcenter_app', v_colunas, v_t);
+    END LOOP;
+END $$;
 -- o dono precisa ver o início da conexão do app (pg_stat_activity) dentro das funções SECURITY DEFINER
 GRANT pg_read_all_stats TO econcenter_dono;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA econ TO econcenter_app;
