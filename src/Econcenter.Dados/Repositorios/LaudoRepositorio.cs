@@ -13,11 +13,12 @@ namespace Econcenter.Dados.Repositorios;
 
 public static class StatusLaudo
 {
-    public const string Rascunho = "rascunho";
-    public const string Pronto = "pronto";
-    public const string ComMedica = "com_medica";
-    public const string Assinado = "assinado";
-    public const string Entregue = "entregue";
+    // Os mesmos valores do ciclo (Core/Laudo/CicloLaudo.cs), conferidos também pelo banco (V014).
+    public const string Rascunho = CicloLaudo.Rascunho;
+    public const string Pronto = CicloLaudo.Pronto;
+    public const string ComMedica = CicloLaudo.ComMedica;
+    public const string Assinado = CicloLaudo.Assinado;
+    public const string Entregue = CicloLaudo.Entregue;
 
     public static string Rotulo(string s) => s switch
     {
@@ -458,9 +459,8 @@ public static class LaudoRepositorio
     /// <summary>"Reabrir para corrigir": pronto ou com a médica voltam a ser rascunho. Assinado só com ld_retificar (retificação).</summary>
     public static async Task<int> ReabrirAsync(BancoEconcenter banco, LaudoEdicao l, bool podeRetificar, CancellationToken ct = default)
     {
-        if (l.Status is StatusLaudo.Assinado or StatusLaudo.Entregue && !podeRetificar)
-            throw new RegraNegocioException("Laudo assinado só pode ser reaberto por quem pode retificar.");
-        var retificando = l.Status is StatusLaudo.Assinado or StatusLaudo.Entregue;
+        CicloLaudo.Exigir(l.Status, StatusLaudo.Rascunho, podeRetificar);
+        var retificando = CicloLaudo.EhRetificacao(l.Status, StatusLaudo.Rascunho);
         await using var con = await banco.AbrirAsync(ct);
         await using var tx = await con.BeginTransactionAsync(ct);
         var nova = await Sql.ScalarAsync<int?>(con, tx, """

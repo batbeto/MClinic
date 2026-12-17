@@ -28,6 +28,10 @@ public static class MarinaRepositorio
     {
         await using var con = await banco.AbrirAsync(ct);
         await using var tx = await con.BeginTransactionAsync(ct);
+        // O banco também recusa (V014), mas aqui a mensagem já sai pronta para a tela e para a voz.
+        var situacao = await Sql.ScalarAsync<string?>(con, tx, "SELECT status FROM econ.laudos WHERE id = @l", ct, ("l", p.LaudoId));
+        if (situacao != StatusLaudo.Rascunho)
+            throw new RegraNegocioException("O laudo não está em elaboração. Para mudar, reabra o laudo.");
         var id = await InserirAsync(con, tx, p, ct);
         await PassoAsync(con, tx, p.LaudoId, id, "propor", p.Estrutura, Resumo(p), null, quem, ct);
         await tx.CommitAsync(ct);

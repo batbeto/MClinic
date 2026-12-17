@@ -131,3 +131,11 @@ Sem imagens (são impressas pelo aparelho).
 - [ ] Comprar o certificado de assinatura de código e gerar os instaladores assinados
 - [ ] Testar os dois instaladores numa máquina Windows limpa (servidor + 1 cliente) antes da clínica
 - [ ] Treinamento da equipe e acompanhamento da 1ª semana
+
+## Plano "nota 9+" (auditorias de 17/12/2026) — Fase 1: segurança do laudo · *em andamento*
+Plano completo: aba "Plano para nota 9+" do relatório antes × depois. Seis fases com portão; esta é a 1ª.
+- [x] **Parte A — o banco garante sozinho (V014)**: cadeia paciente → atendimento → exame → laudo com chaves compostas (o banco recusa o exame de um paciente no atendimento de outro, F13); `laudos.id_publico` aleatório para links; linhas, estruturas e sugestões da Marina sempre do mesmo laudo; ciclo do laudo com só as mudanças previstas (`econ.laudo_transicao_valida` = `Core/Laudo/CicloLaudo.cs`, ECON-LAU-02); conteúdo travado fora do rascunho, inclusive gravando direto no banco (F09, ECON-LAU-04); paciente e exame não trocam depois de pronto (ECON-LAU-03); a Marina só sugere em laudo em elaboração
+- [x] Regras puras no Core para a tela da parte B: `TermosCriticos` (lado, negação e medida para destacar), `ConferenciaLaudo` (lado trocado, frase repetida, conclusão com lado sem estrutura) e `NomesParecidos` (homônimos do dia)
+- [x] Testes de banco rodam também fora do Windows (`ECON_TESTE_CS`); 17 testes novos (F05 dois PCs marcando pronto, F09, F13, ciclo do banco = ciclo do app)
+- [ ] **Parte B — tela**: faixa fixa com paciente, atendimento e exame; trocar de exame zera a edição e a Marina; termos críticos destacados; conferência antes de aprovar com os alertas; homônimos do dia com data de nascimento; prévia do PDF com paciente e exame em destaque
+- [ ] **Parte C — assinatura, emissão e entrega como dimensões separadas** e "assinatura invalidada" (depende da decisão sobre o certificado digital da Dra.)

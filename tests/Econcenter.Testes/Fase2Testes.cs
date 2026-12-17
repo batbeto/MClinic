@@ -196,7 +196,8 @@ public class Fase2BancoTestes
 
         // Laudo pronto → Laudo; assinado (único exame) → Finalizou
         await using var con = await B.AbrirAsync();
-        await using (var c = new NpgsqlCommand("INSERT INTO econ.laudos (atendimento_exame_id, status) VALUES (@ae, 'pronto')", con))
+        // (V014: laudo novo começa em rascunho e só então fica pronto)
+        await using (var c = new NpgsqlCommand("INSERT INTO econ.laudos (atendimento_exame_id) VALUES (@ae); UPDATE econ.laudos SET status = 'pronto' WHERE atendimento_exame_id = @ae", con))
         {
             c.Parameters.AddWithValue("ae", ae);
             await c.ExecuteNonQueryAsync();

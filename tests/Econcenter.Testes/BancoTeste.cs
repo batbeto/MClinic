@@ -28,12 +28,26 @@ public static class BancoTeste
     {
         var caminho = Environment.GetEnvironmentVariable("ECON_TESTE_CONFIG") ?? ConfigIni.CaminhoPadrao;
         var nomeBanco = Environment.GetEnvironmentVariable("ECON_TESTE_BANCO") ?? "econcenter_teste";
+        // Fora do Windows (ex.: integração contínua): string de conexão direta, sempre como econcenter_app.
+        if (Environment.GetEnvironmentVariable("ECON_TESTE_CS") is { Length: > 0 } direta)
+            return Abrir(direta, nomeBanco);
         if (!OperatingSystem.IsWindows()) return (null, "Testes de banco só rodam no Windows (senha cifrada com DPAPI).");
         if (!File.Exists(caminho)) return (null, $"Sem config.ini em {caminho}.");
         try
         {
             var cfg = ConfigIni.Ler(caminho);
-            var cs = BancoEconcenter.MontarStringConexao(cfg, new CifradorDpapiTeste(), nomeBanco);
+            return Abrir(BancoEconcenter.MontarStringConexao(cfg, new CifradorDpapiTeste(), nomeBanco), nomeBanco);
+        }
+        catch (Exception ex) when (ex is CryptographicException or ConfigIniException or PlatformNotSupportedException)
+        {
+            return (null, $"Banco de teste indisponível: {ex.Message}");
+        }
+    }
+
+    private static (BancoEconcenter?, string) Abrir(string cs, string nomeBanco)
+    {
+        try
+        {
             using (var con = new NpgsqlConnection(cs))
             {
                 con.Open();
@@ -47,7 +61,7 @@ public static class BancoTeste
             banco.DefinirUsuario(0);   // administrador do banco de teste
             return (banco, "");
         }
-        catch (Exception ex) when (ex is NpgsqlException or CryptographicException or ConfigIniException or PlatformNotSupportedException)
+        catch (NpgsqlException ex)
         {
             return (null, $"Banco de teste indisponível: {ex.Message}");
         }

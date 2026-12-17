@@ -186,9 +186,9 @@ public class MarinaRepositorioTestes
         await MarinaRepositorio.FinalizarAsync(B, await Ler(t.Laudo), Voz);
         Assert.Equal(StatusLaudo.Pronto, (await Ler(t.Laudo)).Status);
 
-        await MarinaRepositorio.ProporAsync(B, new PropostaMarina { LaudoId = t.Laudo, Tipo = TipoProposta.Tirar, Estrutura = "Baço", LinhaId = t.LinhasBaco[0] }, Voz);
-        await Assert.ThrowsAsync<RegraNegocioException>(async () =>
-            await MarinaRepositorio.DecidirAsync(B, t.Laudo, await Vistas(t.Laudo), confirmar: true, Voz));
+        // Laudo pronto não recebe sugestão nova (V014: só em elaboração)
+        await Assert.ThrowsAsync<RegraNegocioException>(() =>
+            MarinaRepositorio.ProporAsync(B, new PropostaMarina { LaudoId = t.Laudo, Tipo = TipoProposta.Tirar, Estrutura = "Baço", LinhaId = t.LinhasBaco[0] }, Voz));
         Assert.Contains(await MarinaRepositorio.HistoricoAsync(B, t.Laudo), h => h.Acao == "finalizar");
     }
 }

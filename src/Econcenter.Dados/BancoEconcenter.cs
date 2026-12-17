@@ -11,7 +11,7 @@ namespace Econcenter.Dados;
 public sealed class BancoEconcenter : IAsyncDisposable
 {
     /// <summary>Versão de estrutura que esta versão do app espera (última migração).</summary>
-    public const int VersaoEsperada = 13;
+    public const int VersaoEsperada = 14;
 
     private readonly NpgsqlDataSource _fonte;
     private long? _usuarioId;
