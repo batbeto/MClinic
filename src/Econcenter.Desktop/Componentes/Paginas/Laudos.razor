@@ -21,6 +21,7 @@
 @using Econcenter.Dados.Marina
 @using Econcenter.Dados.Conhecimento
 @using Econcenter.Core.Laudo
+@using Econcenter.Core.Dominio
 @using Econcenter.Dados.Impressao
 @using Econcenter.Dados.Entrega
 @using Econcenter.Desktop.Componentes.Laudos
@@ -123,6 +124,7 @@
                 <div class="linha" style="justify-content: space-between; align-items: flex-start; flex-wrap: nowrap">
                     <div>
                         <h1 style="font-size: 26px">@cab.PacienteNome, @cab.Idade</h1>
+                        @IdentidadeDoPaciente
                         <div class="subtitulo">@cab.PacienteCodigo · Atendimento @cab.AtendimentoCodigo · @cab.Convenio · Solicitante: @(cab.Solicitante ?? "Não informado")</div>
                     </div>
                     <span class="st @StatusAtendimento.Classe(StatusAtendimento.Aguardando)">Aguardando</span>
@@ -140,6 +142,7 @@
             <div class="topo">
                 <div>
                     <h1 style="font-size: 24px">@cab.PacienteNome, @cab.Idade</h1>
+                    @IdentidadeDoPaciente
                     <div class="subtitulo">@cab.PacienteCodigo · Atendimento @cab.AtendimentoCodigo · @cab.Convenio · Solicitante: @(cab.Solicitante ?? "não informado")</div>
                 </div>
                 <span style="font-size: 14px; font-weight: 600; color: var(--primaria)">@estadoSalvo</span>
@@ -236,13 +239,13 @@
                                                 <div><label for="ass-cod">Código do app</label><input id="ass-cod" @bind="assCodigo" inputmode="numeric" maxlength="8" autocomplete="one-time-code" /></div>
                                             </div>
                                         }
-                                        <button type="button" class="btn" disabled="@Ocupado" @onclick="AssinarDigital">Assinar com certificado digital</button>
-                                        <button type="button" class="btn2" disabled="@Ocupado" @onclick="Assinar">Assinar à mão (papel)</button>
+                                        <button type="button" class="btn" disabled="@Ocupado" @onclick="() => PedirAssinatura(true)">Conferir e assinar com certificado digital</button>
+                                        <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => PedirAssinatura(false)">Conferir e assinar à mão (papel)</button>
                                         <div class="help" style="margin: 0">@(assinaturaCfg.Modo == "nuvem" ? "Abra o app do certificado (VIDaaS / BirdID) e digite o código." : "O Windows pede o PIN do certificado.") O PDF assinado (ICP-Brasil) fica na pasta do servidor. O atendimento vai para Finalizou.</div>
                                     }
                                     else
                                     {
-                                        <button type="button" class="btn" disabled="@Ocupado" @onclick="Assinar">Assinar e finalizar (médica)</button>
+                                        <button type="button" class="btn" disabled="@Ocupado" @onclick="() => PedirAssinatura(false)">Conferir e assinar (médica)</button>
                                         <div class="help" style="margin: 0">Assinatura à mão no papel (a digital se liga em Configurações › Assinatura). Ao assinar, o atendimento vai para Finalizou e o pagamento entra no Recebido hoje.</div>
                                     }
                                 }
@@ -266,8 +269,8 @@
                                         else if (!en.WhatsAppLigado) { <div class="help" style="margin: 0">WhatsApp desligado em Integrações.</div> }
                                         else
                                         {
-                                            <button type="button" class="btn" disabled="@(Ocupado || !en.NuvemPronta)" title="@(en.NuvemPronta ? "" : "Configure o serviço na nuvem em Integrações")" @onclick="() => EnviarResultado(false)">Enviar link pelo WhatsApp</button>
-                                            <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => EnviarResultado(true)">Enviar PDF pelo WhatsApp</button>
+                                            <button type="button" class="btn" disabled="@(Ocupado || !en.NuvemPronta)" title="@(en.NuvemPronta ? "" : "Configure o serviço na nuvem em Integrações")" @onclick="() => PedirEnvio(false)">Enviar link pelo WhatsApp</button>
+                                            <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => PedirEnvio(true)">Enviar PDF pelo WhatsApp</button>
                                         }
                                         <div class="linha" style="gap: 2px">
                                             <button type="button" class="lnk lnk-ok pq" disabled="@Ocupado" @onclick="GuardarNaPasta">Guardar PDF na pasta</button>
@@ -341,6 +344,55 @@
         }
     }
 </div>
+
+@if (envio is { } ev && cab is not null && ev.Confirmacao.PacienteId == cab.PacienteId && ev.AtendimentoId == cab.AtendimentoId)
+{
+    <div class="modal-fundo" @onclick="() => envio = null">
+        <div class="laudo-modal" role="dialog" aria-modal="true" aria-label="Conferir destinatário" style="max-width: 520px" @onclick:stopPropagation="true">
+            <h2>Conferir antes de enviar</h2>
+            <div style="font-size: 20px; font-weight: 700">@cab.PacienteNome</div>
+            <div>Nascimento: <strong>@(cab.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</strong> · @cab.Idade</div>
+            <div>WhatsApp: <strong>@SaidaSegura.TelefoneMascarado(ev.Confirmacao.Telefone)</strong></div>
+            <div>Vai: @(ev.ComoPdf ? "PDF" : "link") de @string.Join(", ", exames.Select(e => e.Exame))</div>
+            <div class="linha" style="justify-content: flex-end; gap: 8px">
+                <button type="button" class="btn2" @onclick="() => envio = null">Cancelar</button>
+                <button type="button" class="btn" disabled="@Ocupado" @onclick="ConfirmarEnvio">É essa pessoa: enviar</button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (assinando is { } ass && cab is not null && ass.AtendimentoId == cab.AtendimentoId)
+{
+    <div class="modal-fundo">
+        <div class="laudo-modal" role="dialog" aria-modal="true" aria-label="Conferir antes de assinar" style="max-width: 720px">
+            <h2>Conferir antes de assinar</h2>
+            <div><strong>@cab.PacienteNome</strong> · @(cab.Nascimento?.ToString("dd/MM/yyyy") ?? "nascimento não informado") · @cab.Idade</div>
+            @foreach (var x in ass.Exames)
+            {
+                <div class="cartao pilha" style="gap: 4px; padding: 10px">
+                    <strong>@x.Exame</strong>
+                    @if (!x.Aberto) { <div style="color: #A1350B; font-weight: 700">Você ainda não abriu este exame nesta tela.</div> }
+                    @foreach (var al in x.Alertas) { <div style="color: #A1350B">⚠ @al</div> }
+                    @if (x.Destaques.Count > 0) { <div class="help" style="margin: 0">Lados e medidas: <strong>@string.Join(" · ", x.Destaques)</strong></div> }
+                    @if (x.PedeCiencia)
+                    {
+                        <label class="linha" style="gap: 8px; min-height: 44px">
+                            <input type="checkbox" checked="@cientes.Contains(x.AtendimentoExameId)"
+                                   @onchange="e => { if (e.Value is true) cientes.Add(x.AtendimentoExameId); else cientes.Remove(x.AtendimentoExameId); }" />
+                            Conferi este exame
+                        </label>
+                    }
+                </div>
+            }
+            <div class="help" style="margin: 0">Assinar não envia nada ao paciente, a não ser que o envio automático esteja ligado em Integrações.</div>
+            <div class="linha" style="justify-content: flex-end; gap: 8px">
+                <button type="button" class="btn2" @onclick="() => assinando = null">Voltar ao laudo</button>
+                <button type="button" class="btn" disabled="@(Ocupado || !SaidaSegura.PodeAssinar(ass.Exames, cientes))" @onclick="ConfirmarAssinatura">Assinar</button>
+            </div>
+        </div>
+    </div>
+}
 
 @if (comparando && cab is not null && laudo is not null)
 {
@@ -420,6 +472,18 @@
     private int Prontos => exames.Count(e => StatusLaudo.Fechado(e.Status ?? ""));
     private ExameParaLaudar? ProximoExame => exames.FirstOrDefault(e => e.AtendimentoExameId != atual?.AtendimentoExameId && !StatusLaudo.Fechado(e.Status ?? ""));
 
+    private RenderFragment IdentidadeDoPaciente => __builder =>
+    {
+        if (cab is null) return;
+        var parecidos = fila.Concat(finalizados).Where(f => f.PacienteId != cab.PacienteId && NomesParecidos.Parecidos(cab.PacienteNome, f.PacienteNome))
+                            .Select(f => f.PacienteNome).Distinct().ToList();
+        <div style="font-size: 15px">Nascimento: <strong>@(cab.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</strong> · @cab.PacienteCodigo</div>
+        if (parecidos.Count > 0)
+        {
+            <div role="alert" style="color: #A1350B; font-weight: 700">⚠ Hoje há nome parecido: @string.Join(", ", parecidos). Confira a data de nascimento.</div>
+        }
+    };
+
     private static string NomeCurto(string nome)
     {
         var p = nome.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -479,6 +543,7 @@
     private async Task AbrirAtendimento(long atendimentoId)
     {
         await SairDoLaudo();
+        (envio, assinando) = (null, null);
         var ok = await Executar(async () =>
         {
             Aviso = null;
@@ -553,6 +618,7 @@
         {
             var aberto = await LaudoRepositorio.AbrirAsync(Banco, e.AtendimentoExameId, Usuario.Id);
             (laudo, travadoPor, estadoSalvo) = (aberto.Laudo, aberto.TravadoPor, "");
+            vistos.Add(e.AtendimentoExameId);
             modelos = laudo.ExameId is { } ex ? await LaudoModelosRepositorio.ModelosDoExameAsync(Banco, ex) : [];
             exames = await LaudoRepositorio.ExamesAsync(Banco, cab!.AtendimentoId);
             atual = exames.First(x => x.AtendimentoExameId == e.AtendimentoExameId);
@@ -707,12 +773,70 @@
         entrega = cab is not null && exames.Count > 0 && exames.All(e => e.Status is StatusLaudo.Assinado or StatusLaudo.Entregue)
             ? await EntregaResultado.SituacaoAsync(Banco, cab.AtendimentoId) : null;
 
-    private Task EnviarResultado(bool comoPdf) => Executar(async () =>
+    // ---------- Onda 1: destinatário confirmado e conferência antes de assinar ----------
+    private sealed record PedidoEnvio(long AtendimentoId, bool ComoPdf, ConfirmacaoEnvio Confirmacao);
+    private sealed record PedidoAssinatura(long AtendimentoId, bool Digital, List<ExameConferido> Exames, List<int> Versoes);
+    private PedidoEnvio? envio;
+    private PedidoAssinatura? assinando;
+    private readonly HashSet<long> vistos = [];
+    private readonly HashSet<long> cientes = [];
+
+    private void PedirEnvio(bool comoPdf)
     {
-        var msg = await EntregaResultado.EnviarAsync(Banco, cab!.AtendimentoId, comoPdf);
-        await CarregarAsync();
-        Aviso = new(msg);
-    });
+        if (cab is null || entrega?.Telefone is not { } tel) return;
+        envio = new(cab.AtendimentoId, comoPdf, new(cab.PacienteId, tel));
+    }
+
+    private Task ConfirmarEnvio()
+    {
+        if (envio is not { } ev || cab is null || ev.AtendimentoId != cab.AtendimentoId) { envio = null; return Task.CompletedTask; }
+        envio = null;
+        return Executar(async () =>
+        {
+            var msg = await EntregaResultado.EnviarAsync(Banco, ev.AtendimentoId, ev.ComoPdf, ev.Confirmacao);
+            await CarregarAsync();
+            Aviso = new(msg);
+        });
+    }
+
+    private async Task<PedidoAssinatura> MontarConferencia(long atendimentoId, bool digital)
+    {
+        var lista = new List<ExameConferido>();
+        var versoes = new List<int>();
+        foreach (var e in await LaudoRepositorio.ExamesAsync(Banco, atendimentoId))
+        {
+            if (e.LaudoId is not { } id || await LaudoRepositorio.LerAsync(Banco, id) is not { } l) continue;
+            versoes.Add(l.VersaoLinha);
+            lista.Add(SaidaSegura.Conferir(e.AtendimentoExameId, e.Exame, vistos.Contains(e.AtendimentoExameId), l.ParaMontar(),
+                                           l.UsaEstrutura ? null : l.TextoLivre, l.CamposVazios));
+        }
+        return new(atendimentoId, digital, lista, versoes);
+    }
+
+    private async Task PedirAssinatura(bool digital)
+    {
+        if (cab is null) return;
+        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        var at = cab.AtendimentoId;
+        await Executar(async () => { cientes.Clear(); assinando = await MontarConferencia(at, digital); });
+    }
+
+    private async Task ConfirmarAssinatura()
+    {
+        if (assinando is not { } ass || cab is null || ass.AtendimentoId != cab.AtendimentoId || !SaidaSegura.PodeAssinar(ass.Exames, cientes)) return;
+        var mudou = false;
+        var ok = await Executar(async () =>
+        {
+            // o laudo pode ter mudado em outro computador depois que a conferência abriu
+            var agora = await MontarConferencia(ass.AtendimentoId, ass.Digital);
+            mudou = !agora.Versoes.SequenceEqual(ass.Versoes);
+            if (mudou) { cientes.Clear(); assinando = agora; }
+        });
+        if (!ok) return;
+        if (mudou) { Aviso = new("O laudo mudou enquanto era conferido. Confira de novo.", TipoAviso.Alerta); return; }
+        assinando = null;
+        await (ass.Digital ? AssinarDigital() : Assinar());
+    }
 
     private Task GuardarNaPasta() => Executar(async () =>
     {
@@ -815,6 +939,14 @@
     {
         if (laudo is not { } l || SoLeitura) return;
         List<CartaoSugestao> cartoes = pd.Cartao is { } c ? [c] : [.. marina.Cartoes];
+        var sensiveis = 0;
+        if (pd.Cartao is null && pd.Acao == AcaoSugestao.Confirmar)
+        {
+            var total = cartoes.Count;
+            cartoes = cartoes.Where(x => !SaidaSegura.ConfirmaUmaPorUma(x.Texto, x.Descricao, TextoAtual(l, x.LinhaId))).ToList();
+            sensiveis = total - cartoes.Count;
+            if (cartoes.Count == 0) { Aviso = new("Estas sugestões têm número ou lado (direito/esquerdo): confirme uma por uma.", TipoAviso.Alerta); return; }
+        }
         if (cartoes.Count == 0) return;
         // o que a Doutora digitou antes vai junto (a decisão grava o laudo a partir do banco)
         if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
@@ -855,8 +987,12 @@
             await RecarregarComMarina();
             if (pd.Acao is AcaoSugestao.Confirmar or AcaoSugestao.ConfirmarEEnsinar && laudo is { } depois) MarcarVerdes(TelaMarina.LinhasQueMudaram(antes, depois));
         });
-        if (ok && feito is not null) Aviso = new(feito);
+        if (ok && feito is not null)
+            Aviso = sensiveis == 0 ? new(feito) : new($"{feito} {sensiveis} com número ou lado ficaram para confirmar uma por uma.", TipoAviso.Alerta);
     }
+
+    private static string? TextoAtual(LaudoEdicao l, long? linhaId) => linhaId is null ? null
+        : l.Estruturas.SelectMany(e => e.Linhas).Concat(l.Soltas).FirstOrDefault(x => x.Id == linhaId)?.ParaMontar(null, 0).TextoFinal();
 
     /// <summary>
     /// Botão da Doutora (+ ✎ × e a caixa de edição): entra direto, sem amarelo, com histórico "clique" e a foto de antes.

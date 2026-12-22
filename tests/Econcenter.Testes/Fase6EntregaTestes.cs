@@ -151,6 +151,12 @@ public class Fase6EntregaBancoTestes
 {
     private static BancoEconcenter B => BancoTeste.Banco;
 
+    private static async Task<ConfirmacaoEnvio> Confirmar(long at)
+    {
+        var cab = (await LaudoRepositorio.CabecalhoAsync(B, at))!;
+        return new(cab.PacienteId, (await EntregaResultado.SituacaoAsync(B, at)).Telefone!);
+    }
+
     private static async Task<(long Pac, long At)> AtendimentoAssinado()
     {
         var (pac, at, ae) = await LaudoEstruturadoBancoTestes.CriarAtendimento(DateTime.Now, "aguardando", "Abdome total", 180m);
@@ -191,7 +197,12 @@ public class Fase6EntregaBancoTestes
 
             var http = new HttpFalso((r, _) => (HttpStatusCode.OK, r.RequestUri!.Host.Contains("resultados")
                 ? $$"""{"url":"https://resultados.exemplo.com.br/r/abc"}""" : """{"messageId":"ZOK"}"""));
-            var aviso = await EntregaResultado.EnviarAsync(B, at, comoPdf: false, http: new HttpClient(http));
+            // Onda 1: telefone ou paciente diferente do conferido na tela = nada sai
+            var certa = await Confirmar(at);
+            foreach (var errada in new[] { certa with { Telefone = "5584900000000" }, certa with { PacienteId = certa.PacienteId + 1 } })
+                await Assert.ThrowsAsync<RegraNegocioException>(() => EntregaResultado.EnviarAsync(B, at, false, errada, new HttpClient(http)));
+            Assert.Null((await EntregaResultado.SituacaoAsync(B, at)).EnviadoEm);
+            var aviso = await EntregaResultado.EnviarAsync(B, at, comoPdf: false, await Confirmar(at), http: new HttpClient(http));
             Assert.Contains("Link do resultado enviado", aviso);
             var link = (await LinksRepositorio.UltimoAsync(B, at))!;
             Assert.Equal(6, link.Codigo.Length);
@@ -201,7 +212,7 @@ public class Fase6EntregaBancoTestes
             Assert.Contains("multipart/form-data", http.Pedidos.First().Req.Content!.Headers.ContentType!.MediaType);
 
             // PDF direto pelo WhatsApp (documento) e laudo marcado como entregue
-            await EntregaResultado.EnviarAsync(B, at, comoPdf: true, http: new HttpClient(http));
+            await EntregaResultado.EnviarAsync(B, at, comoPdf: true, await Confirmar(at), http: new HttpClient(http));
             Assert.Contains("/send-document/pdf", http.Pedidos.Last().Req.RequestUri!.ToString());
             Assert.Equal(StatusLaudo.Entregue, (await LaudoRepositorio.ExamesAsync(B, at)).Single().Status);
             Assert.NotNull((await EntregaResultado.SituacaoAsync(B, at)).EnviadoEm);

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using Econcenter.Core.Dominio;
+using Econcenter.Core.Laudo;
 using Econcenter.Dados.Impressao;
 using Econcenter.Dados.Nuvem;
 using Econcenter.Dados.Repositorios;
@@ -137,12 +138,15 @@ public static class EntregaResultado
     /// Manda o resultado pelo WhatsApp agora: o link (texto da mensagem padronizada "Resultado pronto", com link e código)
     /// ou os PDFs como documento. Marca os laudos como entregues quando sai. Retorna o aviso para a tela.
     /// </summary>
-    public static async Task<string> EnviarAsync(BancoEconcenter banco, long atendimentoId, bool comoPdf, HttpClient? http = null, CancellationToken ct = default)
+    public static async Task<string> EnviarAsync(BancoEconcenter banco, long atendimentoId, bool comoPdf, ConfirmacaoEnvio confirmacao, HttpClient? http = null, CancellationToken ct = default)
     {
         var s = await SituacaoAsync(banco, atendimentoId, ct);
         if (s.Telefone is null) throw new RegraNegocioException("O paciente não tem celular com WhatsApp no cadastro.");
         if (!s.WhatsAppLigado) throw new RegraNegocioException("O WhatsApp está desligado em Integrações.");
         var cab = (await LaudoRepositorio.CabecalhoAsync(banco, atendimentoId, ct))!;
+        // Onda 1: só sai para quem a pessoa conferiu na tela; cadastro mudou no meio do caminho = confere de novo
+        if (confirmacao.PacienteId != cab.PacienteId || confirmacao.Telefone != s.Telefone)
+            throw new RegraNegocioException("O paciente ou o telefone mudou. Confira o destinatário e envie de novo.");
         var modelo = (await WhatsAppRepositorio.ModelosAsync(banco, false, ct)).FirstOrDefault(m => m.Automatico == MensagemAutomatica.Resultado);
         var erros = new List<string>();
         var enviados = 0;
