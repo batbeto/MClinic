@@ -106,6 +106,7 @@ public sealed class Implantacao(OpcoesImplantacao o)
             t.Add(new($"Aplicar a atualização até a versão {BancoEconcenter.VersaoEsperada}", EstruturaAsync));
             if (o.CarregarConhecimento) t.Add(new("Acrescentar à base de conhecimento o que for novo (modelos, palavras-chave, conclusões)", ConhecimentoAsync));
             t.Add(new("Atualizar as permissões do usuário do aplicativo", PapeisAsync));
+            t.Add(new("Ligar a conexão cifrada (TLS) com o certificado da clínica", TlsAsync));
             t.Add(new("Gerar o config.ini", ConfigAsync));
             return t;
         }
@@ -127,6 +128,7 @@ public sealed class Implantacao(OpcoesImplantacao o)
             return $@"{o.PastaArquivosLocal} → \\{o.Servidor}\Econcenter";
         }));
         if (o.CopiasNesteComputador) t.Add(new("Deixar as cópias de segurança neste computador", CopiasAsync));
+        t.Add(new("Ligar a conexão cifrada (TLS) com o certificado da clínica", TlsAsync));
         t.Add(new("Gerar o config.ini", ConfigAsync));
         return t;
     }
@@ -215,7 +217,13 @@ public sealed class Implantacao(OpcoesImplantacao o)
             "UPDATE econ.usuarios SET senha_hash = @s, perfil_id = 0, ativo = true, trocar_senha = false, tentativas_falhas = 0, bloqueado_ate = NULL WHERE login = 'testes'", con))
         {
             up.Parameters.AddWithValue("s", hash);
-            if (await up.ExecuteNonQueryAsync(ct) > 0) return "atualizado (testes)";
+            if (await up.ExecuteNonQueryAsync(ct) > 0)
+            {
+                // V020/V021: o contador de erros de senha fica numa sequência (não volta com ROLLBACK); zera junto
+                await using var zera = new NpgsqlCommand("SELECT econ.falhas_gravar(id, 0) FROM econ.usuarios WHERE login = 'testes'", con);
+                await zera.ExecuteNonQueryAsync(ct);
+                return "atualizado (testes)";
+            }
         }
         await using var ins = new NpgsqlCommand(
             "INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id, trocar_senha) VALUES ('Testes automáticos', 'testes', @s, 0, false)", con);
@@ -258,6 +266,48 @@ public sealed class Implantacao(OpcoesImplantacao o)
             await r.ExecuteScalarAsync(ct);
         }
         return reiniciar ? "rede liberada (serviço reiniciado)" : "rede liberada";
+    }
+
+    /// <summary>
+    /// V022: TLS obrigatório. Gera (uma vez) a autoridade da clínica e o certificado do servidor com os nomes deste computador,
+    /// liga o SSL e recusa no pg_hba o app sem TLS. Grava servidor-ca.crt ao lado de cada config.ini gerado
+    /// (C:\ProgramData\Econcenter e a pasta Instaladores): o Instalador do Cliente leva o arquivo para cada computador.
+    /// </summary>
+    private async Task<string?> TlsAsync(CancellationToken ct)
+    {
+        await using var con = new NpgsqlConnection(Conexao("postgres"));
+        await con.OpenAsync(ct);
+        var pastaPadrao = Path.GetDirectoryName(ConfigIni.CaminhoPadrao)!;
+        var caPadrao = Path.Combine(pastaPadrao, ConfigIni.ArquivoCertificadoPadrao);
+        var atual = File.Exists(caPadrao) ? await File.ReadAllTextAsync(caPadrao, ct) : null;
+        var nomes = new List<string> { Environment.MachineName, "localhost" };
+        if (!o.Servidor.Equals("localhost", StringComparison.OrdinalIgnoreCase)) nomes.Add(o.Servidor);
+        try
+        {
+            var ip = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties();
+            if (!string.IsNullOrWhiteSpace(ip.DomainName)) nomes.Add($"{ip.HostName}.{ip.DomainName}");
+        }
+        catch (System.Net.NetworkInformation.NetworkInformationException) { }
+        var (ca, gerou, detalhe) = await Dados.Implantacao.TlsServidor.AplicarAsync(con, nomes, atual, async pem =>
+        {
+            // confere de verdade: conexão cifrada, com o certificado conferido pela autoridade nova e pelo nome "localhost"
+            var tmp = Path.Combine(Path.GetTempPath(), $"econ-ca-{Guid.NewGuid():N}.crt");
+            await File.WriteAllTextAsync(tmp, pem, ct);
+            try
+            {
+                var cs = new NpgsqlConnectionStringBuilder(Conexao("postgres")) { Host = "localhost", SslMode = SslMode.VerifyFull, RootCertificate = tmp, Pooling = false };
+                await using var t = new NpgsqlConnection(cs.ConnectionString);
+                await t.OpenAsync(ct);
+            }
+            finally { File.Delete(tmp); }
+        }, ct);
+        var pastas = o.SaidasConfig.Select(Path.GetDirectoryName).Append(pastaPadrao).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
+        foreach (var pasta in pastas)
+        {
+            Directory.CreateDirectory(pasta);
+            await File.WriteAllTextAsync(Path.Combine(pasta, ConfigIni.ArquivoCertificadoPadrao), ca, ct);
+        }
+        return detalhe + (gerou ? $" — leve o {ConfigIni.ArquivoCertificadoPadrao} (junto do config.ini) para cada computador" : "");
     }
 
     private static async Task<string> Mostrar(NpgsqlConnection con, string parametro, CancellationToken ct)

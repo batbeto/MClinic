@@ -19,14 +19,8 @@
     @if (Completo)
     {
         <div><label for="k-files">Pasta dos laudos (PDF)</label><input id="k-files" @bind="pasta" /></div>
-        <div>
-            <label for="k-ssl">Conexão segura (SSL)</label>
-            <select id="k-ssl" @bind="ssl">
-                <option value="Preferir">Usar se o servidor tiver</option>
-                <option value="Exigir">Sim, exigir</option>
-                <option value="Desligado">Não</option>
-            </select>
-        </div>
+        @* V022: a conexão é sempre cifrada e confere o certificado da clínica (não há opção de desligar) *@
+        <div><span>Conexão segura: sempre ligada, com o certificado da clínica (servidor-ca.crt ao lado do config.ini)</span></div>
     }
 </div>
 
@@ -70,7 +64,7 @@
     /// <summary>Chamado depois de salvar com sucesso.</summary>
     [Parameter] public EventCallback AoSalvar { get; set; }
 
-    private string estacao = "", servidor = "", porta = "", banco = "", usuario = "", senha = "", pasta = "", ssl = "Preferir", outroPc = "";
+    private string estacao = "", servidor = "", porta = "", banco = "", usuario = "", senha = "", pasta = "", ssl = "VerificarCertificado", outroPc = "";
     private ConfigIni? original;
     private ResultadoTeste? teste;
     private string? mensagem;

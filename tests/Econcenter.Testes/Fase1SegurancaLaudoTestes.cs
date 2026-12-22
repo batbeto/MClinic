@@ -234,10 +234,9 @@ public class Fase1AutorizacaoBancoTestes
     internal static async Task<(long Id, string Login)> UsuarioDoPerfilAsync(string perfil)
     {
         var login = "teste_" + Guid.NewGuid().ToString("N")[..10];
+        // V022: usuário novo só por econ.criar_usuario (nasce com troca obrigatória)
         var id = await LaudoDeTeste.LongoAsync(BancoTeste.Banco, """
-            INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id, trocar_senha)
-            SELECT 'Teste ' || @p, @l, @s, id, false FROM econ.perfis WHERE nome ILIKE @p || '%' ORDER BY id LIMIT 1
-            RETURNING id
+            SELECT econ.criar_usuario('Teste ' || @p, @l, @s, (SELECT id FROM econ.perfis WHERE nome ILIKE @p || '%' ORDER BY id LIMIT 1))
             """, ("p", perfil), ("l", login), ("s", Core.Seguranca.HashSenha.GerarParaBanco(SenhaDeTeste)));
         return (id, login);
     }
@@ -464,8 +463,7 @@ public class Fase1IdentidadeAutenticadaTestes
         // V019: o app nem lê o resumo da senha (e, se lesse, o SHA-256 da chave não serve de chave)
         Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() =>
             LaudoDeTeste.ExecutarAsync(B, "SELECT senha_hash FROM econ.usuarios WHERE login = @l", ("l", login)))).SqlState);
-        Assert.Equal("invalido", (string?)await SemSessao("SELECT resultado FROM econ.entrar(@l, @c, 'X')", ("l", login),
-            ("c", Convert.ToBase64String(new byte[32]))));
+        Assert.Equal("invalido", await Fase1ComputadorTestes.EntrarCruAsync(login, new byte[32]));   // V020: resposta inventada
         for (var i = 0; i < 3; i++) Assert.Equal("invalido", await TentarEntrarAsync(login, "errada" + i));   // 1 + 3 erros
         Assert.Equal("bloqueado", await TentarEntrarAsync(login, "errada-final"));                         // 5º erro bloqueia
         Assert.Equal("bloqueado", await TentarEntrarAsync(login, Fase1AutorizacaoBancoTestes.SenhaDeTeste)); // nem a certa entra
@@ -473,7 +471,7 @@ public class Fase1IdentidadeAutenticadaTestes
         var (_, outro) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
         var ex = await Assert.ThrowsAsync<PostgresException>(() => Fase1AutorizacaoBancoTestes.ComoUsuario(outro,
             "UPDATE econ.usuarios SET tentativas_falhas = 0, bloqueado_ate = NULL WHERE login = @l", null, ("l", login)));
-        Assert.Equal("ECON-AUT-02", ex.Hint);
+        Assert.Equal("42501", ex.SqlState);   // V021: nem tem permissão nessas colunas (desbloqueio só por econ.redefinir_senha)
     }
 
     [FatoBanco]
@@ -482,15 +480,15 @@ public class Fase1IdentidadeAutenticadaTestes
         var (id, login) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
         Assert.Equal("ECON-AUT-02", (await Assert.ThrowsAsync<PostgresException>(() =>
             Fase1AutorizacaoBancoTestes.ComoUsuario(login, "UPDATE econ.usuarios SET perfil_id = 0 WHERE id = @i", null, ("i", id)))).Hint);
-        Assert.Equal("ECON-AUT-02", (await Assert.ThrowsAsync<PostgresException>(() =>
-            Fase1AutorizacaoBancoTestes.ComoUsuario(login, "UPDATE econ.usuarios SET senha_hash = 'x' WHERE id = @i", null, ("i", BancoTeste.UsuarioId)))).Hint);
+        Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() =>
+            Fase1AutorizacaoBancoTestes.ComoUsuario(login, "UPDATE econ.usuarios SET senha_hash = 'x' WHERE id = @i", null, ("i", BancoTeste.UsuarioId)))).SqlState);
         Assert.Equal("ECON-AUT-02", (await Assert.ThrowsAsync<PostgresException>(() =>
             Fase1AutorizacaoBancoTestes.ComoUsuario(login, "UPDATE econ.perfil_permissoes SET permitido = true WHERE perfil_id = (SELECT perfil_id FROM econ.usuarios WHERE id = @i)", null, ("i", id)))).Hint);
-        Assert.Equal("ECON-AUT-02", (await Assert.ThrowsAsync<PostgresException>(() =>
-            Fase1AutorizacaoBancoTestes.ComoUsuario(login, "INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id) VALUES ('Intruso', 'intruso' || random(), 'x', 0)"))).Hint);
-        // a própria senha, sim
-        await Fase1AutorizacaoBancoTestes.ComoUsuario(login, "UPDATE econ.usuarios SET senha_hash = @s, trocar_senha = false WHERE id = @i", null,
-            ("s", Core.Seguranca.HashSenha.GerarParaBanco(Fase1AutorizacaoBancoTestes.SenhaDeTeste)), ("i", id));
+        Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() =>   // V022: nem INSERT o app tem mais
+            Fase1AutorizacaoBancoTestes.ComoUsuario(login, "INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id) VALUES ('Intruso', 'intruso' || random(), 'x', 0)"))).SqlState);
+        // a própria senha, sim (V021: só pela função, que usa quem está na sessão)
+        await Fase1AutorizacaoBancoTestes.ComoUsuario(login, "SELECT econ.trocar_minha_senha(@s)", null,
+            ("s", Core.Seguranca.HashSenha.GerarParaBanco(Fase1AutorizacaoBancoTestes.SenhaDeTeste)));
     }
 
     [FatoBanco]
@@ -568,8 +566,12 @@ public class Fase1SessaoSemAtalhoTestes
             """, con))
         await using (var r = await c.ExecuteReaderAsync())
             while (await r.ReadAsync()) expostas.Add(r.GetString(0).Replace("econ.", ""));
-        Assert.Equal(["entrar(text,text,text,text)", "laudo_mudar_situacao(bigint,text,text,integer)", "login_parametros(text)",
-                      "sair()", "sinal()", "usar_sessao(text)", "usar_sessao_celular(text,bigint)"], expostas);
+        Assert.Equal(["celular_autorizar(bigint,text,text)", "celular_desativar(bigint,integer)", "celular_registrar_acesso(bigint)",
+                      "credencial_copia()", "criar_usuario(text,text,text,bigint)", "desafio()",
+                      "entrar(text,bytea,text,text,bigint,bytea,bytea)", "laudo_mudar_situacao(bigint,text,text,integer)",
+                      "login_parametros(text)", "provar_sessao(text,bigint,bytea)", "redefinir_senha(bigint,text,integer)",
+                      "revogar_dispositivo(bigint)", "sair()", "sinal()", "trocar_minha_senha(text,bytea)", "usar_sessao(text,bigint)",
+                      "usuario_atual()"], expostas.Order(StringComparer.Ordinal));
     }
 
     [FatoBanco]
@@ -646,7 +648,13 @@ public class Fase1SessaoPresaAMaquinaTestes
 {
     private static BancoEconcenter B => BancoTeste.Banco;
 
-    private static string ComHost(string host) => new NpgsqlConnectionStringBuilder(BancoTeste.StringConexao) { Host = host }.ConnectionString;
+    // V022: o certificado do servidor só tem nomes; para simular outro endereço de origem (IP ou socket) a conferência
+    // do nome é afrouxada SÓ neste teste (VerifyCA ainda confere a autoridade da clínica); socket local não tem TLS.
+    private static string ComHost(string host) => new NpgsqlConnectionStringBuilder(BancoTeste.StringConexao)
+    {
+        Host = host,
+        SslMode = host.StartsWith('/') ? SslMode.Disable : SslMode.VerifyCA,
+    }.ConnectionString;
 
     /// <summary>
     /// Um caminho até o mesmo banco que chegue com OUTRO endereço de origem (simula outro computador):
@@ -664,7 +672,7 @@ public class Fase1SessaoPresaAMaquinaTestes
         if (Environment.GetEnvironmentVariable("ECON_TESTE_SOCKET") is { Length: > 0 } sock) candidatos.Add(sock);
         foreach (var host in candidatos)
         {
-            var cs = new NpgsqlConnectionStringBuilder(BancoTeste.StringConexao) { Host = host, Timeout = 3, Pooling = false }.ConnectionString;
+            var cs = new NpgsqlConnectionStringBuilder(ComHost(host)) { Timeout = 3, Pooling = false }.ConnectionString;
             try
             {
                 await using var con = new NpgsqlConnection(cs);

@@ -58,11 +58,10 @@ public static class UsuariosRepositorio
         await GarantirPerfilAtivoAsync(con, perfilId, ct);
         try
         {
-            return (await Sql.ScalarAsync<string>(con, null, """
-                INSERT INTO econ.usuarios (nome, login, senha_hash, perfil_id, trocar_senha, senha_alterada_em)
-                VALUES (@n, @l, @s, @p, true, now()) RETURNING codigo
-                """, ct, ("n", nome.Trim()), ("l", RegrasUsuarios.NormalizarLogin(login)), ("s", HashSenha.GerarParaBanco(senhaProvisoria)),
-                ("p", perfilId)))!;
+            // V022: só pela função do banco (cfg_users, troca obrigatória e resumo conferidos lá)
+            var id = (await Sql.ScalarAsync<long?>(con, null, "SELECT econ.criar_usuario(@n, @l, @s, @p)", ct, ("n", nome.Trim()), ("l", RegrasUsuarios.NormalizarLogin(login)), ("s", HashSenha.GerarParaBanco(senhaProvisoria)),
+                ("p", perfilId)))!.Value;
+            return (await Sql.ScalarAsync<string>(con, null, "SELECT codigo FROM econ.usuarios WHERE id = @id", ct, ("id", id)))!;
         }
         catch (PostgresException ex) when (Sql.EhUnico(ex))
         {
@@ -100,19 +99,19 @@ public static class UsuariosRepositorio
                                                               CancellationToken ct = default)
     {
         await using var con = await banco.AbrirAsync(ct);
-        var nova = await Sql.ScalarAsync<int?>(con, null, """
-            UPDATE econ.usuarios SET senha_hash = @s, trocar_senha = true, tentativas_falhas = 0, bloqueado_ate = NULL,
-                   senha_alterada_em = now()
-             WHERE id = @id AND versao_linha = @v RETURNING versao_linha
-            """, ct, ("s", HashSenha.GerarParaBanco(senhaProvisoria)), ("id", id), ("v", versao));
+        // V021: senha e desbloqueio só pela função do banco (confere cfg_users e zera o contador de erros)
+        var nova = await Sql.ScalarAsync<int?>(con, null, "SELECT econ.redefinir_senha(@id, @s, @v)",
+            ct, ("s", HashSenha.GerarParaBanco(senhaProvisoria)), ("id", id), ("v", versao));
         return nova ?? throw new ConflitoEdicaoException("usuarios", id);
     }
 
-    /// <summary>A própria pessoa cria a senha dela (1º acesso, senha provisória ou vencida).</summary>
-    public static async Task TrocarPropriaSenhaAsync(NpgsqlConnection con, long id, string novaSenha, CancellationToken ct = default) =>
-        await Sql.ExecAsync(con, null, """
-            UPDATE econ.usuarios SET senha_hash = @s, trocar_senha = false, senha_alterada_em = now() WHERE id = @id
-            """, ct, ("s", HashSenha.GerarParaBanco(novaSenha)), ("id", id));
+    /// <summary>
+    /// A própria pessoa cria a senha dela (1º acesso, senha provisória ou vencida). V022: o banco exige a prova da senha
+    /// atual (feita com a chave do login que acabou de acontecer), exceto logo depois de entrar com senha provisória.
+    /// </summary>
+    public static Task TrocarPropriaSenhaAsync(BancoEconcenter banco, string novaSenha, string? senhaAtual = null,
+                                               CancellationToken ct = default) =>
+        banco.TrocarMinhaSenhaAsync(novaSenha, senhaAtual, ct);
 
     public static async Task<int> AlternarAtivoAsync(BancoEconcenter banco, UsuarioLista u, bool ativo, long usuarioLogadoId,
                                                      CancellationToken ct = default)

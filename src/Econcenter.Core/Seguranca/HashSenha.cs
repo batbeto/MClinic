@@ -41,6 +41,10 @@ public static class HashSenha
         Convert.ToBase64String(Rfc2898DeriveBytes.Pbkdf2(senha ?? "", Convert.FromBase64String(saltBase64), iteracoes,
                                                          HashAlgorithmName.SHA256, TamanhoHash));
 
+    /// <summary>V020: a mesma chave em bytes, para calcular a resposta ao desafio do login (<see cref="ProvaDesafio"/>).</summary>
+    public static byte[] DerivarChaveBytes(string senha, int iteracoes, string saltBase64) =>
+        Rfc2898DeriveBytes.Pbkdf2(senha ?? "", Convert.FromBase64String(saltBase64), iteracoes, HashAlgorithmName.SHA256, TamanhoHash);
+
     public static bool Conferir(string senha, string? armazenado)
     {
         if (string.IsNullOrEmpty(senha) || string.IsNullOrEmpty(armazenado)) return false;

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Npgsql;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -160,16 +161,30 @@ public static class CopiaSeguranca
         return ConfiguracoesRepositorio.SalvarAsync(banco, v, ct);
     }
 
-    private static async Task DumpAsync(BancoEconcenter banco, string exe, string arquivo, CancellationToken ct)
+    public static async Task DumpAsync(BancoEconcenter banco, string exe, string arquivo, CancellationToken ct = default)
     {
         var c = banco.Conexao();
+        // V022: o app não lê tudo (RLS por sessão, colunas de segredo fechadas). A cópia usa o papel só de leitura
+        // econcenter_copia, cuja senha o banco entrega a esta sessão provada; o pg_dump roda com --enable-row-security.
+        string usuarioCopia, senhaCopia;
+        await using (var con = await banco.AbrirAsync(ct))
+        await using (var q = new NpgsqlCommand("SELECT usuario, senha FROM econ.credencial_copia()", con))
+        await using (var r = await q.ExecuteReaderAsync(ct))
+        {
+            await r.ReadAsync(ct);
+            (usuarioCopia, senhaCopia) = (r.GetString(0), r.GetString(1));
+        }
         var psi = new ProcessStartInfo(exe)
         {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true,
         };
-        foreach (var a in new[] { "-h", c.Host!, "-p", c.Port.ToString(CultureInfo.InvariantCulture), "-U", c.Username!, "-d", c.Database!, "-Fc", "-Z", "6", "-f", arquivo, "--no-password" })
+        foreach (var a in new[] { "-h", c.Host!, "-p", c.Port.ToString(CultureInfo.InvariantCulture), "-U", usuarioCopia, "-d", c.Database!,
+                                  "-n", "econ", "--enable-row-security", "-Fc", "-Z", "6", "-f", arquivo, "--no-password" })
             psi.ArgumentList.Add(a);
-        psi.Environment["PGPASSWORD"] = c.Password;
+        psi.Environment["PGPASSWORD"] = senhaCopia;
+        // mesma exigência do app: TLS conferindo o certificado da clínica
+        psi.Environment["PGSSLMODE"] = "verify-full";
+        if (!string.IsNullOrEmpty(c.RootCertificate)) psi.Environment["PGSSLROOTCERT"] = c.RootCertificate;
         psi.Environment["PGAPPNAME"] = "Econcenter-backup";
         using var p = Process.Start(psi) ?? throw new RegraNegocioException("Não deu para abrir o pg_dump.");
         var erro = p.StandardError.ReadToEndAsync(ct);

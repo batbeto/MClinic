@@ -36,9 +36,9 @@ public static class CelularesRepositorio
         var canal = CifraCelular.Canal(token);
         var chave = ChaveDo(await ChaveDaClinicaAsync(banco, criar: true, ct), canal);
         await using var con = await banco.AbrirAsync(ct);
-        var id = (await Sql.ScalarAsync<long?>(con, null, """
-            INSERT INTO econ.celulares (usuario_id, nome, token_hash) VALUES (@u, @n, @h) RETURNING id
-            """, ct, ("u", usuarioId), ("n", nome), ("h", canal)))!.Value;
+        // V022: só pela função do banco (cfg_sens, pelo computador; o app não grava em celulares)
+        var id = (await Sql.ScalarAsync<long?>(con, null, "SELECT econ.celular_autorizar(@u, @n, @h)",
+            ct, ("u", usuarioId), ("n", nome), ("h", canal)))!.Value;
         var cel = (await ListarAsync(banco, ct)).Single(c => c.Id == id);
         return (cel, $"{baseNuvem.Trim().TrimEnd('/')}/c#{token}.{CifraCelular.B64(chave)}");
     }
@@ -64,7 +64,7 @@ public static class CelularesRepositorio
     public static async Task DesativarAsync(BancoEconcenter banco, long id, int versaoVista, CancellationToken ct = default)
     {
         await using var con = await banco.AbrirAsync(ct);
-        _ = await Sql.ScalarAsync<int?>(con, null, "UPDATE econ.celulares SET ativo = false WHERE id = @id AND versao_linha = @v RETURNING versao_linha",
+        _ = await Sql.ScalarAsync<int?>(con, null, "SELECT econ.celular_desativar(@id, @v)",
                                         ct, ("id", id), ("v", versaoVista)) ?? throw new ConflitoEdicaoException("celulares", id);
     }
 
@@ -108,7 +108,7 @@ public static class CelularesRepositorio
     public static async Task RegistrarAcessoAsync(BancoEconcenter banco, long id, CancellationToken ct = default)
     {
         await using var con = await banco.AbrirAsync(ct);
-        await Sql.ExecAsync(con, null, "UPDATE econ.celulares SET ultimo_acesso = now() WHERE id = @id AND ativo", ct, ("id", id));
+        await Sql.ExecAsync(con, null, "SELECT econ.celular_registrar_acesso(@id)", ct, ("id", id));
     }
 
     /// <summary>Quem pode ter celular autorizado: usuários ativos com a permissão de usar a Marina.</summary>

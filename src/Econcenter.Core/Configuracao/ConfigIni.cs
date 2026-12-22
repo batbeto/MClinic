@@ -35,7 +35,18 @@ public sealed record ConfigIni
     public string Usuario { get; init; } = "econcenter_app";
     /// <summary>Valor como está no arquivo (com prefixo dpapi: ou texto:).</summary>
     public string SenhaArmazenada { get; init; } = "";
-    public string Ssl { get; init; } = "Preferir";
+    /// <summary>Legado (V022): a conexão é SEMPRE cifrada e confere o certificado do servidor (VerifyFull).</summary>
+    public string Ssl { get; init; } = "VerificarCertificado";
+    /// <summary>V022: certificado da autoridade da clínica (gerado pelo Implantador). Relativo = ao lado do config.ini.</summary>
+    public string CertificadoServidor { get; init; } = ArquivoCertificadoPadrao;
+    public const string ArquivoCertificadoPadrao = "servidor-ca.crt";
+    /// <summary>Pasta do config.ini lido (para achar o certificado relativo).</summary>
+    public string? Pasta { get; init; }
+
+    /// <summary>Caminho absoluto do certificado da clínica.</summary>
+    public string CaminhoCertificado() => Path.IsPathRooted(CertificadoServidor)
+        ? CertificadoServidor
+        : Path.Combine(Pasta ?? Path.GetDirectoryName(CaminhoPadrao)!, CertificadoServidor);
     public string EstacaoNome { get; init; } = Environment.MachineName;
     public string PastaArquivos { get; init; } = @"\\SERVIDOR\Econcenter";
     public string SenhaTecnicaHash { get; init; } = "";
@@ -47,7 +58,7 @@ public sealed record ConfigIni
     {
         if (!File.Exists(caminho))
             throw new ConfigIniException(ErrosConexaoCodigos.ConfigAusente, $"{caminho} ausente");
-        return Interpretar(File.ReadAllText(caminho, Encoding.UTF8));
+        return Interpretar(File.ReadAllText(caminho, Encoding.UTF8)) with { Pasta = Path.GetDirectoryName(Path.GetFullPath(caminho)) };
     }
 
     public static ConfigIni Interpretar(string conteudo)
@@ -67,7 +78,8 @@ public sealed record ConfigIni
             Banco = V("Servidor", "Banco", "econcenter"),
             Usuario = V("Servidor", "Usuario", "econcenter_app"),
             SenhaArmazenada = V("Servidor", "Senha", ""),
-            Ssl = V("Servidor", "SSL", "Preferir"),
+            Ssl = V("Servidor", "SSL", "VerificarCertificado"),
+            CertificadoServidor = V("Servidor", "Certificado", ArquivoCertificadoPadrao),
             EstacaoNome = V("Estacao", "Nome", Environment.MachineName),
             PastaArquivos = V("Arquivos", "Pasta", $@"\\{V("Servidor", "Nome", "SERVIDOR")}\Econcenter"),
             SenhaTecnicaHash = V("Tecnico", "SenhaHash", ""),
@@ -85,7 +97,8 @@ public sealed record ConfigIni
         Banco={Banco}
         Usuario={Usuario}
         Senha={SenhaArmazenada}
-        SSL={Ssl}
+        SSL=VerificarCertificado
+        Certificado={CertificadoServidor}
 
         [Estacao]
         Nome={EstacaoNome}

@@ -43,6 +43,9 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
         }
         Config = cfg;
         Banco = new BancoEconcenter(cfg, cifrador);
+        // V020: credencial deste computador, cifrada com a DPAPI da máquina ao lado do config.ini
+        Banco.UsarGuardaDispositivo(new Dados.Seguranca.GuardaDispositivoArquivo(
+            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(CaminhoConfig)) ?? ".", "dispositivo.dat"), cifrador));
     }
 
     /// <summary>Tenta preparar sem lançar erro (tela de login abrindo).</summary>
@@ -63,39 +66,15 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
             await using var con = await Banco!.AbrirAsync();
             Politica = PoliticaAcesso.De(await ConfiguracoesRepositorio.ObterAsync(con));
 
-            // V017: a senha é conferida pelo banco. O app deriva a chave PBKDF2 e o banco devolve o código da sessão;
-            // tentativas e bloqueio ficam no banco.
-            int voltas; string salt;
-            await using (var q = new NpgsqlCommand("SELECT iteracoes, salt FROM econ.login_parametros(@l)", con))
-            {
-                q.Parameters.AddWithValue("l", login.Trim());
-                await using var r = await q.ExecuteReaderAsync();
-                await r.ReadAsync();
-                (voltas, salt) = (r.GetInt32(0), r.GetString(1));
-            }
-            var chave = HashSenha.DerivarChave(senha, voltas, salt);
+            // V020: login por desafio e resposta, com a credencial deste computador (Dados/BancoEconcenter.EntrarAsync).
+            // A senha e a chave PBKDF2 não saem do PC; tentativas e bloqueio ficam no banco.
+            var r = await Banco.EntrarAsync(login, senha, typeof(Sessao).Assembly.GetName().Version?.ToString(3) ?? "");
+            if (r.Resultado == "bloqueado") return ResultadoLogin.Bloqueado;
+            if (r.Resultado != "ok") return ResultadoLogin.Invalido;
+            var (id, trocar, alteradaEm) = (r.UsuarioId, r.TrocarSenha, r.SenhaAlteradaEm);
 
-            string resultado; long id = 0; long sessaoId = 0; string? token = null; bool trocar = false; DateTime? alteradaEm = null;
-            await using (var q = new NpgsqlCommand(
-                "SELECT resultado, usuario_id, sessao_id, token, trocar_senha, senha_alterada_em FROM econ.entrar(@l, @c, @e, @v)", con))
-            {
-                q.Parameters.AddWithValue("l", login.Trim());
-                q.Parameters.AddWithValue("c", chave);
-                q.Parameters.AddWithValue("e", Banco.Estacao);
-                q.Parameters.AddWithValue("v", typeof(Sessao).Assembly.GetName().Version?.ToString(3) ?? "");
-                await using var r = await q.ExecuteReaderAsync();
-                await r.ReadAsync();
-                resultado = r.GetString(0);
-                if (resultado == "ok")
-                    (id, sessaoId, token, trocar, alteradaEm) = (r.GetInt64(1), r.GetInt64(2), r.GetString(3), r.GetBoolean(4), r.DataHora(5));
-            }
-            if (resultado == "bloqueado") return ResultadoLogin.Bloqueado;
-            if (resultado != "ok") return ResultadoLogin.Invalido;
-
-            _token = token;
-            _sessaoId = sessaoId;
-            Banco.DefinirSessao(token);
-            Banco.DefinirUsuario(id);
+            _token = r.Token;
+            _sessaoId = r.SessaoId;
 
             var vencida = Politica.SenhaVencida(alteradaEm is null ? null : new DateTimeOffset(alteradaEm.Value, TimeSpan.Zero), DateTimeOffset.UtcNow);
             if (trocar || vencida)
@@ -123,8 +102,8 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
         if (nova != confirmacao) return "As duas senhas não são iguais.";
         try
         {
-            await using (var con = await Banco!.AbrirAsync())   // conexão já ligada à sessão de quem entrou
-                await UsuariosRepositorio.TrocarPropriaSenhaAsync(con, p.Id, nova);
+            // V022: o banco confere a senha atual com a chave do login que acabou de acontecer (fica só na memória até aqui)
+            await UsuariosRepositorio.TrocarPropriaSenhaAsync(Banco!, nova);
             _trocaPendente = null;
             await FinalizarLoginAsync(p.Id, p.Login);
             return null;
@@ -158,6 +137,7 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
         {
             _token = null;
             _sessaoId = null;
+            Banco?.EsquecerChaveLogin();
             Banco?.DefinirSessao(null);
             Banco?.DefinirUsuario(null);
         }
@@ -181,10 +161,11 @@ public sealed class Sessao(ICifradorLocal cifrador) : IAsyncDisposable
         var perms = await CarregarPermissoesAsync(con, perfilId);
 
         OutrasEstacoes = Politica.AvisarSessaoDupla
-            ? await EstacoesRepositorio.OutrasEstacoesDoUsuarioAsync(con, id, _sessaoId.Value)
+            ? await EstacoesRepositorio.OutrasEstacoesDoUsuarioAsync(con, id, _sessaoId ?? 0)
             : [];
 
         Usuario = new UsuarioLogado(id, codigo, nome, perfilId, perfilNome, perms, Banco.Estacao);
+        Banco.EsquecerChaveLogin();   // V022: a chave da senha não fica na memória depois de entrar
         IniciarSinal();
         AoMudar?.Invoke();
     }

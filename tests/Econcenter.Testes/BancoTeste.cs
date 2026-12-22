@@ -32,34 +32,17 @@ public static class BancoTeste
     public static string Login => Environment.GetEnvironmentVariable("ECON_TESTE_LOGIN") ?? "testes";
     private static string Senha => Environment.GetEnvironmentVariable("ECON_TESTE_SENHA") ?? "testes-econcenter-local";
 
-    /// <summary>Entra no banco como no app (econ.login_parametros + econ.entrar) e liga as conexões de <paramref name="banco"/> à sessão.</summary>
+    /// <summary>Entra no banco como no app (BancoEconcenter.EntrarAsync) e liga as conexões de <paramref name="banco"/> à sessão.</summary>
     public static async Task<long> EntrarAsync(BancoEconcenter banco, string login, string senha) =>
         (await EntrarComCodigoAsync(banco, login, senha)).Id;
 
     /// <summary>Como <see cref="EntrarAsync"/>, devolvendo também o código da sessão (só os testes de ataque usam).</summary>
     public static async Task<(long Id, string Codigo)> EntrarComCodigoAsync(BancoEconcenter banco, string login, string senha)
     {
-        await using var con = await banco.AbrirAsync();
-        int voltas; string salt;
-        await using (var q = new NpgsqlCommand("SELECT iteracoes, salt FROM econ.login_parametros(@l)", con))
-        {
-            q.Parameters.AddWithValue("l", login);
-            await using var r = await q.ExecuteReaderAsync();
-            await r.ReadAsync();
-            (voltas, salt) = (r.GetInt32(0), r.GetString(1));
-        }
-        await using var e = new NpgsqlCommand("SELECT resultado, usuario_id, token FROM econ.entrar(@l, @c, @e)", con);
-        e.Parameters.AddWithValue("l", login);
-        e.Parameters.AddWithValue("c", Core.Seguranca.HashSenha.DerivarChave(senha, voltas, salt));
-        e.Parameters.AddWithValue("e", banco.Estacao);
-        await using var rr = await e.ExecuteReaderAsync();
-        await rr.ReadAsync();
-        if (rr.GetString(0) != "ok") throw new InvalidOperationException($"O usuário {login} não entrou ({rr.GetString(0)}).");
-        var id = rr.GetInt64(1);
-        var codigo = rr.GetString(2);
-        banco.DefinirSessao(codigo);
-        banco.DefinirUsuario(id);
-        return (id, codigo);
+        // V020: o mesmo login do app (desafio e resposta + credencial do computador, que aqui fica só na memória)
+        var r = await banco.EntrarAsync(login, senha);
+        if (r.Resultado != "ok") throw new InvalidOperationException($"O usuário {login} não entrou ({r.Resultado}).");
+        return (r.UsuarioId, r.Token!);
     }
 
     /// <summary>Outro computador no mesmo banco, já com o usuário dos testes dentro.</summary>
