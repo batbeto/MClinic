@@ -54,9 +54,14 @@ public static class Mensageiro
             var texto = m.Conteudo;
             try
             {
-                var (pronto, modeloMeta, parametros) = string.IsNullOrEmpty(m.Conteudo)
+                // API oficial: o aviso de resultado sai pelo modelo aprovado (fora de 24 h a Meta recusa texto livre).
+                // Laudo corrigido fica em texto livre, porque o modelo perderia o "desconsidere o anterior".
+                var resultadoPeloModelo = cfg.Provedor == "meta" && m is { Tipo: "laudo", ModeloId: not null, ArquivoNome: null }
+                                          && !m.Conteudo.StartsWith(Entrega.EntregaResultado.AvisoCorrecao);
+                var (pronto, modeloMeta, parametros) = string.IsNullOrEmpty(m.Conteudo) || resultadoPeloModelo
                     ? await WhatsAppRepositorio.MontarAsync(banco, m, await ExtrasAsync(banco, m, ct), ct)
                     : (m.Conteudo, null, []);
+                if (resultadoPeloModelo && string.IsNullOrWhiteSpace(modeloMeta)) pronto = m.Conteudo;   // sem modelo aprovado: texto da tela
                 texto = pronto;
                 string? idExterno;
                 if (m.ArquivoNome is not null && so?.Arquivo is { } arq)

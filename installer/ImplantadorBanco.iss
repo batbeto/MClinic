@@ -13,7 +13,7 @@
 #endif
 
 [Setup]
-AppName=Econcenter — Implantador do Banco
+AppName=MClinic — Implantador do Banco
 AppVersion={#Versao}
 AppPublisher=Adalberto Maia da Silva · CNPJ 65.479.772/0001-01
 AppCopyright=Adalberto Maia da Silva · Caicó/RN
@@ -26,7 +26,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 WizardStyle=modern
-UninstallDisplayName=Econcenter — Implantador do Banco
+UninstallDisplayName=MClinic — Implantador do Banco
 #ifdef Assinar
 SignTool=econsign
 SignedUninstaller=yes

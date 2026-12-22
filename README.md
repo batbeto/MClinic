@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🩺 Econcenter
+# 🩺 MClinic
 
 **O sistema da clínica de ultrassom: da agenda ao laudo assinado, com uma assistente que ouve a médica.**
 
@@ -64,7 +64,7 @@ fora da clínica.
 1. **No SERVIDOR**, rode `Econcenter-ImplantadorBanco-<versão>.exe`. Em 6 passos o assistente instala o PostgreSQL (se faltar), cria o banco, libera a rede só para a clínica, compartilha a pasta dos laudos e cria o administrador.
 2. **Em cada computador**, rode `Econcenter-Cliente-<versão>.exe`. No primeiro uso o assistente acha o servidor sozinho, testa a conexão e guarda tudo cifrado.
 3. **Entre como administrador** e preencha *Configurações → Clínica e profissional* (nome, logo, cor). Até lá o sistema mostra "Nome da Clínica".
-4. **Celular da Dra. (opcional):** *Integrações → Celular da Dra.* → leia o QR do app com a câmera e instale o **app Econcenter** (Android 10+) → no app, leia o QR de autorização.
+4. **Celular da Dra. (opcional):** *Integrações → Celular da Dra.* → leia o QR do app com a câmera e instale o **app MClinic** (Android 10+) → no app, leia o QR de autorização.
 
 O passo a passo de cada função (recepção, médica, auxiliar, administração) está no
 [guia rápido da equipe](docs/treinamento/GUIA-RAPIDO.md).

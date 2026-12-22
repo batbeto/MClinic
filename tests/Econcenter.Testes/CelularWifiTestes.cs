@@ -64,7 +64,7 @@ public class CelularWifiTestes
         var pedido = new JsonObject { ["id"] = "w1", ["t"] = "carregar", ["laudo"] = t.Laudo }.ToJsonString();
         (await http.PostAsJsonAsync("c/api/pedido", new { blob = CifraCelular.Cifrar(chave, pedido) })).EnsureSuccessStatusCode();
         JsonObject? resposta = null;
-        for (var i = 0; i < 10 && resposta is null; i++)
+        for (var fim = DateTime.UtcNow.AddSeconds(60); resposta is null && DateTime.UtcNow < fim;)   // por tempo, não por número de voltas: máquina carregada demora
         {
             var j = await http.GetFromJsonAsync<JsonObject>($"c/api/respostas?depois={ultimo}&esperar=5");
             foreach (var it in j!["itens"]!.AsArray())
@@ -77,6 +77,7 @@ public class CelularWifiTestes
         Assert.NotNull(resposta);
         Assert.True(resposta!["ok"]!.GetValue<bool>(), resposta.ToJsonString());
         Assert.Contains(await ServidorWifi.AbertosAsync(B), e => e.EndsWith(":18443"));
+        await wifi.DisposeAsync();   // a ponte anota o último acesso no celular: desliga antes para não disputar a versão
         await CelularesRepositorio.DesativarAsync(B, cel.Id, (await CelularesRepositorio.ListarAsync(B)).Single(c => c.Id == cel.Id).VersaoLinha);
     }
 }

@@ -186,7 +186,7 @@ internal sealed class Zapi(HttpClient http, ConfigWhatsApp c) : IProvedorWhatsAp
 /// <summary>API oficial (WhatsApp Cloud API da Meta), graph.facebook.com, token Bearer.</summary>
 internal sealed class MetaOficial(HttpClient http, ConfigWhatsApp c) : IProvedorWhatsApp
 {
-    private const string Graph = "https://graph.facebook.com/v21.0";
+    private const string Graph = "https://graph.facebook.com/v26.0";
 
     private HttpRequestMessage Req(HttpMethod m, string url, HttpContent? corpo = null)
     {

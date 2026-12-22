@@ -21,7 +21,7 @@ namespace Econcenter.Celular;
 ///   • Dá à página o microfone (SpeechRecognizer) e a voz (TextToSpeech) do Android, que o WebView não tem (android.js).
 ///   • Se o PC fechar, abre outro PC da clínica que esteja aberto (a página manda a lista).
 /// </summary>
-[Activity(Label = "Econcenter", MainLauncher = true, Icon = "@mipmap/icone", Theme = "@android:style/Theme.DeviceDefault.Light.NoActionBar",
+[Activity(Label = "MClinic", MainLauncher = true, Icon = "@mipmap/icone", Theme = "@android:style/Theme.DeviceDefault.Light.NoActionBar",
     LaunchMode = LaunchMode.SingleTask, WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize
                            | ConfigChanges.KeyboardHidden | ConfigChanges.Keyboard | ConfigChanges.UiMode)]
@@ -116,7 +116,7 @@ public class MainActivity : Activity
             button{min-height:52px;border:0;border-radius:12px;font:700 16px system-ui,sans-serif;background:#5EEAD4;color:#0F3B3A}
             button.b2{background:transparent;color:#BFE3DF;border:1px solid #5EEAD4}</style></head><body><main>
             <h1 style="font-size:22px;margin:0">Nenhum computador da clínica respondeu</h1>
-            <p style="margin:0;color:#DDF2EF">Confira se o celular está no <b>Wi-Fi da clínica</b> e se algum computador está com o Econcenter aberto.</p>
+            <p style="margin:0;color:#DDF2EF">Confira se o celular está no <b>Wi-Fi da clínica</b> e se algum computador está com o MClinic aberto.</p>
             <button onclick="prompt('econ-app:'+JSON.stringify({m:'tentarDeNovo',a:{}}),'')">Tentar de novo</button>
             <button class="b2" onclick="prompt('econ-app:'+JSON.stringify({m:'lerQr',a:{}}),'')">Ler outro QR code</button>
             </main></body></html>
@@ -178,7 +178,7 @@ public class MainActivity : Activity
     private string Parear(string texto)
     {
         var l = Pareamento.Ler(texto);
-        if (l is null) return """{"erro":"Este QR code não é o do Econcenter. No computador: Integrações → Celular da Dra. → Autorizar e mostrar o QR code."}""";
+        if (l is null) return """{"erro":"Este QR code não é o do MClinic. No computador: Integrações → Celular da Dra. → Autorizar e mostrar o QR code."}""";
         _ = Task.Run(async () =>
         {
             try
@@ -202,7 +202,7 @@ public class MainActivity : Activity
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or IOException)
             {
                 var msg = ex is InvalidOperationException ? ex.Message
-                    : "Não consegui falar com o computador. Confira se o celular está no Wi-Fi da clínica e se o Econcenter está aberto.";
+                    : "Não consegui falar com o computador. Confira se o celular está no Wi-Fi da clínica e se o MClinic está aberto.";
                 Avisar(new JsonObject { ["e"] = "parear", ["ok"] = false, ["msg"] = msg });
             }
         });

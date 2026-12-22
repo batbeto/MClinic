@@ -15,12 +15,12 @@
 #endif
 
 [Setup]
-AppName=Econcenter
+AppName=MClinic
 AppVersion={#Versao}
 AppPublisher=Adalberto Maia da Silva · CNPJ 65.479.772/0001-01
 AppCopyright=Adalberto Maia da Silva · Caicó/RN
 DefaultDirName={autopf}\Econcenter
-DefaultGroupName=Econcenter
+DefaultGroupName=MClinic
 OutputDir=saida
 OutputBaseFilename=Econcenter-Cliente-{#Versao}
 PrivilegesRequired=admin
@@ -28,7 +28,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 WizardStyle=modern
-UninstallDisplayName=Econcenter
+UninstallDisplayName=MClinic
 #ifdef Assinar
 SignTool=econsign
 SignedUninstaller=yes
@@ -52,8 +52,8 @@ Source: "redist\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: delete
 Name: "{commonappdata}\Econcenter"; Permissions: users-modify
 
 [Icons]
-Name: "{group}\Econcenter"; Filename: "{app}\Econcenter.exe"
-Name: "{autodesktop}\Econcenter"; Filename: "{app}\Econcenter.exe"
+Name: "{group}\MClinic"; Filename: "{app}\Econcenter.exe"
+Name: "{autodesktop}\MClinic"; Filename: "{app}\Econcenter.exe"
 
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Instalando o componente de tela (WebView2)…"; Flags: skipifdoesntexist; Check: PrecisaWebView2

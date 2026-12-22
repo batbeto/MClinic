@@ -89,4 +89,10 @@ public class Onda1SaidaSeguraTestes
         Assert.Equal(["1.234,5 ml"], Medidas("Volume de 1.234,5 ml."));
         Assert.Equal(["1,5 a 2,0 cm"], Medidas("Mede de 1,5 a 2,0 cm."));
     }
+    [Fact]
+    public void Junior_e_Filho_contam_como_nome_parecido_e_o_sufixo_sozinho_nao()
+    {
+        Assert.True(Econcenter.Core.Dominio.NomesParecidos.Parecidos("João Silva", "João Silva Júnior"));
+        Assert.False(Econcenter.Core.Dominio.NomesParecidos.Parecidos("José Silva Filho", "José Costa Filho"));
+    }
 }

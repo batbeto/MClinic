@@ -59,6 +59,16 @@
             }
         </div>
 
+        @if (r.Corrigidos.Count > 0)
+        {
+            <section class="alerta-fixo" role="alert">
+                <strong>Laudo corrigido: avisar o paciente</strong>
+                @foreach (var c in r.Corrigidos)
+                {
+                    <div>@c.Paciente · atendimento de @c.DataHora.ToString("dd/MM") · <a href="@($"laudos?atendimento={c.AtendimentoId}")" style="font-weight: 700">Conferir e enviar</a></div>
+                }
+            </section>
+        }
         <section class="cartao lista">
             <div class="linha" style="justify-content: space-between; padding: 8px 12px">
                 <h2 style="font-size: 18px">Próximos pacientes</h2>

@@ -11,7 +11,11 @@ namespace Econcenter.Dados.Entrega;
 
 /// <summary>Como está a entrega do resultado de um atendimento (mostrado na tela de Laudos).</summary>
 public sealed record SituacaoEntrega(long AtendimentoId, string? Telefone, bool WhatsAppLigado, bool NuvemPronta, int LaudosAssinados,
-                                     int PdfsNaPasta, LinkResultado? Link, DateTime? EnviadoEm, string? UltimoErro);
+                                     int PdfsNaPasta, LinkResultado? Link, DateTime? EnviadoEm, string? UltimoErro)
+{
+    /// <summary>Um laudo foi corrigido e reassinado depois de o resultado sair: o paciente tem a versão antiga.</summary>
+    public bool Corrigido { get; init; }
+}
 
 /// <summary>
 /// Entrega do resultado depois da assinatura: guarda o PDF na pasta do servidor (\\SERVIDOR\Econcenter, espelhada no Drive),
@@ -106,13 +110,20 @@ public static class EntregaResultado
                      WHERE ae.atendimento_id = a.id AND ae.ativo AND l.ativo AND l.pdf_caminho IS NOT NULL)::int,
                    (SELECT max(m.enviada_em) FROM econ.mensagens m WHERE m.atendimento_id = a.id AND m.tipo IN ('laudo', 'resultado') AND m.status <> 'falhou'),
                    (SELECT m.erro FROM econ.mensagens m WHERE m.atendimento_id = a.id AND m.tipo IN ('laudo', 'resultado') AND m.status = 'falhou'
-                     ORDER BY m.id DESC LIMIT 1)
+                     ORDER BY m.id DESC LIMIT 1),
+                   EXISTS (SELECT 1 FROM econ.laudos l JOIN econ.atendimento_exames ae ON ae.id = l.atendimento_exame_id
+                            WHERE ae.atendimento_id = a.id AND ae.ativo AND l.ativo AND l.status = 'assinado'
+                              AND l.assinado_em > (SELECT max(m.enviada_em) FROM econ.mensagens m
+                                                    WHERE m.atendimento_id = a.id AND m.tipo IN ('laudo', 'resultado') AND m.status <> 'falhou'))
+                   OR EXISTS (SELECT 1 FROM econ.laudos l JOIN econ.atendimento_exames ae ON ae.id = l.atendimento_exame_id
+                               WHERE ae.atendimento_id = a.id AND ae.ativo AND l.ativo AND l.status = 'assinado'
+                                 AND EXISTS (SELECT 1 FROM econ.laudo_transicoes t WHERE t.laudo_id = l.id AND t.para = 'entregue'))
               FROM econ.atendimentos a JOIN econ.pacientes p ON p.id = a.paciente_id WHERE a.id = @a
             """, ("a", atendimentoId));
         await using var r = await c.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct)) throw new RegraNegocioException("Atendimento não encontrado.");
         return new(atendimentoId, Core.Dominio.WhatsApp.Numero(r.Texto(0)), wa.Habilitado && wa.Falta() is null, nuvem.Pronta, r.GetInt32(1), r.GetInt32(2),
-                   link, r.DataHora(3)?.ToLocalTime(), r.Texto(4));
+                   link, r.DataHora(3)?.ToLocalTime(), r.Texto(4)) { Corrigido = r.GetBoolean(5) };
     }
 
     /// <summary>Publica os PDFs na nuvem e cria o link (substitui o anterior). Retorna o link com o código de acesso.</summary>
@@ -134,6 +145,8 @@ public static class EntregaResultado
         return (await LinksRepositorio.UltimoAsync(banco, atendimentoId, ct))!;
     }
 
+    public const string AvisoCorrecao = "Corrigimos o resultado do seu exame. Desconsidere o anterior.";
+
     /// <summary>
     /// Manda o resultado pelo WhatsApp agora: o link (texto da mensagem padronizada "Resultado pronto", com link e código)
     /// ou os PDFs como documento. Marca os laudos como entregues quando sai. Retorna o aviso para a tela.
@@ -144,6 +157,9 @@ public static class EntregaResultado
         if (s.Telefone is null) throw new RegraNegocioException("O paciente não tem celular com WhatsApp no cadastro.");
         if (!s.WhatsAppLigado) throw new RegraNegocioException("O WhatsApp está desligado em Integrações.");
         var cab = (await LaudoRepositorio.CabecalhoAsync(banco, atendimentoId, ct))!;
+        await using (var conW = await banco.AbrirAsync(ct))
+            if (!await Repositorios.Sql.ScalarAsync<bool>(conW, null, "SELECT whatsapp FROM econ.pacientes WHERE id = @p", ct, ("p", cab.PacienteId)))
+                throw new RegraNegocioException("O cadastro diz que este paciente não recebe WhatsApp. Entregue em mãos ou mude o cadastro.");
         // Onda 1: só sai para quem a pessoa conferiu na tela; cadastro mudou no meio do caminho = confere de novo
         if (confirmacao.PacienteId != cab.PacienteId || confirmacao.Telefone != s.Telefone)
             throw new RegraNegocioException("O paciente ou o telefone mudou. Confira o destinatário e envie de novo.");
@@ -154,7 +170,7 @@ public static class EntregaResultado
         {
             foreach (var (_, nome, pdf) in await GerarPdfsAsync(banco, atendimentoId, ct))
             {
-                var id = await WhatsAppRepositorio.EnfileirarAsync(banco, s.Telefone, $"Resultado: {Path.GetFileNameWithoutExtension(nome)}", "laudo",
+                var id = await WhatsAppRepositorio.EnfileirarAsync(banco, s.Telefone, $"{(s.Corrigido ? "Resultado corrigido (desconsidere o anterior)" : "Resultado")}: {Path.GetFileNameWithoutExtension(nome)}", "laudo",
                     cab.PacienteId, atendimentoId, null, nome, ct);
                 var (ok, erro) = await Mensageiro.EnviarAgoraAsync(banco, id, pdf, http, ct);
                 if (ok) enviados++; else erros.Add(erro ?? "não enviado");
@@ -174,6 +190,7 @@ public static class EntregaResultado
             var texto = modelo is null
                 ? $"Olá, {v["paciente"]}! O resultado do seu exame está pronto.\nVeja o laudo aqui: {link.Url}\nCódigo de acesso: {link.Codigo}"
                 : TextoMensagem.Preencher(modelo.Texto, v);
+            if (s.Corrigido) texto = AvisoCorrecao + "\n\n" + texto;
             var id = await WhatsAppRepositorio.EnfileirarAsync(banco, s.Telefone, texto, "laudo", cab.PacienteId, atendimentoId, modelo?.Id, null, ct);
             var (ok, erro) = await Mensageiro.EnviarAgoraAsync(banco, id, null, http, ct);
             if (ok) enviados++; else erros.Add(erro ?? "não enviado");
@@ -221,8 +238,8 @@ public static class EntregaResultado
     }
 
     /// <summary>
-    /// Depois da assinatura: guarda na pasta do servidor e, se a automática "Resultado pronto" estiver ligada, publica o link
-    /// (o Carteiro manda a mensagem). Problemas aqui não desfazem a assinatura: voltam como aviso.
+    /// Depois da assinatura: guarda na pasta do servidor. O resultado só vai ao paciente quando alguém confere e clica em enviar.
+    /// Problemas aqui não desfazem a assinatura: voltam como aviso.
     /// </summary>
     public static async Task<string?> AposAssinarAsync(BancoEconcenter banco, string? pastaBase, long atendimentoId, CancellationToken ct = default)
     {
@@ -247,12 +264,6 @@ public static class EntregaResultado
                 }
             }
             catch (RegraNegocioException ex) { avisos.Add("Google Drive: " + ex.Message); }
-        }
-        var (wa, auto, _) = await WhatsAppRepositorio.ConfigAsync(banco, ct);
-        if (wa.Habilitado && auto.Ligadas.GetValueOrDefault(MensagemAutomatica.Resultado))
-        {
-            try { await PublicarLinkAsync(banco, atendimentoId, null, ct); }
-            catch (RegraNegocioException ex) { avisos.Add("Link do resultado: " + ex.Message); }
         }
         return avisos.Count == 0 ? null : string.Join(" ", avisos);
     }

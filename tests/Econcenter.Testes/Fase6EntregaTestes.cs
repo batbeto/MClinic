@@ -217,6 +217,34 @@ public class Fase6EntregaBancoTestes
             Assert.Equal(StatusLaudo.Entregue, (await LaudoRepositorio.ExamesAsync(B, at)).Single().Status);
             Assert.NotNull((await EntregaResultado.SituacaoAsync(B, at)).EnviadoEm);
 
+            // Laudo corrigido depois de enviado: avisa, não sai sozinho e a mensagem diz que é correção
+            Assert.False((await EntregaResultado.SituacaoAsync(B, at)).Corrigido);
+            var laudoId = (await LaudoRepositorio.ExamesAsync(B, at)).Single().LaudoId!.Value;
+            await LaudoRepositorio.ReabrirAsync(B, (await LaudoRepositorio.LerAsync(B, laudoId))!, podeRetificar: true, "medida errada");
+            var novo = (await LaudoRepositorio.LerAsync(B, laudoId))!;
+            novo.Conclusao = "corrigido";
+            await LaudoRepositorio.MarcarProntoAsync(B, novo);
+            var antes = http.Pedidos.Count;
+            var (cfgAuto, autoAuto, linhaAuto) = await WhatsAppRepositorio.ConfigAsync(B);
+            await WhatsAppRepositorio.SalvarConfigAsync(B, linhaAuto, cfgAuto, MensagemAutomatica.Todas.ToDictionary(t => t.Valor, _ => true), autoAuto.HoraLembrete);
+            await LaudoRepositorio.AssinarAsync(B, at);
+            await EntregaResultado.AposAssinarAsync(B, null, at);
+            Assert.Equal(antes, http.Pedidos.Count);
+            Assert.True((await EntregaResultado.SituacaoAsync(B, at)).Corrigido);
+            await EntregaResultado.EnviarAsync(B, at, comoPdf: false, await Confirmar(at), http: new HttpClient(http));
+            Assert.Contains("Corrigimos o resultado", JsonNode.Parse(http.Pedidos.Last().Corpo)!["message"]!.GetValue<string>());
+            Assert.False((await EntregaResultado.SituacaoAsync(B, at)).Corrigido);
+
+            // Cadastro diz que não recebe WhatsApp: o envio manual também respeita
+            await using (var con = await B.AbrirAsync())
+            await using (var c = new Npgsql.NpgsqlCommand("UPDATE econ.pacientes SET whatsapp = false WHERE id = (SELECT paciente_id FROM econ.atendimentos WHERE id = @a)", con))
+            {
+                c.Parameters.AddWithValue("a", at);
+                await c.ExecuteNonQueryAsync();
+            }
+            var confirmada = await Confirmar(at);
+            await Assert.ThrowsAsync<RegraNegocioException>(() => EntregaResultado.EnviarAsync(B, at, false, confirmada, new HttpClient(http)));
+
             await EntregaResultado.RevogarLinkAsync(B, at, new HttpClient(http));
             Assert.Null(await LinksRepositorio.UltimoAsync(B, at));
         }
@@ -227,5 +255,18 @@ public class Fase6EntregaBancoTestes
             cfg.Habilitado = false;
             await WhatsAppRepositorio.SalvarConfigAsync(B, linhaW, cfg, MensagemAutomatica.Todas.ToDictionary(t => t.Valor, _ => false), auto.HoraLembrete);
         }
+    }
+
+    [FatoBanco]
+    public async Task Entrega_em_maos_sai_da_lista_e_fica_registrada()
+    {
+        var (pac, at) = await AtendimentoAssinado();
+        Assert.Contains(await Entregas.ParaEntregarAsync(B), x => x.AtendimentoId == at && x.SemAssinar == 0 && !x.Corrigido);
+        await Assert.ThrowsAsync<RegraNegocioException>(() => Entregas.EntregarEmMaosAsync(B, at, pac + 999999, null));   // paciente trocado
+        Assert.Equal(1, await Entregas.EntregarEmMaosAsync(B, at, pac, "  Ana (filha)  "));
+        Assert.DoesNotContain(await Entregas.ParaEntregarAsync(B), x => x.AtendimentoId == at);
+        var e = Assert.Single(await Entregas.EntreguesAsync(B), x => x.AtendimentoId == at);
+        Assert.Equal(("Ana (filha)", (string?)null), (e.EmMaos, e.Mensagem));
+        await Assert.ThrowsAsync<RegraNegocioException>(() => Entregas.EntregarEmMaosAsync(B, at, pac, null));   // já entregue
     }
 }

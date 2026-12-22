@@ -14,6 +14,9 @@ label { display: block; font-weight: 600; margin: 12px 0 6px; }
 .nav { width: 232px; flex: none; background: var(--menu); color: #D6E8E7; padding: 18px 12px; display: flex; flex-direction: column; }
 .nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #E8F3F2; text-decoration: none; font-weight: 500; }
 .nav a.active { background: rgba(255,255,255,.16); color: #fff; font-weight: 700; }
+.nav a.sub { min-height: 36px; margin-left: 14px; padding-left: 14px; font-size: 13.5px; font-weight: 500; }
+.nav a { transition: background-color .15s ease, transform .15s ease; }
+.nav a:hover { background: rgba(255,255,255,.1); transform: translateX(3px); }
 .nav .rodape { margin-top: auto; font-size: 13px; padding: 12px; color: #CFE3E1; }
 .marca { display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; }
 .marca .logo { width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,.55); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -27,3 +30,10 @@ label { display: block; font-weight: 600; margin: 12px 0 6px; }
 .login .cartao { width: 420px; }
 .etapas li { margin: 6px 0; }
 .mais { background: none; border: 0; color: var(--suave); cursor: pointer; padding: 0; min-height: 32px; margin-top: 10px; }
+/* Entregas */
+.entrega { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; padding: 14px 18px; }
+.entrega .quem { flex: 1 1 240px; }
+.entrega .tag-aviso { background: #FFF1D6; color: #8A5200; }
+.entrega .prova { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid var(--borda); padding-top: 10px; }
+.entrega .prova button { margin-left: auto; }
+.entrega .balao { flex: 1 1 100%; background: #E2F5D9; border-radius: 12px 12px 4px 12px; padding: 10px 14px; white-space: pre-wrap; }

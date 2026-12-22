@@ -1,0 +1,72 @@
+@page "/entregues"
+@using Econcenter.Dados.Marina
+@using Econcenter.Dados.Conhecimento
+@using Econcenter.Core.Laudo
+@using Econcenter.Core.Dominio
+@using Econcenter.Dados.Impressao
+@using Econcenter.Dados.Entrega
+@using Econcenter.Desktop.Componentes.Laudos
+@* Protótipo aprovado "Entregues": a prova de cada entrega (como, quando, por quem e a mensagem enviada). *@
+@inherits PaginaBase
+
+<div class="pagina">
+    @if (!Usuario.Pode(Permissoes.LdEnviar))
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <div class="topo"><div><h1>Entregues</h1><div class="subtitulo" style="margin: 0">Últimos 60 dias. Confira também no WhatsApp da clínica.</div></div></div>
+        <Aviso Valor="Aviso" AoFechar="() => Aviso = null" />
+
+        @foreach (var i in itens)
+        {
+            <section class="cartao entrega" @key="i.AtendimentoId">
+                <div class="quem">
+                    <strong>@i.Paciente</strong>
+                    <div class="help" style="margin: 0">@i.Exames · nasc. @(i.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</div>
+                </div>
+                <span class="tag tag-verde">@(i.EmMaos is null ? "WhatsApp" : "Em mãos")</span>
+                <div class="prova">
+                    <strong>✓ @(i.EmMaos is null ? Situacao(i.Situacao) : "Entregue em mãos")</strong>
+                    <span class="help" style="margin: 0">
+                        @i.Em.ToString("dd/MM HH:mm")
+                        @if (i.EmMaos is { } quem) { <text> · recebido por @quem</text> }
+                        else if (i.Telefone is { } tel) { <text> · para @Core.Dominio.WhatsApp.Mostrar(tel) · @(i.Arquivo is null ? "link" : "PDF")</text> }
+                        · por @i.Por
+                    </span>
+                    @if (i.Mensagem is not null)
+                    {
+                        <button type="button" class="btn2" aria-expanded="@(aberta == i.AtendimentoId ? "true" : "false")"
+                                @onclick="() => aberta = aberta == i.AtendimentoId ? null : i.AtendimentoId">@(aberta == i.AtendimentoId ? "Esconder mensagem" : "Ver mensagem")</button>
+                    }
+                </div>
+                @if (aberta == i.AtendimentoId && i.Mensagem is { } msg)
+                {
+                    <div class="balao">@if (i.Arquivo is { } a) { <strong>📎 @a</strong><br /> }@msg</div>
+                }
+            </section>
+        }
+        @if (carregou && itens.Count == 0)
+        {
+            <section class="cartao">Nenhuma entrega nos últimos 60 dias.</section>
+        }
+    }
+</div>
+
+@code {
+    private List<ItemEntregue> itens = [];
+    private long? aberta;
+    private bool carregou;
+
+    protected override async Task CarregarAsync()
+    {
+        OuvirTempoReal("laudos", "mensagens");
+        if (!Usuario.Pode(Permissoes.LdEnviar)) return;
+        itens = await Entregas.EntreguesAsync(Banco);
+        carregou = true;
+    }
+
+    // "entregue" e "lida" só chegam com o serviço na nuvem ligado
+    private static string Situacao(string? s) => s switch { "lida" or "respondida" => "Lido pelo paciente", "entregue" => "Entregue no celular", _ => "Enviado pelo WhatsApp" };
+}

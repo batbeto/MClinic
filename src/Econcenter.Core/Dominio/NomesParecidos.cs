@@ -29,10 +29,19 @@ public static class NomesParecidos
         var (na, nb) = (Normalizar(a), Normalizar(b));
         if (na.Length == 0 || nb.Length == 0) return null;
         if (na == nb) return "mesmo nome";
-        var (pa, pb) = (na.Split(' '), nb.Split(' '));
+        var (pa, pb) = (SemSufixo(na), SemSufixo(nb));
+        if (string.Join(' ', pa) == string.Join(' ', pb)) return "mesmo nome, com Júnior/Filho";
         if (pa.Length > 1 && pb.Length > 1 && pa[0] == pb[0] && pa[^1] == pb[^1]) return "mesmo primeiro e último nome";
         if (Math.Min(na.Length, nb.Length) >= 8 && Distancia(na, nb) <= 2) return "nomes quase iguais";
         return null;
+    }
+
+    private static readonly HashSet<string> Sufixos = ["junior", "jr", "filho", "filha", "neto", "neta", "sobrinho", "segundo"];
+
+    private static string[] SemSufixo(string normalizado)
+    {
+        var p = normalizado.Split(' ');
+        return p.Length > 1 && Sufixos.Contains(p[^1]) ? p[..^1] : p;
     }
 
     public static bool Parecidos(string a, string b) => Motivo(a, b) is not null;

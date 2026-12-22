@@ -88,7 +88,7 @@
 
             <div>
                 <h3 style="font-size: 16px; margin-bottom: 4px">Mensagens automáticas</h3>
-                @foreach (var (v, titulo, desc) in MensagemAutomatica.Todas)
+                @foreach (var (v, titulo, desc) in MensagemAutomatica.Todas.Where(t => t.Valor != MensagemAutomatica.Resultado))
                 {
                     var chave = v;
                     <div class="opcao-linha">

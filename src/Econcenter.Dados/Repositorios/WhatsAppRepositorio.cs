@@ -435,11 +435,7 @@ public static class WhatsAppRepositorio
                                    AND c.criado_em > now() - interval '12 hours')
                 """, ("amanha", amanha));
         await Gerar(MensagemAutomatica.Falta, "a.status = 'faltou' AND a.status_em >= @desde AND a.status_em > now() - interval '1 day'");
-        await Gerar(MensagemAutomatica.Resultado, """
-            a.status = 'finalizado' AND a.status_em >= @desde AND a.status_em > now() - interval '3 days'
-            AND EXISTS (SELECT 1 FROM econ.links_paciente l WHERE l.atendimento_id = a.id AND l.ativo AND l.expira_em > now())
-            AND NOT EXISTS (SELECT 1 FROM econ.mensagens d WHERE d.atendimento_id = a.id AND d.tipo = 'laudo' AND d.direcao = 'saida' AND d.status <> 'falhou')
-            """);
+        // O resultado nunca sai sozinho: só pelo botão da tela de laudo, com o destinatário conferido.
         return criadas;
     }
 

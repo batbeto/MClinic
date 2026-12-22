@@ -289,6 +289,37 @@ public class Fase6WhatsAppBancoTestes
             MensagemAutomatica.Todas.ToDictionary(t => t.Valor, _ => false), auto.HoraLembrete);
     }
 
+    [FatoBanco]
+    public async Task Meta_manda_o_resultado_pelo_modelo_aprovado_menos_o_corrigido()
+    {
+        var (m, tel) = await Marcar(DateTime.Now.AddDays(6));
+        var (cfg, auto, linha) = await WhatsAppRepositorio.ConfigAsync(B);
+        var desligadas = MensagemAutomatica.Todas.ToDictionary(t => t.Valor, _ => false);
+        cfg.Provedor = "meta"; cfg.PhoneNumberId = "123"; cfg.Token = "EA-TESTE"; cfg.Habilitado = true;
+        await WhatsAppRepositorio.SalvarConfigAsync(B, linha, cfg, desligadas, auto.HoraLembrete);
+        var modelo = (await WhatsAppRepositorio.ModelosAsync(B)).First(x => x.Automatico == "resultado").Id;
+        await Exec("UPDATE econ.modelos_mensagem SET modelo_meta = 'resultado_pronto' WHERE id = @id", ("id", modelo));
+        try
+        {
+            var http = new HttpFalso((_, _) => (HttpStatusCode.OK, """{"messages":[{"id":"wamid.R"}]}"""));
+            var id = await WhatsAppRepositorio.EnfileirarAsync(B, tel, "Resultado pronto", "laudo", m.PacienteId, m.AtendimentoId, modelo);
+            Assert.True((await Mensageiro.EnviarAgoraAsync(B, id, http: new HttpClient(http))).Ok);
+            Assert.Contains("\"type\":\"template\"", http.Pedidos.Last().Corpo);
+            Assert.Contains("resultado_pronto", http.Pedidos.Last().Corpo);
+
+            var id2 = await WhatsAppRepositorio.EnfileirarAsync(B, tel, Econcenter.Dados.Entrega.EntregaResultado.AvisoCorrecao + " link", "laudo",
+                m.PacienteId, m.AtendimentoId, modelo);
+            Assert.True((await Mensageiro.EnviarAgoraAsync(B, id2, http: new HttpClient(http))).Ok);
+            Assert.Contains("\"type\":\"text\"", http.Pedidos.Last().Corpo);
+        }
+        finally
+        {
+            await Exec("UPDATE econ.modelos_mensagem SET modelo_meta = NULL WHERE id = @id", ("id", modelo));
+            cfg.Habilitado = false;
+            await WhatsAppRepositorio.SalvarConfigAsync(B, (await WhatsAppRepositorio.ConfigAsync(B)).Linha, cfg, desligadas, auto.HoraLembrete);
+        }
+    }
+
     private static async Task Exec(string sql, params (string, object?)[] p)
     {
         await using var con = await B.AbrirAsync();

@@ -96,7 +96,7 @@ app.MapPost("/webhooks/whatsapp/{provedor}", async (string provedor, HttpRequest
     {
         if (!WebhooksWhatsApp.AssinaturaMetaValida(r.Headers["X-Hub-Signature-256"], corpo, cfg["MetaAppSecret"])) return Results.StatusCode(401);
     }
-    else if (!WebhooksWhatsApp.Igual(r.Query["k"].ToString(), cfg["ChaveWebhook"]))
+    else if (cfg["ChaveWebhook"] is not { Length: >= 16 } chaveHook || !WebhooksWhatsApp.Igual(r.Query["k"].ToString(), chaveHook))   // sem chave forte, recusa tudo
         return Results.StatusCode(401);
     JsonNode? json = null;
     try { json = JsonNode.Parse(corpo); } catch (System.Text.Json.JsonException) { }

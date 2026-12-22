@@ -14,7 +14,7 @@
         </div>
         @foreach (var item in Itens.Where(i => i.Visivel(Sessao.Usuario!)))
         {
-            <NavLink href="@item.Href" Match="@(item.Href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@item.Texto</NavLink>
+            <NavLink class="@(item.Sub ? "sub" : null)" href="@item.Href" Match="@(item.Href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@item.Texto</NavLink>
         }
         <div class="rodape"><strong style="color: #fff">@Sessao.Usuario!.Nome</strong><br />@Sessao.Usuario.PerfilNome · @Sessao.Usuario.Estacao
             <div class="credito-menu" title="@Desenvolvedor.Credito">Sistema por @Desenvolvedor.Nome<br />CNPJ @Desenvolvedor.Cnpj</div></div>
@@ -23,7 +23,7 @@
 </div>
 
 @code {
-    private sealed record Item(string Href, string Texto, Func<UsuarioLogado, bool> Visivel);
+    private sealed record Item(string Href, string Texto, Func<UsuarioLogado, bool> Visivel, bool Sub = false);
 
     private static Item P(string href, string texto, string? permissao) =>
         new(href, texto, u => permissao is null || u.Pode(permissao));
@@ -33,7 +33,12 @@
     [
         P("", "Início", null),
         P("agenda", "Agenda", Permissoes.AgVer),
-        P("laudos", "Laudos", Permissoes.LdPreencher),
+        // Laudos: quem escreve vê "Em andamento"; a recepção só entrega
+        new("laudos", "Laudos", u => u.Pode(Permissoes.LdPreencher)),
+        new("laudos", "Em andamento", u => u.Pode(Permissoes.LdPreencher) && u.Pode(Permissoes.LdEnviar), true),
+        new("entregar", "Laudos", u => !u.Pode(Permissoes.LdPreencher) && u.Pode(Permissoes.LdEnviar)),
+        new("entregar", "Para entregar", u => u.Pode(Permissoes.LdEnviar), true),
+        new("entregues", "Entregues", u => u.Pode(Permissoes.LdEnviar), true),
         P("whatsapp", "WhatsApp", Permissoes.WaAtender),
         P("pacientes", "Pacientes", Permissoes.PacVer),
         P("medicos", "Médicos", Permissoes.MedCadastro),

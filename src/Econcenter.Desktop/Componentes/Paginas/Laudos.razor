@@ -255,6 +255,10 @@
                         {
                             <div class="cartao pilha" role="status" style="gap: 8px; padding: 14px">
                                 <strong style="color: #1E6B3A">Atendimento finalizado: laudos assinados.</strong>
+                                @if (entrega?.Corrigido == true)
+                                {
+                                    <div class="alerta-fixo" role="alert">Laudo corrigido depois de enviado. O paciente tem a versão antiga: envie de novo. A mensagem já avisa da correção e só sai quando você confirmar.</div>
+                                }
                                 @if (entrega is { } en)
                                 {
                                     <div class="help" style="margin: 0; font-size: 13px; line-height: 1.5">
@@ -385,7 +389,7 @@
                     }
                 </div>
             }
-            <div class="help" style="margin: 0">Assinar não envia nada ao paciente, a não ser que o envio automático esteja ligado em Integrações.</div>
+            <div class="help" style="margin: 0">Assinar não envia nada ao paciente. O resultado só sai quando alguém confere e clica em enviar.</div>
             <div class="linha" style="justify-content: flex-end; gap: 8px">
                 <button type="button" class="btn2" @onclick="() => assinando = null">Voltar ao laudo</button>
                 <button type="button" class="btn" disabled="@(Ocupado || !SaidaSegura.PodeAssinar(ass.Exames, cientes))" @onclick="ConfirmarAssinatura">Assinar</button>

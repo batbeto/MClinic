@@ -235,6 +235,8 @@ public sealed record ResumoDoDia
     /// <summary>vw_pago_nao_finalizado do dia: pago e ainda não finalizado (aviso no cartão).</summary>
     public IReadOnlyList<(string Paciente, decimal Valor)> PagoNaoFinalizado { get; init; } = [];
     public IReadOnlyList<ProximoPaciente> Proximos { get; init; } = [];
+    /// <summary>Laudos corrigidos depois de enviados: o paciente ainda tem a versão antiga.</summary>
+    public IReadOnlyList<(long AtendimentoId, string Paciente, DateTime DataHora)> Corrigidos { get; init; } = [];
 
     public decimal Recebido => RecebidoPorForma.Sum(x => x.Total);
     public long AtendimentosRecebidos => RecebidoPorForma.Sum(x => x.Atendimentos);
@@ -274,6 +276,18 @@ public static class InicioRepositorio
         await using (var r = await c.ExecuteReaderAsync(ct))
             while (await r.ReadAsync(ct)) pendente.Add((r.GetString(0), r.GetDecimal(1)));
 
+        var corrigidos = new List<(long, string, DateTime)>();
+        await using (var c = Sql.Cmd(con, """
+            SELECT a.id, p.nome, a.data_hora FROM econ.atendimentos a JOIN econ.pacientes p ON p.id = a.paciente_id
+             WHERE a.ativo AND EXISTS (SELECT 1 FROM econ.laudos l JOIN econ.atendimento_exames ae ON ae.id = l.atendimento_exame_id
+                    WHERE ae.atendimento_id = a.id AND ae.ativo AND l.ativo AND l.status = 'assinado'
+                      AND l.assinado_em > (SELECT max(m.enviada_em) FROM econ.mensagens m
+                                            WHERE m.atendimento_id = a.id AND m.tipo IN ('laudo', 'resultado') AND m.status <> 'falhou'))
+             ORDER BY a.data_hora DESC LIMIT 20
+            """))
+        await using (var r = await c.ExecuteReaderAsync(ct))
+            while (await r.ReadAsync(ct)) corrigidos.Add((r.GetInt64(0), r.GetString(1), r.GetDateTime(2).ToLocalTime()));
+
         var avisos = NomesParecidos.Avisos(hojeLista.Select(a => (a.Paciente, a.Nome, a.Nasc)));
         // nos cartões, só o primeiro nome; quando há outro igual hoje, o nome inteiro
         string Primeiro(string nome) => hojeLista.Where(a => a.Nome.Split(' ', 2)[0] == nome.Split(' ', 2)[0]).Select(a => a.Paciente).Distinct().Count() > 1
@@ -289,6 +303,7 @@ public static class InicioRepositorio
             ParaAssinar = laudo.Select(a => Primeiro(a.Nome)).ToList(),
             RecebidoPorForma = recebido,
             PagoNaoFinalizado = pendente,
+            Corrigidos = corrigidos,
             Proximos = hojeLista.Where(a => a.Status != StatusAtendimento.Finalizado)
                 .Select(a => new ProximoPaciente(a.Id, a.Quando, a.Nome, a.Urg, string.Join(", ", a.Exames), a.Status,
                     a.Nasc, avisos.GetValueOrDefault(a.Paciente))).ToList(),

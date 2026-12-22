@@ -1,0 +1,153 @@
+@page "/entregar"
+@using Econcenter.Dados.Marina
+@using Econcenter.Dados.Conhecimento
+@using Econcenter.Core.Laudo
+@using Econcenter.Core.Dominio
+@using Econcenter.Dados.Impressao
+@using Econcenter.Dados.Entrega
+@using Econcenter.Desktop.Componentes.Laudos
+@* Protótipo aprovado "Para entregar": enviar o PDF por WhatsApp, entregar em mãos, ver e imprimir. A recepção usa esta tela. *@
+@inherits PaginaBase
+
+<div class="pagina">
+    @if (!Usuario.Pode(Permissoes.LdEnviar))
+    {
+        <SemPermissao />
+    }
+    else
+    {
+        <div class="topo"><div><h1>Para entregar</h1><div class="subtitulo" style="margin: 0">Laudos assinados que ainda não chegaram ao paciente.</div></div></div>
+        <Aviso Valor="Aviso" AoFechar="() => Aviso = null" />
+
+        @foreach (var i in itens)
+        {
+            var pedidos = fila.Where(p => p.AtendimentoId == i.AtendimentoId).ToList();
+            <section class="cartao entrega" @key="i.AtendimentoId">
+                <div class="quem">
+                    <strong>@i.Paciente</strong>
+                    <div class="help" style="margin: 0">@i.Exames · nasc. @(i.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</div>
+                </div>
+                @if (i.Corrigido) { <span class="tag tag-aviso">Corrigido: entregar de novo</span> }
+                @if (i.SemAssinar > 0) { <span class="tag tag-cinza">Falta assinar @i.SemAssinar exame(s)</span> }
+                @if (pedidos.Count > 0)
+                {
+                    <span class="tag tag-aviso">Pedido do celular · @pedidos[0].PedidoEm.ToLocalTime().ToString("HH:mm")</span>
+                    <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => TirarPedidos(pedidos)">Tirar pedido</button>
+                }
+                <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => VerEImprimir(i.AtendimentoId)">Ver e imprimir</button>
+                <button type="button" class="btn" disabled="@(Ocupado || MotivoSemZap(i) is not null)" title="@MotivoSemZap(i)" @onclick="() => (zap, maos) = (i, null)">Enviar por WhatsApp</button>
+                <button type="button" class="btn2" disabled="@Ocupado" @onclick='() => (maos, zap, quem) = (i, null, "")'>Entregue em mãos</button>
+                @if (MotivoSemZap(i) is { } motivo) { <div class="help" style="flex-basis: 100%; margin: 0">WhatsApp: @motivo</div> }
+            </section>
+        }
+        @if (carregou && itens.Count == 0)
+        {
+            <section class="cartao">Nada para entregar agora.</section>
+        }
+    }
+</div>
+
+@if (zap is { } z)
+{
+    <div class="modal-fundo">
+        <div class="laudo-modal" role="dialog" aria-modal="true" aria-label="Conferir destinatário" style="max-width: 520px">
+            <h2>Conferir antes de enviar</h2>
+            <div style="font-size: 20px; font-weight: 700">@z.Paciente</div>
+            <div>Nascimento: <strong>@(z.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</strong></div>
+            <div>WhatsApp: <strong>@SaidaSegura.TelefoneMascarado(z.Telefone!)</strong></div>
+            <div>Vai: PDF de @z.Exames</div>
+            <div class="linha" style="justify-content: flex-end; gap: 8px">
+                <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => zap = null">Cancelar</button>
+                <button type="button" class="btn" disabled="@Ocupado" @onclick="Enviar">É essa pessoa: enviar</button>
+            </div>
+        </div>
+    </div>
+}
+@if (maos is { } m)
+{
+    <div class="modal-fundo">
+        <div class="laudo-modal" role="dialog" aria-modal="true" aria-label="Entregar em mãos" style="max-width: 520px">
+            <h2>Entregar em mãos</h2>
+            <div style="font-size: 20px; font-weight: 700">@m.Paciente</div>
+            <div>Nascimento: <strong>@(m.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</strong> · @m.Exames</div>
+            <label for="quem-recebeu">Quem recebeu? Deixe em branco se foi o próprio paciente.</label>
+            <input id="quem-recebeu" @bind="quem" maxlength="80" />
+            <div class="linha" style="justify-content: flex-end; gap: 8px">
+                <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => maos = null">Cancelar</button>
+                <button type="button" class="btn" disabled="@Ocupado" @onclick="EntregarAgora">Confirmar entrega</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ItemEntregar> itens = [];
+    private List<ItemFilaDoPc> fila = [];
+    private ItemEntregar? zap, maos;
+    private string quem = "";
+    private bool carregou, zapLigado;
+
+    protected override async Task CarregarAsync()
+    {
+        OuvirTempoReal("laudos", "impressoes", "atendimentos");
+        if (!Usuario.Pode(Permissoes.LdEnviar)) return;
+        itens = await Entregas.ParaEntregarAsync(Banco);
+        fila = await ImpressaoRepositorio.FilaDoPcAsync(Banco);
+        var (wa, _, _) = await WhatsAppRepositorio.ConfigAsync(Banco);
+        zapLigado = wa.Habilitado && wa.Falta() is null;
+        carregou = true;
+    }
+
+    private string? MotivoSemZap(ItemEntregar i) =>
+        !zapLigado ? "desligado em Integrações."
+        : !i.RecebeWhatsApp ? "o cadastro diz que este paciente não recebe."
+        : i.Telefone is null ? "o cadastro não tem celular."
+        : null;
+
+    private Task VerEImprimir(long atendimentoId) => Executar(async () =>
+    {
+        // mesmos PDFs do envio: laudo com certificado sai o arquivo assinado, nunca um gerado de novo
+        EntregaResultado.PastaArquivos = Sessao.Config?.PastaArquivos;
+        var pasta = Path.Combine(Path.GetTempPath(), "LaudosClinica");
+        // Auditoria fase 1: PDF tem dado de paciente, não fica acumulando na pasta temporária.
+        if (Directory.Exists(pasta))
+            foreach (var velho in Directory.GetFiles(pasta, "*.pdf").Where(f => File.GetLastWriteTime(f) < DateTime.Now.AddDays(-1)))
+                try { File.Delete(velho); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        Directory.CreateDirectory(pasta);
+        foreach (var (laudoId, nome, pdf) in await EntregaResultado.GerarPdfsAsync(Banco, atendimentoId))
+        {
+            var arquivo = Path.Combine(pasta, $"{Path.GetFileNameWithoutExtension(nome)} {laudoId}.pdf");
+            await File.WriteAllBytesAsync(arquivo, pdf);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(arquivo) { UseShellExecute = true });
+        }
+    }, "PDF aberto. Imprima pelo leitor de PDF (Ctrl+P).");
+
+    private Task Enviar() => Executar(async () =>
+    {
+        if (zap is not { } z) return;
+        zap = null;
+        try { await Aviso_(await EntregaResultado.EnviarAsync(Banco, z.AtendimentoId, true, new ConfirmacaoEnvio(z.PacienteId, z.Telefone!))); }
+        finally { await CarregarAsync(); }
+    });
+
+    private Task EntregarAgora() => Executar(async () =>
+    {
+        if (maos is not { } m) return;
+        maos = null;
+        try
+        {
+            await Entregas.EntregarEmMaosAsync(Banco, m.AtendimentoId, m.PacienteId, quem);
+            await Aviso_($"Entrega de {m.Paciente} registrada.");
+        }
+        finally { await CarregarAsync(); }
+    });
+
+    private Task Aviso_(string texto) { Aviso = new(texto); return Task.CompletedTask; }
+
+    private Task TirarPedidos(List<ItemFilaDoPc> pedidos) => Executar(async () =>
+    {
+        var onde = QuemPediu.PcClique;
+        foreach (var p in pedidos) await ImpressaoRepositorio.MudarAsync(Banco, p.Id, p.VersaoLinha, EstadoImpressao.Retirado, "tirado da fila no PC", onde);
+        await CarregarAsync();
+    }, "Pedido tirado da fila.");
+}

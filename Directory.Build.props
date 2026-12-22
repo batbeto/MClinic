@@ -5,8 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <Company>Econcenter</Company>
-    <Product>Econcenter</Product>
+    <Company>MClinic</Company>
+    <Product>MClinic</Product>
     <Version>0.1.0</Version>
     <NeutralLanguage>pt-BR</NeutralLanguage>
   </PropertyGroup>

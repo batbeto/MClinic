@@ -361,9 +361,28 @@ public static class LaudoRepositorio
         Validar(l);
         await using var con = await banco.AbrirAsync(ct);
         await using var tx = await con.BeginTransactionAsync(ct);
-        var nova = await GravarAsync(con, tx, l, ct);
-        await tx.CommitAsync(ct);
-        return nova;
+        var desfazer = FotoDosIds(l);
+        try
+        {
+            var nova = await GravarAsync(con, tx, l, ct);
+            await tx.CommitAsync(ct);
+            return nova;
+        }
+        catch { desfazer(); throw; }
+    }
+
+    /// <summary>A gravação dá ids e versão antes do commit; se falhar, a tela volta ao que o banco realmente tem.</summary>
+    private static Action FotoDosIds(LaudoEdicao l)
+    {
+        var versao = l.VersaoLinha;
+        var estruturas = l.Estruturas.Where(e => e.Id is null).ToList();
+        var linhas = l.Estruturas.SelectMany(e => e.Linhas).Concat(l.Soltas).Where(x => x.Id is null).ToList();
+        return () =>
+        {
+            l.VersaoLinha = versao;
+            estruturas.ForEach(e => e.Id = null);
+            linhas.ForEach(x => x.Id = null);
+        };
     }
 
     private static void Validar(LaudoEdicao l)

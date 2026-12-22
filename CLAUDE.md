@@ -1,4 +1,4 @@
-# Econcenter — instruções para o Claude Code
+# MClinic — instruções para o Claude Code
 
 Sistema de gestão da clínica de ultrassom Econcenter (Caicó/RN).
 **Antes de qualquer tarefa, carregue a skill `econcenter-regras`** (`.claude/skills/econcenter-regras/SKILL.md`):

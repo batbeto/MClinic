@@ -61,7 +61,7 @@ public static class MensagemAutomatica
     [
         (Confirmacao, "Confirmação ao marcar", "Dia, hora, endereço e o preparo do exame, logo depois de marcar."),
         (Lembrete, "Lembrete na véspera", "Com as opções 1 para confirmar e 2 para remarcar."),
-        (Resultado, "Resultado pronto", "Link com o laudo, depois da assinatura da médica."),
+        (Resultado, "Resultado pronto", "Texto usado quando alguém confere e envia o resultado. Não sai sozinho."),
         (Falta, "Paciente faltou", "Oferece um novo horário."),
     ];
 
