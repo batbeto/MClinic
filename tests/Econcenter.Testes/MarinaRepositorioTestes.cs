@@ -21,6 +21,25 @@ public class MarinaRepositorioTestes
         (await MarinaRepositorio.PendentesAsync(B, laudo)).ToDictionary(p => p.Id, p => p.VersaoLinha);
 
     [FatoBanco]
+    public async Task Estrutura_nova_aceita_linha_pelo_botao()
+    {
+        var t = await LaudoDeTeste.NovoAsync(B);
+        var l = await Ler(t.Laudo);
+        await MarinaRepositorio.AplicarDiretoAsync(B, AcoesDaDoutora.IncluirEstrutura(l, "Rim", l.Estruturas[0]), QuemPediu.PcClique);
+        l = await Ler(t.Laudo);
+        var rim = l.Estruturas.Single(e => e.Nome == "Rim");
+        await MarinaRepositorio.AplicarDiretoAsync(B, AcoesDaDoutora.IncluirNoFim(l, rim, AcoesDaDoutora.Digitado("Rim de aspecto habitual.")), QuemPediu.PcClique);
+        Assert.Equal(["Rim de aspecto habitual."], Textos(await Ler(t.Laudo), "Rim"));
+    }
+
+    [Fact]
+    public void Titulo_fixo_usa_o_do_modelo_ou_o_nome_do_exame()
+    {
+        Assert.Equal("ULTRASSONOGRAFIA DO ABDOME", new LaudoEdicao { Titulo = " ULTRASSONOGRAFIA DO ABDOME ", Exame = "Abdome" }.TituloFixo);
+        Assert.Equal("ULTRASSONOGRAFIA · PÉLVICA", new LaudoEdicao { Titulo = "ULTRASSONOGRAFIA ", Exame = "Pélvica" }.TituloFixo);
+    }
+
+    [FatoBanco]
     public async Task Sugestao_fica_pendente_e_nao_muda_o_laudo()
     {
         var t = await LaudoDeTeste.NovoAsync(B);

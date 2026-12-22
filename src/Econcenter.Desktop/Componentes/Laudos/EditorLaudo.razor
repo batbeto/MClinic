@@ -40,8 +40,8 @@
     else
     {
         <div class="cartao grid2">
-            <div><label for="titulo">Título impresso</label><input id="titulo" disabled="@SoLeitura" @bind="L.Titulo" @bind:after="Mudou" /></div>
-            <div><label for="tecnica">Técnica</label><input id="tecnica" disabled="@SoLeitura" @bind="L.Tecnica" @bind:after="Mudou" /></div>
+            <div><div class="help" style="margin: 0">Título impresso</div><strong>@L.TituloFixo</strong></div>
+            <div><div class="help" style="margin: 0">Técnica</div><div>@(string.IsNullOrWhiteSpace(L.Tecnica) ? "—" : L.Tecnica)</div></div>
         </div>
 
         @if (!SoLeitura)
@@ -101,8 +101,8 @@
                                     <button type="button" class="bt-linha" title="Descer @es.Nome uma posição (as linhas vão junto)" aria-label="Descer a estrutura @es.Nome"
                                             @onclick="() => AndarEstrutura(es, +1)">↓</button>
                                 }
-                                <button type="button" class="bt-linha" title="Incluir uma linha em @es.Nome (palavra-chave ou texto)" aria-label="Incluir linha em @es.Nome"
-                                        @onclick="() => Abrir(ModoEdicao.IncluirNoFim, es, null)">+</button>
+                                <button type="button" class="btn2" style="min-height: 36px" title="Incluir uma linha em @es.Nome (palavra-chave ou texto)" aria-label="Incluir linha em @es.Nome"
+                                        @onclick="() => Abrir(ModoEdicao.IncluirNoFim, es, null)">+ Linha</button>
                                 <button type="button" class="btn2" style="min-height: 36px" title="Incluir outra estrutura depois de @es.Nome"
                                         @onclick="() => Abrir(ModoEdicao.Estrutura, es, null)">+ Estrutura</button>
                             }
@@ -115,6 +115,11 @@
                     }
                 </div>
                 @if (EhAqui(ModoEdicao.IncluirNoFim, es, null) || EhAqui(ModoEdicao.Estrutura, es, null)) { @Caixa() }
+                @if (!SoLeitura && LinhasNa(es) == 0 && !EhAqui(ModoEdicao.IncluirNoFim, es, null))
+                {
+                    <button type="button" class="btn" style="align-self: flex-start"
+                            @onclick="@(() => { if (es.Id is null) return NovaLinha(es); Abrir(ModoEdicao.IncluirNoFim, es, null); return Task.CompletedTask; })">Escrever a primeira linha de @es.Nome</button>
+                }
                 @for (var n = 0; n < es.Linhas.Count; n++)
                 {
                     var i = n;

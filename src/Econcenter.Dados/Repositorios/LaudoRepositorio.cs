@@ -88,6 +88,9 @@ public sealed class LaudoEdicao
     public long? ModeloId { get; set; }
     public bool UsaEstrutura { get; set; } = true;
     public string? Titulo { get; set; }
+    /// <summary>Título da folha (fixo na tela): o do modelo; vazio ou incompleto, o nome do exame.</summary>
+    public string TituloFixo => (Titulo ?? "").Trim() is { Length: > 0 } t && !t.Equals("ULTRASSONOGRAFIA", StringComparison.OrdinalIgnoreCase)
+        ? t : "ULTRASSONOGRAFIA · " + Exame.Trim().ToUpperInvariant();
     public string? Tecnica { get; set; }
     public string? Rodape { get; set; }
     public string Conclusao { get; set; } = "";
@@ -102,7 +105,7 @@ public sealed class LaudoEdicao
     /// <summary>Laudo para montar a folha (prévia, "Espaço na folha", texto final e PDF).</summary>
     public LaudoParaMontar ParaMontar() => new()
     {
-        Titulo = Titulo, Tecnica = Tecnica, Rodape = Rodape, Conclusao = Conclusao,
+        Titulo = TituloFixo, Tecnica = Tecnica, Rodape = Rodape, Conclusao = Conclusao,
         Estruturas = Estruturas.Select((e, i) => new EstruturaParaMontar(e.Chave, e.Nome, e.TituloImpresso, e.Impressa, e.Removida, i)).ToList(),
         Linhas = [.. Estruturas.SelectMany(e => e.Linhas.Select((l, i) => l.ParaMontar(e.Chave, i))),
                   .. Soltas.Select((l, i) => l.ParaMontar(null, i))],

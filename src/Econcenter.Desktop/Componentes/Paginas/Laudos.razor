@@ -60,7 +60,7 @@
                             }
                             @if (f.Urgencia) { <span class="urgb">URG</span> }
                         </span>
-                        <strong>@NomeCurto(f.PacienteNome)</strong>
+                        <strong>@f.PacienteNome</strong>
                         <small>@StatusAtendimento.Rotulo(f.Status) · @ResumoFila(f)</small>
                     </button>
                 }
@@ -82,7 +82,7 @@
                                 <button type="button" class="fila-item vertical finalizou @(cab?.AtendimentoId == f.AtendimentoId ? "on" : "")" style="width: auto"
                                         aria-pressed="@(cab?.AtendimentoId == f.AtendimentoId ? "true" : "false")" @onclick="() => AbrirAtendimento(f.AtendimentoId)">
                                     <span class="topo-fila">@f.DataHora.ToString("HH:mm")</span>
-                                    <strong>@NomeCurto(f.PacienteNome)</strong>
+                                    <strong>@f.PacienteNome</strong>
                                     <small>Finalizou · @(f.Exames.Count == 1 ? "1 exame assinado" : $"{f.Exames.Count} exames assinados")</small>
                                 </button>
                             }
@@ -133,7 +133,7 @@
                     @foreach (var e in exames) { <span class="chip-exame">@e.Exame</span> }
                 </div>
                 <p style="margin: 0; font-size: 16px">@FraseEspera(chegou)</p>
-                <div><button type="button" class="btn grande" disabled="@Ocupado" @onclick="ComecarAtendimento">Começar atendimento de @NomeCurto(cab.PacienteNome)</button></div>
+                <div><button type="button" class="btn grande" disabled="@Ocupado" @onclick="ComecarAtendimento">Começar atendimento de @cab.PacienteNome</button></div>
                 <p class="help" style="margin: 0">Ao começar, o status vai para Atendendo e a recepção vê na Agenda e no Início. Clicou sem querer? Use Desfazer.</p>
             </section>
         }
@@ -484,12 +484,6 @@
         }
     };
 
-    private static string NomeCurto(string nome)
-    {
-        var p = nome.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return p.Length > 1 ? $"{p[0]} {p[1]}" : nome;
-    }
-
     /// <summary>"aguardando há 12 min" no cartão da fila (atualiza a cada recarga da fila).</summary>
     private static string Espera(DateTime chegou)
     {
@@ -576,7 +570,7 @@
             : $"{f.ExamesProntos} de {f.Exames.Count} {(f.Exames.Count == 1 ? "exame pronto" : "exames prontos")}";
 
     private string FraseEspera(DateTime? chegou) =>
-        $"{NomeCurto(cab!.PacienteNome)} {(chegou is { } c ? $"chegou às {c:HH:mm} ({Espera(c)})" : "chegou")} e está aguardando. " +
+        $"{cab!.PacienteNome} {(chegou is { } c ? $"chegou às {c:HH:mm} ({Espera(c)})" : "chegou")} e está aguardando. " +
         "Os laudos abrem quando você começar o atendimento.";
 
     /// <summary>"Começar atendimento": Aguardando → Atendendo (a recepção vê na Agenda e no Início).</summary>
@@ -595,7 +589,7 @@
         if (!ok) return;
         await AbrirPrimeiroExame();
         if (mudou)
-            Aviso = new($"Atendimento de {NomeCurto(at.PacienteNome)} começou: status Atendendo (a recepção já vê na Agenda e no Início).",
+            Aviso = new($"Atendimento de {at.PacienteNome} começou: status Atendendo (a recepção já vê na Agenda e no Início).",
                         TipoAviso.Ok, () => DesfazerComecar(at, chegou));
     }
 
