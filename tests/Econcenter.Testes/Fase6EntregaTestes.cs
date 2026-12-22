@@ -269,4 +269,75 @@ public class Fase6EntregaBancoTestes
         Assert.Equal(("Ana (filha)", (string?)null), (e.EmMaos, e.Mensagem));
         await Assert.ThrowsAsync<RegraNegocioException>(() => Entregas.EntregarEmMaosAsync(B, at, pac, null));   // já entregue
     }
+
+    [FatoBanco]
+    public async Task Recepcao_nao_le_o_texto_de_laudo_ainda_nao_assinado()
+    {
+        var (_, _, ae) = await LaudoEstruturadoBancoTestes.CriarAtendimento(DateTime.Now, "aguardando", "Abdome total", 180m);
+        var l = (await LaudoRepositorio.AbrirAsync(B, ae, 0)).Laudo;
+        l.Conclusao = "rascunho reservado";
+        await LaudoRepositorio.SalvarAsync(B, l);
+        await LaudoRepositorio.MarcarProntoAsync(B, (await LaudoRepositorio.LerAsync(B, l.Id))!);   // pronto, mas sem assinatura
+        await LaudoRepositorio.LiberarAsync(B, l.Id);
+        Assert.NotNull((await PacientesRepositorio.LaudoAsync(B, ae))!.Texto);   // quem faz laudo continua lendo
+
+        var (_, login) = await Fase1AutorizacaoBancoTestes.UsuarioDoPerfilAsync("Recep");
+        await using var recepcao = BancoTeste.OutroComputador("PC-RECEPCAO-LAUDO");
+        await BancoTeste.EntrarAsync(recepcao, login, Fase1AutorizacaoBancoTestes.SenhaDeTeste);
+        var guardado = (await PacientesRepositorio.LaudoAsync(recepcao, ae))!;
+        Assert.Null(guardado.Texto);
+    }
+
+    [FatoBanco]
+    public async Task Entrega_em_maos_recusa_o_que_foi_assinado_depois_de_conferido()
+    {
+        var (pac, at) = await AtendimentoAssinado();
+        var item = Assert.Single(await Entregas.ParaEntregarAsync(B), x => x.AtendimentoId == at);
+        Assert.Equal("Abdome total", item.Prontos);
+        Assert.NotNull(item.AssinadoAte);
+        await Assert.ThrowsAsync<RegraNegocioException>(() =>
+            Entregas.EntregarEmMaosAsync(B, at, pac, null, item.AssinadoAte!.Value.AddSeconds(-1)));
+        Assert.Contains(await Entregas.ParaEntregarAsync(B), x => x.AtendimentoId == at);
+        Assert.Equal(1, await Entregas.EntregarEmMaosAsync(B, at, pac, null, item.AssinadoAte));
+    }
+
+    [FatoBanco]
+    public async Task Envio_que_falha_nao_marca_entregue_e_resultado_nao_se_reenvia_sozinho()
+    {
+        var (_, at) = await AtendimentoAssinado();
+        var (cfg, auto, linhaW) = await WhatsAppRepositorio.ConfigAsync(B);
+        (cfg.Provedor, cfg.InstanceId, cfg.Token, cfg.Habilitado) = ("zapi", "INST", "TOKEN", true);
+        await WhatsAppRepositorio.SalvarConfigAsync(B, linhaW, cfg, MensagemAutomatica.Todas.ToDictionary(t => t.Valor, _ => false), auto.HoraLembrete);
+        try
+        {
+            var http = new HttpFalso((_, _) => (HttpStatusCode.InternalServerError, "{}"));
+            var erro = await Assert.ThrowsAsync<RegraNegocioException>(async () =>
+                await EntregaResultado.EnviarAsync(B, at, comoPdf: true, await Confirmar(at), http: new HttpClient(http)));
+            Assert.Contains("Nada foi marcado como entregue", erro.Message);
+            Assert.Equal(StatusLaudo.Assinado, (await LaudoRepositorio.ExamesAsync(B, at)).Single().Status);
+            Assert.Contains(await Entregas.ParaEntregarAsync(B), x => x.AtendimentoId == at);
+
+            long id;
+            await using (var con = await B.AbrirAsync())
+            await using (var c = new Npgsql.NpgsqlCommand("SELECT max(id) FROM econ.mensagens WHERE atendimento_id = @a AND tipo = 'laudo'", con))
+            {
+                c.Parameters.AddWithValue("a", at);
+                id = (long)(await c.ExecuteScalarAsync())!;
+            }
+            await Assert.ThrowsAsync<RegraNegocioException>(() => WhatsAppRepositorio.ReenviarAsync(B, id));
+            await using (var con = await B.AbrirAsync())
+            await using (var c = new Npgsql.NpgsqlCommand("UPDATE econ.mensagens SET status = 'pendente' WHERE id = @id", con))
+            {
+                c.Parameters.AddWithValue("id", id);
+                await c.ExecuteNonQueryAsync();
+            }
+            Assert.DoesNotContain(await WhatsAppRepositorio.ReservarAsync(B, 500), m => m.Id == id);
+        }
+        finally
+        {
+            var (cfgFim, autoFim, linhaFim) = await WhatsAppRepositorio.ConfigAsync(B);
+            cfgFim.Habilitado = false;
+            await WhatsAppRepositorio.SalvarConfigAsync(B, linhaFim, cfgFim, MensagemAutomatica.Todas.ToDictionary(t => t.Valor, _ => false), autoFim.HoraLembrete);
+        }
+    }
 }

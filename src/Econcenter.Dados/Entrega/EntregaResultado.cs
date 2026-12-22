@@ -113,11 +113,10 @@ public static class EntregaResultado
                      ORDER BY m.id DESC LIMIT 1),
                    EXISTS (SELECT 1 FROM econ.laudos l JOIN econ.atendimento_exames ae ON ae.id = l.atendimento_exame_id
                             WHERE ae.atendimento_id = a.id AND ae.ativo AND l.ativo AND l.status = 'assinado'
-                              AND l.assinado_em > (SELECT max(m.enviada_em) FROM econ.mensagens m
-                                                    WHERE m.atendimento_id = a.id AND m.tipo IN ('laudo', 'resultado') AND m.status <> 'falhou'))
-                   OR EXISTS (SELECT 1 FROM econ.laudos l JOIN econ.atendimento_exames ae ON ae.id = l.atendimento_exame_id
-                               WHERE ae.atendimento_id = a.id AND ae.ativo AND l.ativo AND l.status = 'assinado'
-                                 AND EXISTS (SELECT 1 FROM econ.laudo_transicoes t WHERE t.laudo_id = l.id AND t.para = 'entregue'))
+                              AND (EXISTS (SELECT 1 FROM econ.laudo_transicoes t WHERE t.laudo_id = l.id AND t.para = 'entregue')
+                                   OR EXISTS (SELECT 1 FROM econ.laudo_transicoes t WHERE t.laudo_id = l.id AND t.para = 'rascunho'
+                                                 AND t.em > (SELECT min(m.enviada_em) FROM econ.mensagens m
+                                                              WHERE m.atendimento_id = a.id AND m.tipo IN ('laudo', 'resultado') AND m.status <> 'falhou'))))
               FROM econ.atendimentos a JOIN econ.pacientes p ON p.id = a.paciente_id WHERE a.id = @a
             """, ("a", atendimentoId));
         await using var r = await c.ExecuteReaderAsync(ct);
@@ -164,6 +163,8 @@ public static class EntregaResultado
         if (confirmacao.PacienteId != cab.PacienteId || confirmacao.Telefone != s.Telefone)
             throw new RegraNegocioException("O paciente ou o telefone mudou. Confira o destinatário e envie de novo.");
         var modelo = (await WhatsAppRepositorio.ModelosAsync(banco, false, ct)).FirstOrDefault(m => m.Automatico == MensagemAutomatica.Resultado);
+        // o que está assinado agora é o que vai sair; o que for assinado (ou mudar) durante o envio não é marcado como entregue
+        var vaiSair = await AssinadosAsync(banco, atendimentoId, ct);
         var erros = new List<string>();
         var enviados = 0;
         if (comoPdf)
@@ -195,24 +196,35 @@ public static class EntregaResultado
             var (ok, erro) = await Mensageiro.EnviarAgoraAsync(banco, id, null, http, ct);
             if (ok) enviados++; else erros.Add(erro ?? "não enviado");
         }
-        if (enviados > 0)
+        if (erros.Count > 0)
+            throw new RegraNegocioException($"Não foi possível enviar{(enviados > 0 ? " tudo" : "")}: {erros[0]} Nada foi marcado como entregue: envie de novo pela lista Para entregar.");
+        await using (var con = await banco.AbrirAsync(ct))
         {
-            await using var con = await banco.AbrirAsync(ct);
             await using var tx = await con.BeginTransactionAsync(ct);
             var ids = new List<long>();
-            await using (var c = Repositorios.Sql.Cmd(con, tx, """
-                SELECT l.id FROM econ.laudos l JOIN econ.atendimento_exames ae ON ae.id = l.atendimento_exame_id
-                 WHERE ae.atendimento_id = @a AND l.ativo AND l.status = 'assinado' ORDER BY l.id
-                """, ("a", atendimentoId)))
-            await using (var r = await c.ExecuteReaderAsync(ct))
-                while (await r.ReadAsync(ct)) ids.Add(r.GetInt64(0));
+            foreach (var (laudoId, assinadoEm) in vaiSair)
+                if (await Repositorios.Sql.ScalarAsync<long?>(con, tx, """
+                        SELECT id FROM econ.laudos WHERE id = @id AND ativo AND status = 'assinado' AND assinado_em IS NOT DISTINCT FROM @em FOR UPDATE
+                        """, ct, ("id", laudoId), ("em", assinadoEm)) is { } id) ids.Add(id);
             foreach (var id in ids)
                 await Repositorios.LaudoRepositorio.MudarSituacaoAsync(con, tx, id, Repositorios.StatusLaudo.Entregue, null, null, ct);
             await tx.CommitAsync(ct);
         }
-        if (erros.Count > 0) throw new RegraNegocioException($"Não foi enviado: {erros[0]} A mensagem ficou na tela WhatsApp para tentar de novo.");
         return comoPdf ? $"{enviados} {(enviados == 1 ? "laudo enviado" : "laudos enviados")} em PDF pelo WhatsApp para {Core.Dominio.WhatsApp.Mostrar(s.Telefone)}."
                        : $"Link do resultado enviado pelo WhatsApp para {Core.Dominio.WhatsApp.Mostrar(s.Telefone)} (válido {ValidadeDias} dias).";
+    }
+
+    private static async Task<List<(long Id, DateTime? AssinadoEm)>> AssinadosAsync(BancoEconcenter banco, long atendimentoId, CancellationToken ct)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        await using var c = Repositorios.Sql.Cmd(con, """
+            SELECT l.id, l.assinado_em FROM econ.laudos l JOIN econ.atendimento_exames ae ON ae.id = l.atendimento_exame_id AND ae.ativo
+             WHERE ae.atendimento_id = @a AND l.ativo AND l.status = 'assinado' ORDER BY l.id
+            """, ("a", atendimentoId));
+        await using var r = await c.ExecuteReaderAsync(ct);
+        var l = new List<(long, DateTime?)>();
+        while (await r.ReadAsync(ct)) l.Add((r.GetInt64(0), r.IsDBNull(1) ? null : r.GetDateTime(1)));
+        return l;
     }
 
     /// <summary>Tira o link do ar (na nuvem e no banco).</summary>
@@ -225,7 +237,7 @@ public static class EntregaResultado
         await LinksRepositorio.RevogarAsync(banco, l.Id, ct);
     }
 
-    /// <summary>Algum laudo do atendimento foi (re)assinado depois de o link ser criado: os PDFs publicados são os antigos.</summary>
+    /// <summary>Algum laudo do atendimento foi reaberto ou (re)assinado depois de o link ser criado: os PDFs publicados podem ser os antigos.</summary>
     private static async Task<bool> LinkAnteriorAAssinaturaAsync(BancoEconcenter banco, long linkId, long atendimentoId, CancellationToken ct)
     {
         await using var con = await banco.AbrirAsync(ct);
@@ -233,7 +245,9 @@ public static class EntregaResultado
             SELECT EXISTS (SELECT 1 FROM econ.links_paciente k
                              JOIN econ.atendimento_exames ae ON ae.atendimento_id = k.atendimento_id AND ae.ativo
                              JOIN econ.laudos l ON l.atendimento_exame_id = ae.id AND l.ativo
-                            WHERE k.id = @k AND k.atendimento_id = @a AND l.assinado_em > k.criado_em)
+                            WHERE k.id = @k AND k.atendimento_id = @a
+                              AND (l.assinado_em > k.criado_em
+                                   OR EXISTS (SELECT 1 FROM econ.laudo_transicoes t WHERE t.laudo_id = l.id AND t.em > k.criado_em AND t.para <> 'entregue')))
             """, ct, ("k", linkId), ("a", atendimentoId));
     }
 

@@ -27,7 +27,7 @@
         }
         else
         {
-            <div class="alerta-fixo">O laudo deste exame ainda não foi feito.</div>
+            <div class="alerta-fixo">@(laudo?.LaudoCodigo is null ? "O laudo deste exame ainda não foi feito." : "O laudo deste exame ainda não foi assinado.")</div>
         }
     </div>
 </div>

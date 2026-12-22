@@ -338,10 +338,14 @@ public static class WhatsAppRepositorio
             """, ct, ("a", atendimentoId), ("p", pacienteId), ("tipo", tipo), ("n", n), ("t", texto.Trim()), ("m", modeloId), ("arq", arquivoNome)))!.Value;
     }
 
-    /// <summary>"Tentar de novo" numa mensagem que falhou.</summary>
+    private const string EnvioInterrompido = "O envio do resultado não terminou. Confira e envie de novo pela lista Para entregar.";
+
+    /// <summary>"Tentar de novo" numa mensagem que falhou. Resultado não: ele só sai pela lista Para entregar, conferindo o paciente.</summary>
     public static async Task ReenviarAsync(BancoEconcenter banco, long id, CancellationToken ct = default)
     {
         await using var con = await banco.AbrirAsync(ct);
+        if (await Sql.ScalarAsync<bool>(con, null, "SELECT tipo = 'laudo' FROM econ.mensagens WHERE id = @id", ct, ("id", id)))
+            throw new RegraNegocioException("Resultado não se reenvia por aqui. Use a lista Para entregar, que confere o paciente e o telefone.");
         await Sql.ExecAsync(con, null, "UPDATE econ.mensagens SET status = 'pendente', erro = NULL WHERE id = @id AND status = 'falhou'", ct, ("id", id));
     }
 
@@ -352,6 +356,11 @@ public static class WhatsAppRepositorio
     public static async Task<List<MensagemFila>> ReservarAsync(BancoEconcenter banco, int limite, long? soEsta = null, CancellationToken ct = default)
     {
         await using var con = await banco.AbrirAsync(ct);
+        // resultado nunca volta sozinho para a fila: se o envio parou no meio, vira falha e alguém confere
+        await Sql.ExecAsync(con, null, """
+            UPDATE econ.mensagens SET status = 'falhou', erro = @e
+             WHERE tipo = 'laudo' AND status IN ('pendente', 'enviando') AND direcao = 'saida' AND atualizado_em < now() - interval '10 minutes'
+            """, ct, ("e", EnvioInterrompido));
         await Sql.ExecAsync(con, null, """
             UPDATE econ.mensagens SET status = 'pendente'
              WHERE status = 'enviando' AND direcao = 'saida' AND atualizado_em < now() - interval '10 minutes'
@@ -360,6 +369,7 @@ public static class WhatsAppRepositorio
             UPDATE econ.mensagens m SET status = 'enviando', tentativas = m.tentativas + 1
              WHERE m.id IN (SELECT id FROM econ.mensagens
                              WHERE status = 'pendente' AND direcao = 'saida' AND (@id::bigint IS NULL OR id = @id::bigint)
+                               AND (@id::bigint IS NOT NULL OR tipo <> 'laudo')
                                AND coalesce(agendada_para, now()) <= now()
                              ORDER BY id LIMIT @lim FOR UPDATE SKIP LOCKED)
             RETURNING m.id, m.telefone, m.tipo, m.conteudo, m.atendimento_id, m.paciente_id, m.modelo_id, m.arquivo_nome

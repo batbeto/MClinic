@@ -5,7 +5,13 @@ namespace Econcenter.Dados.Entrega;
 
 /// <summary>Atendimento com laudo assinado que ainda não chegou ao paciente.</summary>
 public sealed record ItemEntregar(long AtendimentoId, long PacienteId, string Paciente, DateOnly? Nascimento, string Exames, string? Telefone,
-                                  bool RecebeWhatsApp, bool Corrigido, int SemAssinar);
+                                  bool RecebeWhatsApp, bool Corrigido, int SemAssinar)
+{
+    /// <summary>Exames assinados: é só o PDF deles que vai.</summary>
+    public string Prontos { get; init; } = "";
+    /// <summary>Assinatura mais recente que a pessoa viu na lista.</summary>
+    public DateTime? AssinadoAte { get; init; }
+}
 
 /// <summary>Resultado que já saiu: quando, por quem e como. Os campos da mensagem só vêm no envio por WhatsApp.</summary>
 public sealed record ItemEntregue(long AtendimentoId, string Paciente, DateOnly? Nascimento, string Exames, DateTime Em, string Por, string? EmMaos,
@@ -32,11 +38,14 @@ public static class Entregas
                    bool_or(l.status = 'assinado' AND EXISTS (SELECT 1 FROM econ.laudo_transicoes t WHERE t.laudo_id = l.id AND t.para = 'entregue')),
                    (SELECT count(*) FROM econ.atendimento_exames x
                      WHERE x.atendimento_id = a.id AND x.ativo
-                       AND NOT EXISTS (SELECT 1 FROM econ.laudos s WHERE s.atendimento_exame_id = x.id AND s.ativo AND s.status IN ('assinado', 'entregue')))::int
+                       AND NOT EXISTS (SELECT 1 FROM econ.laudos s WHERE s.atendimento_exame_id = x.id AND s.ativo AND s.status IN ('assinado', 'entregue')))::int,
+                   string_agg(coalesce(ev.nome, ae.exame_avulso_nome), ', ' ORDER BY ae.numero) FILTER (WHERE l.status = 'assinado'),
+                   max(l.assinado_em) FILTER (WHERE l.status = 'assinado')
               FROM econ.atendimentos a
               JOIN econ.pacientes p ON p.id = a.paciente_id
               JOIN econ.atendimento_exames ae ON ae.atendimento_id = a.id AND ae.ativo
               JOIN econ.laudos l ON l.atendimento_exame_id = ae.id AND l.ativo
+              LEFT JOIN econ.exames ev ON ev.id = ae.exame_id
              WHERE a.ativo
              GROUP BY a.id, p.id
             HAVING bool_or(l.status = 'assinado')
@@ -47,7 +56,8 @@ public static class Entregas
         var l = new List<ItemEntregar>();
         while (await r.ReadAsync(ct))
             l.Add(new(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetFieldValue<DateOnly>(3), r.Texto(4) ?? "",
-                      Core.Dominio.WhatsApp.Numero(r.Texto(5)), r.GetBoolean(6), r.GetBoolean(7), r.GetInt32(8)));
+                      Core.Dominio.WhatsApp.Numero(r.Texto(5)), r.GetBoolean(6), r.GetBoolean(7), r.GetInt32(8))
+                  { Prontos = r.Texto(9) ?? "", AssinadoAte = r.IsDBNull(10) ? null : r.GetDateTime(10) });
         return l;
     }
 
@@ -92,7 +102,7 @@ public static class Entregas
 
     /// <summary>Marca como entregues os laudos assinados do atendimento e registra quem recebeu (vazio = o próprio paciente).</summary>
     public static async Task<int> EntregarEmMaosAsync(BancoEconcenter banco, long atendimentoId, long pacienteConferido, string? quemRecebeu,
-                                                      CancellationToken ct = default)
+                                                      DateTime? assinadoAte = null, CancellationToken ct = default)
     {
         var quem = string.IsNullOrWhiteSpace(quemRecebeu) ? "o próprio paciente" : quemRecebeu.Trim();
         if (quem.Length > 80) throw new RegraNegocioException("Use um nome com até 80 letras.");
@@ -109,6 +119,9 @@ public static class Entregas
         await using (var r = await c.ExecuteReaderAsync(ct))
             while (await r.ReadAsync(ct)) ids.Add(r.GetInt64(0));
         if (ids.Count == 0) throw new RegraNegocioException("Este resultado já foi entregue ou o laudo foi reaberto. Atualize a lista.");
+        if (assinadoAte is { } visto && await Sql.ScalarAsync<bool>(con, tx, "SELECT EXISTS (SELECT 1 FROM econ.laudos WHERE id = ANY(@ids) AND assinado_em > @v)", ct,
+                ("ids", ids.ToArray()), ("v", visto)))
+            throw new RegraNegocioException("Um laudo foi assinado depois que você abriu esta lista. Atualize e confira o papel antes de entregar.");
         foreach (var id in ids)
             await LaudoRepositorio.MudarSituacaoAsync(con, tx, id, StatusLaudo.Entregue, MarcaEmMaos + quem, null, ct);
         await tx.CommitAsync(ct);

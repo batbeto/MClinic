@@ -251,13 +251,18 @@ public static class PacientesRepositorio
     public static Task<int> AlternarAtivoAsync(BancoEconcenter banco, long id, int versao, bool ativo, CancellationToken ct = default) =>
         Linhas.AlternarAtivoAsync(banco, "pacientes", id, versao, ativo, ct);
 
-    /// <summary>Texto do laudo guardado de um exame (sem imagens): o texto final ou a última versão.</summary>
+    /// <summary>
+    /// Texto do laudo guardado de um exame (sem imagens): o texto final ou a última versão.
+    /// Antes de assinado, o texto só vem para quem faz ou assina laudo.
+    /// </summary>
     public static async Task<LaudoGuardado?> LaudoAsync(BancoEconcenter banco, long atendimentoExameId, CancellationToken ct = default)
     {
         await using var con = await banco.AbrirAsync(ct);
         await using var c = Sql.Cmd(con, """
             SELECT coalesce(e.nome, ae.exame_avulso_nome), a.data_hora, l.codigo, l.status,
-                   coalesce(l.texto_final, (SELECT v.texto_final FROM econ.laudo_versoes v WHERE v.laudo_id = l.id ORDER BY v.versao DESC LIMIT 1))
+                   CASE WHEN l.status IN ('assinado', 'entregue')
+                          OR econ.usuario_pode(econ.usuario_atual(), 'ld_preencher') OR econ.usuario_pode(econ.usuario_atual(), 'ld_assinar')
+                        THEN coalesce(l.texto_final, (SELECT v.texto_final FROM econ.laudo_versoes v WHERE v.laudo_id = l.id ORDER BY v.versao DESC LIMIT 1)) END
               FROM econ.atendimento_exames ae
               JOIN econ.atendimentos a ON a.id = ae.atendimento_id
               LEFT JOIN econ.exames e ON e.id = ae.exame_id

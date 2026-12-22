@@ -55,7 +55,7 @@
             <div style="font-size: 20px; font-weight: 700">@z.Paciente</div>
             <div>Nascimento: <strong>@(z.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</strong></div>
             <div>WhatsApp: <strong>@SaidaSegura.TelefoneMascarado(z.Telefone!)</strong></div>
-            <div>Vai: PDF de @z.Exames</div>
+            <div>Vai: PDF de @z.Prontos</div>
             <div class="linha" style="justify-content: flex-end; gap: 8px">
                 <button type="button" class="btn2" disabled="@Ocupado" @onclick="() => zap = null">Cancelar</button>
                 <button type="button" class="btn" disabled="@Ocupado" @onclick="Enviar">É essa pessoa: enviar</button>
@@ -69,7 +69,7 @@
         <div class="laudo-modal" role="dialog" aria-modal="true" aria-label="Entregar em mãos" style="max-width: 520px">
             <h2>Entregar em mãos</h2>
             <div style="font-size: 20px; font-weight: 700">@m.Paciente</div>
-            <div>Nascimento: <strong>@(m.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</strong> · @m.Exames</div>
+            <div>Nascimento: <strong>@(m.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</strong> · @m.Prontos</div>
             <label for="quem-recebeu">Quem recebeu? Deixe em branco se foi o próprio paciente.</label>
             <input id="quem-recebeu" @bind="quem" maxlength="80" />
             <div class="linha" style="justify-content: flex-end; gap: 8px">
@@ -136,7 +136,7 @@
         maos = null;
         try
         {
-            await Entregas.EntregarEmMaosAsync(Banco, m.AtendimentoId, m.PacienteId, quem);
+            await Entregas.EntregarEmMaosAsync(Banco, m.AtendimentoId, m.PacienteId, quem, m.AssinadoAte);
             await Aviso_($"Entrega de {m.Paciente} registrada.");
         }
         finally { await CarregarAsync(); }

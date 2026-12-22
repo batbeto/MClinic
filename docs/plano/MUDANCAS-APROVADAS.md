@@ -36,5 +36,7 @@ Tela do celular organizada (Marina, agenda, laudo), Marina só ouve ao apertar p
 Fase 1: recepção lê texto de laudo não assinado pela tela do paciente; o banco não separa leitura/escrita de laudo por perfil; falha parcial no envio marca tudo como entregue; link antigo é reaproveitado após reabrir; "Tentar de novo" reenvia laudo sem confirmação.
 Tela do laudo: o ✎ apaga os campos de valor; confirmação feita no celular faz o PC perder o que está digitando; trocar a frase não atualiza a sugestão de conclusão; o que se digita durante a gravação de um botão pode ser sobrescrito.
 
+Corrigido no pacote 4: leitura de laudo não assinado pelo app, envio parcial, link antigo, reenvio e entrega em mãos. Falta a separação no próprio banco (precisa de migração).
+
 ## Fora do escopo por enquanto
 Página de imagens (entrega só impressa), comercialização para outras clínicas (ver docs/PRODUTO.md).

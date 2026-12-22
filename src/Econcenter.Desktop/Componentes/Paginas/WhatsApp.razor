@@ -117,7 +117,7 @@
                                 </div>
                                 @if (m.Status == "falhou")
                                 {
-                                    <div class="wa-erro">@m.Erro <button type="button" class="lnk lnk-ok pq" @onclick="() => Reenviar(m)">Tentar de novo</button></div>
+                                    <div class="wa-erro">@m.Erro @if (m.Tipo != "laudo") { <button type="button" class="lnk lnk-ok pq" @onclick="() => Reenviar(m)">Tentar de novo</button> } else { <a href="entregar">Ir para a lista Para entregar</a> }</div>
                                 }
                             </div>
                         }
