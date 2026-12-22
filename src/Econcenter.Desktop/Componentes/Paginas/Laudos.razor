@@ -458,6 +458,8 @@
     private List<EstruturaCatalogo> catalogo = [];
     private List<LaudoAnterior> anteriores = [];
     private string estadoSalvo = "";
+    private int alteracoes, salvas;                 // contador: há texto digitado que ainda não foi gravado?
+    private bool Pendente => alteracoes != salvas;
     private CancellationTokenSource? salvando;
     private bool comparando, mesmoTipo = true, todosNoPdf;
     // Reabrir pede o motivo (V015: a função do banco exige e registra em laudo_transicoes)
@@ -536,7 +538,7 @@
     // ---------- paciente e exame ----------
     private async Task AbrirAtendimento(long atendimentoId)
     {
-        await SairDoLaudo();
+        if (!await SairDoLaudo()) return;
         (envio, assinando) = (null, null);
         var ok = await Executar(async () =>
         {
@@ -596,7 +598,7 @@
     /// <summary>Desfazer do "Começar atendimento": fecha o laudo e volta para Aguardando, com a hora da chegada.</summary>
     private async Task DesfazerComecar(CabecalhoLaudo at, DateTime? chegou)
     {
-        await SairDoLaudo();
+        if (!await SairDoLaudo()) return;
         if (!await AgendaRepositorio.DesfazerComecarAsync(Banco, at.AtendimentoId, chegou))
             throw new RegraNegocioException("Não deu para desfazer: o atendimento já andou (laudo pronto ou mudado em outro computador).");
         atual = null;
@@ -606,7 +608,7 @@
 
     private async Task AbrirExame(ExameParaLaudar e)
     {
-        await SairDoLaudo();
+        if (!await SairDoLaudo()) return;
         pedindoMotivo = false;
         await Executar(async () =>
         {
@@ -623,14 +625,26 @@
     }
 
     /// <summary>Salva o que falta e solta a trava ao trocar de exame/paciente.</summary>
-    private async Task SairDoLaudo()
+    private bool saidaAvisada;
+    private async Task<bool> SairDoLaudo()
     {
-        if (laudo is null) return;
+        if (laudo is null) return true;
         salvando?.Cancel();
-        if (travadoPor is null && !laudo.Fechado && estadoSalvo == "Salvando…") await SalvarAgora();
+        if (travadoPor is null && !laudo.Fechado && Pendente)
+        {
+            await SalvarAgora();
+            if (Pendente && !saidaAvisada)   // não troca de exame por cima de texto não gravado; na segunda tentativa, sai
+            {
+                saidaAvisada = true;
+                Aviso = new("O laudo não foi salvo. Copie o que digitou ou tente de novo; clicar outra vez sai sem salvar.", TipoAviso.Erro);
+                return false;
+            }
+        }
+        (saidaAvisada, salvas) = (false, alteracoes);
         try { await LaudoRepositorio.LiberarAsync(Banco, laudo.Id); } catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { }
         laudo = null;
         (marina, historicoMz, verdes) = (TelaSugestoes.Vazia, [], []);
+        return true;
     }
 
     /// <summary>Saiu da tela: salva o que faltava e solta a trava.</summary>
@@ -641,7 +655,7 @@
         if (laudo is not null && Sessao.Banco is { } b)
         {
             var id = laudo.Id;
-            var pendente = travadoPor is null && !laudo.Fechado && estadoSalvo == "Salvando…" ? laudo : null;
+            var pendente = travadoPor is null && !laudo.Fechado && Pendente ? laudo : null;
             _ = Task.Run(async () =>
             {
                 try
@@ -661,6 +675,7 @@
         if (SoLeitura) return;
         if (laudo is not null && marina.Pendentes > 0) marina = TelaMarina.Montar(laudo, [.. marina.Cartoes.Select(c => c.Proposta)]);   // os números seguem a tela
         estadoSalvo = "Salvando…";
+        alteracoes++;
         salvando?.Cancel();
         var cts = salvando = new CancellationTokenSource();
         _ = InvokeAsync(async () =>
@@ -673,10 +688,14 @@
 
     private async Task SalvarAgora()
     {
+        while (Ocupado) await Task.Delay(100);     // a tela está recarregando: espera, não descarta
         if (laudo is null || SoLeitura) return;
-        var ok = await Executar(() => LaudoRepositorio.SalvarAsync(Banco, laudo));
-        estadoSalvo = ok ? "Salvo automaticamente" : "Não salvou — veja o aviso";
-        if (ok && revisadas.Count > 0) await ConferirRevisadas();
+        var (l, versao) = (laudo, alteracoes);
+        var ok = await Executar(() => LaudoRepositorio.SalvarAsync(Banco, l));
+        if (!ok) { estadoSalvo = "Não salvou — veja o aviso"; return; }
+        salvas = versao;
+        estadoSalvo = Pendente ? "Salvando…" : "Salvo automaticamente";   // digitou durante a gravação: o próximo timer grava
+        if (!Pendente && revisadas.Count > 0) await ConferirRevisadas();
     }
 
     private async Task TrocarModelo(long modeloId)
@@ -724,6 +743,11 @@
         }, retificando
             ? $"Laudo de {l.Exame} reaberto para retificar. O texto assinado fica guardado; o atendimento voltou para Laudo e finaliza de novo ao assinar."
             : $"Laudo de {l.Exame} reaberto para corrigir.");
+        if (ok && retificando)
+        {
+            try { await EntregaResultado.RevogarLinkAsync(Banco, cab!.AtendimentoId); }
+            catch (Exception) { Aviso = new("Laudo reaberto, mas o link antigo do paciente não pôde ser tirado do ar. Confira a internet e use \"Tirar o link do ar\".", TipoAviso.Erro); }
+        }
         if (ok) await AbrirExame(exames.First(e => e.AtendimentoExameId == l.AtendimentoExameId));
     }
 
@@ -810,7 +834,7 @@
     private async Task PedirAssinatura(bool digital)
     {
         if (cab is null) return;
-        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        if (Pendente) { salvando?.Cancel(); await SalvarAgora(); if (Pendente) return; }
         var at = cab.AtendimentoId;
         await Executar(async () => { cientes.Clear(); assinando = await MontarConferencia(at, digital); });
     }
@@ -937,13 +961,13 @@
         if (pd.Cartao is null && pd.Acao == AcaoSugestao.Confirmar)
         {
             var total = cartoes.Count;
-            cartoes = cartoes.Where(x => !SaidaSegura.ConfirmaUmaPorUma(x.Texto, x.Descricao, TextoAtual(l, x.LinhaId))).ToList();
+            cartoes = cartoes.Where(x => !SaidaSegura.ConfirmaUmaPorUma(x.Texto, x.Proposta.Estrutura, TextoAtual(l, x.LinhaId))).ToList();
             sensiveis = total - cartoes.Count;
             if (cartoes.Count == 0) { Aviso = new("Estas sugestões têm número ou lado (direito/esquerdo): confirme uma por uma.", TipoAviso.Alerta); return; }
         }
         if (cartoes.Count == 0) return;
         // o que a Doutora digitou antes vai junto (a decisão grava o laudo a partir do banco)
-        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        if (Pendente) { salvando?.Cancel(); await SalvarAgora(); if (Pendente) return; }
         var antes = l;
         string? feito = null;
         var ok = await Executar(async () =>
@@ -995,7 +1019,7 @@
     private async Task Direto(PropostaMarina p)
     {
         if (laudo is not { } l || SoLeitura) return;
-        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        if (Pendente) { salvando?.Cancel(); await SalvarAgora(); if (Pendente) return; }
         var ok = await Executar(async () =>
         {
             try
@@ -1038,7 +1062,7 @@
     private async Task Desfazer()
     {
         if (laudo is not { } l || SoLeitura) return;
-        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        if (Pendente) { salvando?.Cancel(); await SalvarAgora(); if (Pendente) return; }
         string? disse = null;
         var ok = await Executar(async () => disse = await DesfazerNoBanco(l.Id));
         if (ok) Aviso = new(disse ?? "Não tem nada para desfazer neste laudo.");
@@ -1065,7 +1089,7 @@
     private async Task Revisar(RevisaoEstrutura r)
     {
         if (laudo is not { } l || r.Estrutura.Id is not { } eid || SoLeitura) return;
-        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); if (estadoSalvo != "Salvo automaticamente") return; }
+        if (Pendente) { salvando?.Cancel(); await SalvarAgora(); if (Pendente) return; }
         await Executar(async () =>
         {
             await MarinaRepositorio.RevisarAsync(Banco, l.Id, eid, r.Revisada, NoPc);
@@ -1273,7 +1297,7 @@
     public Task MzMudou(string? erro) => InvokeAsync(async () =>
     {
         if (laudo is not { } antes) return;
-        if (estadoSalvo == "Salvando…") { salvando?.Cancel(); await SalvarAgora(); }
+        if (Pendente) { salvando?.Cancel(); await SalvarAgora(); if (Pendente) return; }
         try { await RecarregarComMarina(); }
         catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { return; }
         if (laudo is { } depois) MarcarVerdes(TelaMarina.LinhasQueMudaram(antes, depois));

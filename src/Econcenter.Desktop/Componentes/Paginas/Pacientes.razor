@@ -60,7 +60,8 @@
                                 <td style="min-width: 220px">
                                     <div style="font-weight: 600">@p.Nome</div>
                                     <div class="codigo">@p.Codigo</div>
-                                    <div class="help" style="margin: 0">@(p.Nascimento is { } n ? $"{Pessoas.Idade(n, DateOnly.FromDateTime(DateTime.Today))} anos" : "idade não informada") · @(p.Telefone ?? "sem telefone")</div>
+                                    <div class="help" style="margin: 0">@(p.Nascimento is { } n ? $"Nasc. {n:dd/MM/yyyy} · {Pessoas.Idade(n, DateOnly.FromDateTime(DateTime.Today))} anos" : "nascimento não informado") · @(p.Telefone ?? "sem telefone")</div>
+                                    @if (avisos.GetValueOrDefault(p.Id) is { } aviso) { <div style="color: #A1350B; font-weight: 700">@aviso</div> }
                                 </td>
                                 <td style="white-space: nowrap"><strong>@p.Exames</strong> @(p.Exames == 1 ? "exame" : "exames")<div class="help" style="margin: 0">@(l.Historico.Count > 0 ? $"desde {l.Historico[^1].DataHora:MM/yyyy}" : "")</div></td>
                                 <td>
@@ -102,6 +103,7 @@
 
 @code {
     private List<PacienteLinha> linhas = [];
+    private IReadOnlyDictionary<long, string> avisos = new Dictionary<long, string>();
     private List<ExameLista> exames = [];
     private (int Total, int Voltaram) totais;
     private string texto = "", mostrar = "";
@@ -128,6 +130,7 @@
         {
             Texto = texto, ExameId = exameId == 0 ? null : exameId, De = de, Ate = ate, Mostrar = mostrar,
         });
+        avisos = NomesParecidos.Avisos(linhas.Select(x => (x.Paciente.Id, x.Paciente.Nome, x.Paciente.Nascimento)));
     }
 
     private Task Recarregar() => Executar(CarregarAsync);

@@ -16,6 +16,7 @@ public sealed record AtendimentoAgenda
     public string PacienteCodigo { get; init; } = "";
     public string PacienteNome { get; init; } = "";
     public string? Telefone { get; init; }
+    public DateOnly? Nascimento { get; init; }
     public IReadOnlyList<ExameDoAtendimento> Exames { get; init; } = [];
     public string FormaPagamento { get; init; } = "particular";
     public long? ConvenioId { get; init; }
@@ -67,7 +68,7 @@ public static class AgendaRepositorio
 {
     private const string SelectAtendimentos = """
         SELECT a.id, a.codigo, a.data_hora, p.id, p.codigo, p.nome, p.telefone, a.forma_pagamento, a.convenio_id, c.nome,
-               a.carteirinha, a.senha_autorizacao, a.medico_solicitante_id, m.nome, a.status, a.urgencia, a.versao_linha
+               a.carteirinha, a.senha_autorizacao, a.medico_solicitante_id, m.nome, a.status, a.urgencia, a.versao_linha, p.data_nascimento
           FROM econ.atendimentos a
           JOIN econ.pacientes p ON p.id = a.paciente_id
           LEFT JOIN econ.convenios c ON c.id = a.convenio_id
@@ -105,6 +106,7 @@ public static class AgendaRepositorio
                     ConvenioId = r.IsDBNull(8) ? null : r.GetInt64(8), ConvenioNome = r.Texto(9), Carteirinha = r.Texto(10),
                     SenhaAutorizacao = r.Texto(11), MedicoId = r.IsDBNull(12) ? null : r.GetInt64(12), MedicoNome = r.Texto(13),
                     Status = r.GetString(14), Urgencia = r.GetBoolean(15), VersaoLinha = r.GetInt32(16),
+                    Nascimento = r.IsDBNull(17) ? null : r.GetFieldValue<DateOnly>(17),
                 });
         if (lista.Count == 0) return lista;
 

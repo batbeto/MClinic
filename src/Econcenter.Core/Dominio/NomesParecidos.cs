@@ -37,6 +37,20 @@ public static class NomesParecidos
 
     public static bool Parecidos(string a, string b) => Motivo(a, b) is not null;
 
+    /// <summary>Para cada paciente com nome parecido na lista: os nomes dos outros, com o nascimento, para o aviso na tela.</summary>
+    public static IReadOnlyDictionary<long, string> Avisos(IEnumerable<(long Id, string Nome, DateOnly? Nascimento)> pacientes)
+    {
+        var l = pacientes.DistinctBy(p => p.Id).ToList();
+        var avisos = new Dictionary<long, string>();
+        foreach (var p in l)
+        {
+            var outros = l.Where(o => o.Id != p.Id && Parecidos(p.Nome, o.Nome))
+                .Select(o => o.Nascimento is { } n ? $"{o.Nome} ({n:dd/MM/yyyy})" : o.Nome).ToList();
+            if (outros.Count > 0) avisos[p.Id] = "⚠ Nome parecido: " + string.Join(", ", outros) + ". Confira o nascimento.";
+        }
+        return avisos;
+    }
+
     /// <summary>Todos os pares parecidos de uma lista (ex.: pacientes do dia). Um paciente não é comparado com ele mesmo.</summary>
     public static IReadOnlyList<ParDeNomes> Pares(IEnumerable<(long Id, string Nome)> pacientes)
     {

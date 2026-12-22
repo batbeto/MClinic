@@ -2676,7 +2676,10 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.
       decidir: g.decidir, desfazer: g.desfazer,
       aprovarTudo() {
         const c = est.ctx; if (!c) return A.diz('Nenhum laudo aberto, Doutora.');
-        const ps = MZ.propostasDe(c.key); if (!ps.length) return A.diz('Nenhuma sugestão esperando.');
+        const todas = MZ.propostasDe(c.key); if (!todas.length) return A.diz('Nenhuma sugestão esperando.');
+        const sensivel = p => /\d|direit|esquerd|bilatera|amb[oa]s/i.test([p.est, p.alvoTxt, MZ.textoProp(p)].join(' '));
+        const ps = todas.length > 1 ? todas.filter(p => !sensivel(p)) : todas;
+        if (!ps.length) return A.diz('Têm número ou lado, Doutora. Confirme uma por uma.');
         const vistos = {}; for (const p of ps) vistos[p.id] = MZ.assinatura(p);
         const r = g.decidir('confirmar', ps.map(p => p.id), quem(), vistos);
         if (r && r.conflito) return A.diz('Esta sugestão foi alterada em outro computador. Não mexi.');

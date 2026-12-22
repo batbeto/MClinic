@@ -57,4 +57,36 @@ public class Onda1SaidaSeguraTestes
     [Fact]
     public void Campo_vazio_vira_alerta() =>
         Assert.True(SaidaSegura.Conferir(13, "Abdome", true, Laudo("Baço", "Normal."), camposVazios: 2).PedeCiencia);
+    [Fact]
+    public void Aviso_de_nome_parecido_cita_o_outro_com_nascimento_e_ignora_o_mesmo_paciente()
+    {
+        var a = Econcenter.Core.Dominio.NomesParecidos.Avisos([(1L, "Maria Silva Souza", new DateOnly(1984, 12, 22)), (2L, "Maria Silva de Souza", null),
+                                                              (1L, "Maria Silva Souza", null), (3L, "João Lima", null)]);
+        Assert.Equal([1L, 2L], a.Keys.Order());
+        Assert.Contains("Maria Silva Souza (22/12/1984)", a[2]);
+    }
+
+    [Fact]
+    public void Trechos_destacam_numero_e_lado_sem_perder_texto()
+    {
+        const string t = "Cisto de 1,5 cm no rim esquerdo.";
+        var p = Econcenter.Core.Laudo.TermosCriticos.Trechos(t);
+        Assert.Equal(t, string.Concat(p.Select(x => x.Texto)));
+        Assert.Equal(["1,5 cm", "esquerdo"], p.Where(x => x.Destaque).Select(x => x.Texto));
+    }
+    [Theory]
+    [InlineData("Cálculo no rim D.")]
+    [InlineData("Cisto no ovário E")]
+    [InlineData("Ambos os rins normais.")]
+    public void Lado_abreviado_ou_ambos_pede_confirmacao_uma_a_uma(string texto) =>
+        Assert.True(Econcenter.Core.Laudo.SaidaSegura.ConfirmaUmaPorUma(texto));
+
+    [Fact]
+    public void Numero_com_milhar_e_intervalo_saem_inteiros()
+    {
+        string[] Medidas(string t) => [.. Econcenter.Core.Laudo.TermosCriticos.Encontrar(t)
+            .Where(x => x.Tipo == Econcenter.Core.Laudo.TipoTermoCritico.Medida).Select(x => x.Texto)];
+        Assert.Equal(["1.234,5 ml"], Medidas("Volume de 1.234,5 ml."));
+        Assert.Equal(["1,5 a 2,0 cm"], Medidas("Mede de 1,5 a 2,0 cm."));
+    }
 }

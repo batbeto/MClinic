@@ -13,7 +13,7 @@
     }
     else if (!string.IsNullOrWhiteSpace(C.Texto))
     {
-        <div class="mz-texto quebra">@C.Texto</div>
+        <div class="mz-texto quebra">@foreach (var t in Econcenter.Core.Laudo.TermosCriticos.Trechos(C.Texto)) { if (t.Destaque) { <mark style="background: #FFD75E; font-weight: 800; padding: 0 2px">@t.Texto</mark> } else { @t.Texto } }</div>
     }
     @if (!SoLeitura)
     {

@@ -3,6 +3,8 @@ using System.Text.Json.Nodes;
 using Econcenter.Core.Dominio;
 using Econcenter.Dados.Repositorios;
 
+using Econcenter.Core.Laudo;
+
 namespace Econcenter.Dados.Marina;
 
 /// <summary>
@@ -79,7 +81,13 @@ public sealed class PonteMarina(BancoEconcenter banco)
                     {
                         var vistas = new Dictionary<long, int>();
                         foreach (var js in op["js"] as JsonArray ?? []) { var (id, v) = Id(js?.GetValue<string>()); vistas[id] = v; }
-                        await MarinaRepositorio.DecidirAsync(banco, laudoId, vistas, Txt(op, "acao") == "confirmar", quem, ct);
+                        var confirmar = Txt(op, "acao") == "confirmar";
+                        if (confirmar && vistas.Count > 1)   // em lote (voz, Marina ou celular), número ou lado nunca entra
+                            foreach (var p in await MarinaRepositorio.PendentesAsync(banco, laudoId, ct))
+                                if (vistas.ContainsKey(p.Id) && SaidaSegura.ConfirmaUmaPorUma(p.Estrutura, SemChaves(p.AlvoTexto), SemChaves(p.Nova?.Texto),
+                                        p.Nova?.Valores is { } v ? string.Join(' ', v.Values) : null, p.Linhas is { } ls ? SemChaves(string.Join(' ', ls.Select(x => x.Texto))) : null))
+                                    vistas.Remove(p.Id);
+                        await MarinaRepositorio.DecidirAsync(banco, laudoId, vistas, confirmar, quem, ct);
                         break;
                     }
                     case "retirar":
@@ -189,4 +197,6 @@ public sealed class PonteMarina(BancoEconcenter banco)
 
     private static JsonObject Obj(JsonObject o, string campo) =>
         o[campo] as JsonObject ?? throw new RegraNegocioException("Pedido da Marina incompleto (falta " + campo + ").");
+    /// <summary>"{c1}" é o lugar de um campo, não um número do laudo.</summary>
+    private static string? SemChaves(string? t) => t is null ? null : System.Text.RegularExpressions.Regex.Replace(t, @"\{c\d+\}", "_");
 }

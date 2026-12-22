@@ -219,7 +219,8 @@ public static class FilaLaudosRepositorio
     }
 }
 
-public sealed record ProximoPaciente(long AtendimentoId, DateTime DataHora, string PacienteNome, bool Urgencia, string Exames, string Status);
+public sealed record ProximoPaciente(long AtendimentoId, DateTime DataHora, string PacienteNome, bool Urgencia, string Exames, string Status,
+                                     DateOnly? Nascimento = null, string? Aviso = null);
 
 public sealed record ResumoDoDia
 {
@@ -247,19 +248,21 @@ public static class InicioRepositorio
         var de = hoje.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
         await using var con = await banco.AbrirAsync(ct);
 
-        var hojeLista = new List<(long Id, DateTime Quando, string Nome, bool Urg, string Status, string[] Exames)>();
+        var hojeLista = new List<(long Id, DateTime Quando, string Nome, bool Urg, string Status, string[] Exames, long Paciente, DateOnly? Nasc)>();
         await using (var c = Sql.Cmd(con, """
             SELECT a.id, a.data_hora, p.nome, a.urgencia, a.status,
                    coalesce((SELECT array_agg(coalesce(e.nome, ae.exame_avulso_nome) ORDER BY ae.numero)
                                FROM econ.atendimento_exames ae LEFT JOIN econ.exames e ON e.id = ae.exame_id
-                              WHERE ae.atendimento_id = a.id AND ae.ativo), '{}')
+                              WHERE ae.atendimento_id = a.id AND ae.ativo), '{}'),
+                   p.id, p.data_nascimento
               FROM econ.atendimentos a JOIN econ.pacientes p ON p.id = a.paciente_id
              WHERE a.ativo AND a.status NOT IN ('cancelado', 'faltou') AND a.data_hora >= @de AND a.data_hora < @ate
              ORDER BY a.data_hora, a.id
             """, ("de", de), ("ate", de.AddDays(1))))
         await using (var r = await c.ExecuteReaderAsync(ct))
             while (await r.ReadAsync(ct))
-                hojeLista.Add((r.GetInt64(0), r.GetDateTime(1).ToLocalTime(), r.GetString(2), r.GetBoolean(3), r.GetString(4), r.GetFieldValue<string[]>(5)));
+                hojeLista.Add((r.GetInt64(0), r.GetDateTime(1).ToLocalTime(), r.GetString(2), r.GetBoolean(3), r.GetString(4), r.GetFieldValue<string[]>(5),
+                    r.GetInt64(6), r.IsDBNull(7) ? null : r.GetFieldValue<DateOnly>(7)));
 
         var recebido = new List<(string, long, decimal)>();
         await using (var c = Sql.Cmd(con, "SELECT forma_pagamento, atendimentos, total FROM econ.recebido_por_forma(@d, @d)", ("d", hoje)))
@@ -271,7 +274,10 @@ public static class InicioRepositorio
         await using (var r = await c.ExecuteReaderAsync(ct))
             while (await r.ReadAsync(ct)) pendente.Add((r.GetString(0), r.GetDecimal(1)));
 
-        static string Primeiro(string nome) => nome.Split(' ', 2)[0];
+        var avisos = NomesParecidos.Avisos(hojeLista.Select(a => (a.Paciente, a.Nome, a.Nasc)));
+        // nos cartões, só o primeiro nome; quando há outro igual hoje, o nome inteiro
+        string Primeiro(string nome) => hojeLista.Where(a => a.Nome.Split(' ', 2)[0] == nome.Split(' ', 2)[0]).Select(a => a.Paciente).Distinct().Count() > 1
+            ? nome : nome.Split(' ', 2)[0];
         var laudo = hojeLista.Where(a => a.Status == StatusAtendimento.Laudo).ToList();
         return new ResumoDoDia
         {
@@ -284,7 +290,8 @@ public static class InicioRepositorio
             RecebidoPorForma = recebido,
             PagoNaoFinalizado = pendente,
             Proximos = hojeLista.Where(a => a.Status != StatusAtendimento.Finalizado)
-                .Select(a => new ProximoPaciente(a.Id, a.Quando, a.Nome, a.Urg, string.Join(", ", a.Exames), a.Status)).ToList(),
+                .Select(a => new ProximoPaciente(a.Id, a.Quando, a.Nome, a.Urg, string.Join(", ", a.Exames), a.Status,
+                    a.Nasc, avisos.GetValueOrDefault(a.Paciente))).ToList(),
         };
     }
 }

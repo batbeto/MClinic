@@ -162,7 +162,13 @@ public static class EntregaResultado
         }
         else
         {
-            var link = s.Link ?? await PublicarLinkAsync(banco, atendimentoId, http, ct);
+            var link = s.Link;
+            if (link is not null && await LinkAnteriorAAssinaturaAsync(banco, link.Id, atendimentoId, ct))
+            {
+                await RevogarLinkAsync(banco, atendimentoId, http, ct);   // laudo retificado: o link antigo sai do ar
+                link = null;
+            }
+            link ??= await PublicarLinkAsync(banco, atendimentoId, http, ct);
             var v = await WhatsAppRepositorio.VariaveisAsync(banco, cab.PacienteId, atendimentoId, ct);
             (v["link"], v["codigo"], v["validade"]) = (link.Url, link.Codigo, link.ExpiraEm.ToString("dd/MM/yyyy", PtBr));
             var texto = modelo is null
@@ -200,6 +206,18 @@ public static class EntregaResultado
         var token = l.Url.Split('/').Last();
         if (nuvem.Pronta) await new ClienteNuvem(nuvem, http).RevogarAsync(token, ct);
         await LinksRepositorio.RevogarAsync(banco, l.Id, ct);
+    }
+
+    /// <summary>Algum laudo do atendimento foi (re)assinado depois de o link ser criado: os PDFs publicados são os antigos.</summary>
+    private static async Task<bool> LinkAnteriorAAssinaturaAsync(BancoEconcenter banco, long linkId, long atendimentoId, CancellationToken ct)
+    {
+        await using var con = await banco.AbrirAsync(ct);
+        return await Repositorios.Sql.ScalarAsync<bool>(con, null, """
+            SELECT EXISTS (SELECT 1 FROM econ.links_paciente k
+                             JOIN econ.atendimento_exames ae ON ae.atendimento_id = k.atendimento_id AND ae.ativo
+                             JOIN econ.laudos l ON l.atendimento_exame_id = ae.id AND l.ativo
+                            WHERE k.id = @k AND k.atendimento_id = @a AND l.assinado_em > k.criado_em)
+            """, ct, ("k", linkId), ("a", atendimentoId));
     }
 
     /// <summary>

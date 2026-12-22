@@ -50,6 +50,7 @@
                     {
                         <button type="button" class="mini @(a.Urgencia ? "urgente" : "")" @onclick="() => AbrirNoDia(a)">
                             <strong>@a.DataHora.ToString("HH:mm")</strong> @a.PacienteNome
+                            @if (Parecidos(semana, d).ContainsKey(a.PacienteId)) { <span style="display: block; color: #A1350B; font-weight: 700">⚠ nome parecido · nasc. @(a.Nascimento?.ToString("dd/MM/yyyy") ?? "?")</span> }
                             <span style="display: block; color: var(--suave)">@string.Join(", ", a.Exames.Select(e => e.Nome))</span>
                         </button>
                     }
@@ -83,8 +84,9 @@
                                             <span class="linha" style="gap: 8px">
                                                 @if (a.Urgencia) { <span class="urgb">URGÊNCIA</span> }
                                                 <span class="nome-pac">@a.PacienteNome</span>
-                                                <span class="sub">@a.PacienteCodigo · @a.DataHora.ToString("HH:mm")</span>
+                                                <span class="sub">@a.PacienteCodigo · @a.DataHora.ToString("HH:mm") · nasc. @(a.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</span>
                                             </span>
+                                            @if (Parecidos(semana, DateOnly.FromDateTime(a.DataHora)).GetValueOrDefault(a.PacienteId) is { } aviso) { <span role="alert" style="display: block; color: #A1350B; font-weight: 700">@aviso</span> }
                                             <span class="linha" style="gap: 6px; margin-top: 4px">
                                                 @foreach (var e in a.Exames) { <span class="exame-chip @(e.Avulso ? "avulso" : "")">@e.Nome@(e.Avulso ? " (avulso)" : "")</span> }
                                             </span>
@@ -216,7 +218,7 @@
                                 {
                                     <button type="button" role="option" aria-selected="@(selecionado?.Id == p.Id ? "true" : "false")" @onclick="() => selecionado = p">
                                         <strong>@p.Nome <span style="font-weight: 500; font-size: 12px; color: var(--suave)">@p.Codigo</span></strong>
-                                        <small>@(p.Telefone ?? "sem telefone") · @p.Exames exames · @(selecionado?.Id == p.Id ? "selecionado para este horário" : p.Ultimo is { } u ? $"último {u:dd/MM/yyyy}" : "ainda sem exames")</small>
+                                        <small><strong>Nasc. @(p.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</strong> · @(p.Telefone ?? "sem telefone") · @p.Exames exames · @(selecionado?.Id == p.Id ? "selecionado para este horário" : p.Ultimo is { } u ? $"último {u:dd/MM/yyyy}" : "ainda sem exames")</small>
                                     </button>
                                 }
                                 @if (encontrados.Count == 0) { <div class="help" style="padding: 10px">Ninguém encontrado. Use "Paciente novo".</div> }
@@ -237,7 +239,7 @@
                                     @foreach (var p in parecidos)
                                     {
                                         <div class="linha" style="gap: 6px; margin-top: 6px">
-                                            <strong>@p.Nome</strong> (@p.Codigo · @(p.Telefone ?? "sem telefone"))
+                                            <strong>@p.Nome</strong> (@p.Codigo · <strong>nasc. @(p.Nascimento?.ToString("dd/MM/yyyy") ?? "não informado")</strong> · @(p.Telefone ?? "sem telefone"))
                                             <button type="button" class="lnk lnk-ok" @onclick="() => UsarExistente(p)">Usar o cadastro existente</button>
                                         </div>
                                     }
@@ -390,6 +392,8 @@
     private AtendimentoAgenda? editando;
     private bool urgente, pacienteNovo, outraPessoa, perguntandoCancelar;
     private string busca = "", npNome = "", npTelefone = "", npNascimento = "";
+    private static IReadOnlyDictionary<long, string> Parecidos(IEnumerable<AtendimentoAgenda> lista, DateOnly dia) =>
+        NomesParecidos.Avisos(lista.Where(a => DateOnly.FromDateTime(a.DataHora) == dia).Select(a => (a.PacienteId, a.PacienteNome, a.Nascimento)));
     private List<PacienteResumo> encontrados = [];
     private List<PacienteResumo> parecidos = [];
     private PacienteResumo? selecionado;
@@ -637,12 +641,12 @@
         var qtd = m.Exames.Count == 1 ? "1 exame" : $"{m.Exames.Count} exames";
         var res = r;
         Aviso = new($"{(urg ? "Urgência encaixada" : "Marcado")} {res.AtendimentoCodigo}: {nome}, {qtd} às {m.DataHora:HH:mm}.{criado}", TipoAviso.Ok,
-            () => Executar(async () =>
+            async () =>
             {
                 var at = await AgendaRepositorio.ObterAsync(Banco, res.AtendimentoId);
                 if (at is not null) await AgendaRepositorio.CancelarAsync(Banco, at.Id, at.VersaoLinha);
                 await CarregarAsync();
-            }));
+            });
     }
 
     private async Task Editar(AtendimentoAgenda a)

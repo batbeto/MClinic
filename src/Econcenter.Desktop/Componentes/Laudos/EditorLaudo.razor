@@ -41,7 +41,7 @@
     {
         <div class="cartao grid2">
             <div><div class="help" style="margin: 0">Título impresso</div><strong>@L.TituloFixo</strong></div>
-            <div><div class="help" style="margin: 0">Técnica</div><div>@(string.IsNullOrWhiteSpace(L.Tecnica) ? "—" : L.Tecnica)</div></div>
+            <div><div class="help" style="margin: 0">Técnica</div>@if (L.ModeloId is null && !SoLeitura) { <input aria-label="Técnica" @bind="L.Tecnica" @bind:after="Mudou" /> } else { <div>@(string.IsNullOrWhiteSpace(L.Tecnica) ? "—" : L.Tecnica)</div> }</div>
         </div>
 
         @if (!SoLeitura)
