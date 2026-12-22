@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Laudo impresso (A4)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>.imp-laudopagina1{margin:0}</style>
+</helmet>
+<div style="width: 794px; height: 1123px; box-sizing: border-box; overflow-wrap: anywhere; word-break: break-word; background: #FFFFFF; color: #1B2626; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; line-height: 1.5; display: flex; flex-direction: column; position: relative; overflow: hidden">
+<div style="height: 6px; background: {{cor}}"></div>
+<div style="padding: 26px 52px 26px; display: flex; flex-direction: column; gap: 16px; flex: 1">
+<header style="display: flex; justify-content: space-between; align-items: center; gap: 20px">
+<div style="display: flex; align-items: center; gap: 14px">
+<sc-if value="{{hasLogo}}" hint-placeholder-val="{{ false }}"><img src="{{logo}}" alt="Logo {{clinica}}" style="height: 46px; max-width: 150px; object-fit: contain"></sc-if>
+<sc-if value="{{noLogo}}" hint-placeholder-val="{{ true }}"><div style="width: 46px; height: 46px; border-radius: 12px; background: {{corSuave}}; color: {{cor}}; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px">{{inicial}}</div></sc-if>
+<div><div style="font-size: 18px; font-weight: 700; color: #102020; letter-spacing: -0.01em; line-height: 1.15">{{clinica}}</div><div style="font-size: 11px; color: #6B7877">{{slogan}}</div></div>
+</div>
+<div style="text-align: right; font-size: 10.5px; color: #6B7877; line-height: 1.55">{{endereco}}<br>{{contato}}</div>
+</header>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 6px">
+<div>
+<div style="display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: {{cor}}; background: {{corSuave}}; padding: 3px 9px; border-radius: 999px">ULTRASSONOGRAFIA</div>
+<h1 style="margin: 6px 0 0; font-size: 26px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; color: #0E1E1E">{{tituloCurto}}</h1>
+<div style="font-size: 11px; color: #6B7877; margin-top: 3px">{{tecnica}}</div>
+</div>
+<div style="text-align: right; font-size: 11px; color: #6B7877; line-height: 1.6">
+<div style="font-weight: 700; color: #102020; font-size: 12px">{{codLaudo}}</div>
+<div>Realizado em 26/11/2026</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 2.2fr 1fr 1fr; gap: 1px; background: #E4EBEA; border-radius: 12px; overflow: hidden; border: 1px solid #E4EBEA">
+<sc-for list="{{dados}}" as="d" hint-placeholder-count="6"><div style="background: #F7FAFA; padding: 8px 12px"><div style="font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; color: #7F8C8B">{{d.l}}</div><div style="font-size: 12.5px; font-weight: 600; color: #102020">{{d.v}}</div></div></sc-for>
+</div>
+<sc-for list="{{considInicio}}" as="c" hint-placeholder-count="1"><div style="font-size: 12px; color: #3E4C4B; background: #F7FAFA; border-radius: 8px; padding: 8px 12px">{{c}}</div></sc-for>
+<div style="{{colunas}}">
+<sc-for list="{{blocos}}" as="b" hint-placeholder-count="6">
+<section style="break-inside: avoid; margin: 0 0 12px">
+<h2 style="display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; color: {{cor}}"><span style="width: 6px; height: 6px; border-radius: 2px; background: {{cor}}; flex: none"></span>{{b.nome}}</h2>
+<sc-for list="{{b.linhas}}" as="l" hint-placeholder-count="3"><p style="margin: 0 0 2px; color: #253232">{{l}}</p></sc-for>
+</section>
+</sc-for>
+</div>
+<sc-for list="{{consid}}" as="c" hint-placeholder-count="1"><div style="font-size: 12px; color: #3E4C4B">{{c}}</div></sc-for>
+<section style="border-radius: 12px; background: {{corSuave}}; padding: 14px 18px; border-left: 4px solid {{cor}}">
+<div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; color: {{cor}}; margin-bottom: 4px">CONCLUSÃO</div>
+<p style="margin: 0; font-size: 14px; font-weight: 600; line-height: 1.45; color: #0E1E1E">{{conclusao}}</p>
+</section>
+<div style="font-size: 10.5px; color: #7F8C8B; line-height: 1.5">{{rodape}}</div>
+<div style="margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
+<div style="font-size: 10.5px; color: #7F8C8B; line-height: 1.5">As imagens do exame são entregues impressas pelo aparelho.<br>Laudo também disponível no link enviado por WhatsApp.</div>
+<div style="text-align: left; min-width: 240px; border-top: 1.5px solid #1B2626; padding-top: 7px">
+<div style="font-weight: 700; color: #102020">{{profissional}}</div>
+<div style="font-size: 11px; color: #6B7877">{{registro}}</div>
+</div>
+</div>
+</div>
+<footer style="display: flex; justify-content: space-between; font-size: 9.5px; color: #8E9A99; padding: 9px 52px; background: #F7FAFA; border-top: 1px solid #E4EBEA">
+<span>{{clinica}} · {{codLaudo}}</span><span>Página 1 de 1</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"clinica":{"editor":"text","default":"Nome da Clínica"},"slogan":{"editor":"text","default":"Frase da clínica"},"endereco":{"editor":"text","default":"Endereço completo da clínica"},"contato":{"editor":"text","default":"Telefone · WhatsApp · CNPJ"},"profissional":{"editor":"text","default":"Dra. [Nome da profissional]"},"registro":{"editor":"text","default":"CRM-RN [número] · Ultrassonografia"},"cor":{"editor":"color","default":"#14432A"},"logo":{"editor":null},"exame":{"editor":"enum","options":["Abdome total","Tireoide","Mamas e regiões axilares"],"default":"Abdome total"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Mesmo formato dos laudos da médica: seções em maiúsculas, linhas preenchidas, conclusão e rodapé.
+    const D = {
+      'Abdome total': { cod: 'LD-001203', titulo: 'ULTRASSONOGRAFIA DO ABDOME TOTAL', blocos: [
+        ['FÍGADO', ['Fígado de tamanho, forma e posição normal.', 'A ecotextura do parênquima é homogênea e as bordas são regulares.', 'Não há evidência de lesões focais ou difusas.', 'Distribuição vascular preservada, com calibre normal da veia porta e veias supra-hepáticas.']],
+        ['VESÍCULA BILIAR', ['Vesícula biliar de tamanho, forma e posição normais.', 'As paredes são finas.', 'Presença de imagens hiperecogênicas, móveis, com sombra acústica posterior, a maior medindo 0,9 cm.', 'A vesícula biliar mede aproximadamente 7,2 por 2,8 cm, no diâmetro longitudinal e ântero-posterior respectivamente.']],
+        ['VIAS BILIARES', ['Ductos biliares intra-hepáticos sem alterações.', 'Colédoco de calibre normal: 0,4 cm (VN até 0,7 cm e 1,0 cm pós colecistectomia).']],
+        ['PÂNCREAS', ['Pâncreas de dimensões, contornos, morfologia e textura ecográfica normal.']],
+        ['BAÇO', ['Baço de dimensões normais e ecotextura homogênea.', 'Não há evidência de lesões focais ou difusas.']],
+        ['RINS', ['Rins em topografia habitual, com dimensões normais.', 'Ecotextura do parênquima renal preservada.', 'Delimitação córtico-medular preservada.', 'Espessura do parênquima renal direito: 1,5 cm; esquerdo: 1,6 cm (VN ≥ 1,3 cm na mulher e ≥ 1,4 cm no homem).', 'Ausência de dilatação dos sistemas pielocaliciais.', 'Rim direito mede: 10,8 por 4,7 por 4,2 cm.', 'Rim esquerdo mede: 11,1 por 5,0 por 4,4 cm.']],
+        ['RETROPERITÔNIO', ['Aorta e seus ramos principais sem alterações de nota.', 'Veia cava inferior pérvia.']],
+        ['BEXIGA', ['Bexiga parcialmente cheia, paredes finas, sem alterações no seu lúmen.']]
+      ], consid: ['* Não identificamos massas, coleções ou líquido livre na cavidade.'], concl: 'Colelitíase. Demais estruturas ecograficamente normais.', rodape: 'Observação: 60% dos microcálculos podem não ser visualizados através de estudo ecográfico. *Obrigado por referir este paciente.' },
+      'Tireoide': { cod: 'LD-001204', titulo: 'ULTRASSONOGRAFIA DA TIREOIDE', blocos: [
+        ['TIREOIDE', ['Tireoide tópica, de contornos regulares e ecotextura homogênea.', 'Lobo direito mede: 4,6 por 1,5 por 1,4 cm (volume de 5,0 cm³).', 'Lobo esquerdo mede: 4,4 por 1,4 por 1,3 cm (volume de 4,2 cm³).', 'Presença de nódulo sólido, isoecoico, de contornos regulares, no terço médio do lobo esquerdo, medindo 0,7 por 0,5 cm.', 'Istmo com espessura de 0,3 cm.']]
+      ], consid: [], concl: 'Nódulo tireoidiano à esquerda. A critério clínico, sugerimos controle evolutivo.', rodape: '*Obrigado por referir este paciente.' },
+      'Mamas e regiões axilares': { cod: 'LD-001205', titulo: 'ULTRASSONOGRAFIA MAMÁRIA', blocos: [
+        ['MAMAS', ['Pele e tecido subcutâneo sem alterações.', 'Parênquima mamário fibroglandular de padrão habitual para a faixa etária.', 'Não identificamos imagens nodulares sólidas ou císticas.', 'Regiões axilares sem linfonodomegalias.']]
+      ], consid: [], concl: 'Mamas ecograficamente normais.', rodape: '*Obrigado por referir este paciente.' }
+    };
+    const ex = this.props.exame ?? 'Abdome total';
+    const d = D[ex] || D['Abdome total'];
+    const P = this.props, clinica = P.clinica ?? 'Nome da Clínica';
+const cor = P.cor ?? '#14432A';
+    const hex = cor.replace('#', ''); const rgb = [0, 2, 4].map(k => parseInt(hex.substr(k, 2), 16) || 0);
+    const corSuave = 'rgba(' + rgb.join(',') + ',0.08)';
+    const curto = { 'Abdome total': 'Abdome total', 'Tireoide': 'Tireoide', 'Mamas e regiões axilares': 'Mamas e regiões axilares' }[ex] || ex;
+    return { clinica, slogan: P.slogan ?? 'Frase da clínica', endereco: P.endereco ?? 'Endereço completo da clínica', contato: P.contato ?? 'Telefone · WhatsApp · CNPJ', profissional: P.profissional ?? 'Dra. [Nome da profissional]', registro: P.registro ?? 'CRM-RN [número] · Ultrassonografia', cor, corSuave, inicial: clinica.trim().charAt(0).toUpperCase() || 'C', logo: P.logo || '', hasLogo: !!P.logo, noLogo: !P.logo,
+      exame: ex, codLaudo: d.cod, titulo: d.titulo, tituloCurto: curto, colunas: d.blocos.length > 3 ? 'column-count:2;column-gap:32px' : '', considInicio: [],
+      dados: [{ l: 'PACIENTE', v: 'Maria das Graças Silva' }, { l: 'IDADE', v: '54 anos' }, { l: 'REGISTRO', v: 'PAC-000318' }, { l: 'MÉDICO SOLICITANTE', v: 'Dr. Paulo Medeiros' }, { l: 'CONVÊNIO', v: 'Unimed' }, { l: 'ATENDIMENTO', v: 'AT-000451' }], tecnica: 'Exame realizado com transdutor convexo multifrequencial de alta resolução.', blocos: d.blocos.map(([nome, linhas]) => ({ nome, linhas })), consid: d.consid, conclusao: d.concl, rodape: d.rodape };
+  }
+}
+</script>
+</body>
+</html>

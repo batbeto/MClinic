@@ -3,7 +3,7 @@
 // (PDF e "Imprimir no PC" vão ao PC) e que a página /c está gerada com os MESMOS kit/motor/ponte/tela. Rodar: node testes/celular.js
 const fs = require('fs'), path = require('path');
 const D = path.join(__dirname, '..'), RAIZ = path.join(D, '..', '..');
-const W = process.env.MARINA_APP || path.join(RAIZ, 'src', 'Econcenter.Desktop', 'wwwroot', 'js', 'marina');
+const W = process.env.MARINA_APP || path.join(RAIZ, 'docs', 'marina', 'app');
 const CEL = path.join(RAIZ, 'src', 'Econcenter.Nuvem', 'Celular');
 const ler = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 if (!globalThis.crypto) globalThis.crypto = require('crypto').webcrypto;

@@ -48,8 +48,6 @@
         P("integracoes", "Integrações", Permissoes.CfgSensiveis),
         new("configuracoes", "Configurações", Permissoes.VeConfiguracoes),
         P("usuarios", "Usuários", Permissoes.CfgUsuarios),
-        // só no build de desenvolvimento: teste de fumaça da Marina contra o banco (Parte 03)
-        new("marina-teste", "Marina (teste)", u => Ambiente.Desenvolvimento && u.Pode(Permissoes.CfgUsuarios) && u.Pode(Permissoes.MarinaUsar)),
     ];
 
     protected override void OnInitialized()

@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MClinic — Configurações</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>.imp-configuracoes{margin:0;font-family:Inter,system-ui,sans-serif;color:#16241B;background:#F4F7F4}
+.imp-configuracoes a{color:#1F6F43}
+.imp-configuracoes a:hover{color:#14532F}
+.imp-configuracoes .nav a{display:block;padding:12px 14px;border-radius:8px;color:#D7EADF;text-decoration:none;font-size:15px;font-weight:500}
+.imp-configuracoes .nav a:hover{background:#1D5636;color:#fff}
+.imp-configuracoes .nav a.on{background:#E7F3EB;color:#14432A;font-weight:600}
+.imp-configuracoes .card{background:#fff;border:1px solid #DFE7E0;border-radius:12px;padding:24px;box-sizing:border-box}
+.imp-configuracoes .btn{padding:12px 18px;border-radius:8px;background:#1F6F43;color:#fff;font-weight:600;font-size:15px;border:0;cursor:pointer;font-family:inherit;min-height:44px}
+.imp-configuracoes .btn2{padding:10px 14px;border-radius:8px;border:1px solid #BFCFC3;color:#14432A;font-weight:600;font-size:14px;background:#fff;cursor:pointer;font-family:inherit;min-height:44px}
+.imp-configuracoes .lnk{background:none;border:0;color:#A1350B;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+.imp-configuracoes label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.imp-configuracoes input,.imp-configuracoes select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #BFCFC3;border-radius:8px;font-size:15px;font-family:inherit;color:#16241B;background:#fff}
+.imp-configuracoes .help{font-size:13px;color:#516358;margin-top:5px}
+.imp-configuracoes .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1700px; background: #F4F7F4">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: {{navColor}}; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D7EADF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a class="on" href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D7EADF; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div>
+<h1 style="margin: 0; font-size: 28px">Configurações</h1>
+<div style="font-size: 15px; color: #516358; margin-top: 4px">Escolha a aba do que quer ajustar.</div>
+</div>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #DFE7E0" role="tablist" aria-label="Seções das configurações">
+<sc-for list="{{ctabs}}" as="t" hint-placeholder-count="5"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+<sc-if value="{{t_clinica}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div><h2 style="margin: 0; font-size: 20px">Dados da clínica</h2><div class="help">Aparecem no cabeçalho do laudo e nas mensagens.</div></div>
+<div class="grid2">
+<div><label for="c-nome">Nome da clínica</label><input id="c-nome" value="{{c.nome}}" onChange="{{hc.nome}}"></div>
+<div><label for="c-slogan">Frase abaixo do nome</label><input id="c-slogan" value="{{c.slogan}}" onChange="{{hc.slogan}}"></div>
+<div><label for="c-razao">Razão social</label><input id="c-razao" value="{{c.razao}}" onChange="{{hc.razao}}"></div>
+<div><label for="c-cnpj">CNPJ</label><input id="c-cnpj" value="{{c.cnpj}}" onChange="{{hc.cnpj}}"></div>
+<div><label for="c-tel">Telefone</label><input id="c-tel" value="{{c.tel}}" onChange="{{hc.tel}}"></div>
+<div><label for="c-zap">WhatsApp</label><input id="c-zap" value="{{c.zap}}" onChange="{{hc.zap}}"></div>
+<div><label for="c-email">E-mail</label><input id="c-email" value="{{c.email}}" onChange="{{hc.email}}"></div>
+<div><label for="c-site">Site ou Instagram</label><input id="c-site" value="{{c.site}}" onChange="{{hc.site}}" placeholder="opcional"></div>
+</div>
+<div style="font-weight: 700; margin-top: 4px">Endereço</div>
+<div class="grid2">
+<div><label for="c-cep">CEP</label><input id="c-cep" value="{{c.cep}}" onChange="{{hc.cep}}"></div>
+<div><label for="c-rua">Rua / Avenida</label><input id="c-rua" value="{{c.rua}}" onChange="{{hc.rua}}"></div>
+<div><label for="c-num">Número</label><input id="c-num" value="{{c.num}}" onChange="{{hc.num}}"></div>
+<div><label for="c-comp">Complemento</label><input id="c-comp" value="{{c.comp}}" onChange="{{hc.comp}}" placeholder="sala, andar"></div>
+<div><label for="c-bairro">Bairro</label><input id="c-bairro" value="{{c.bairro}}" onChange="{{hc.bairro}}"></div>
+<div><label for="c-cidade">Cidade / UF</label><input id="c-cidade" value="{{c.cidade}}" onChange="{{hc.cidade}}"></div>
+</div>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div><h2 style="margin: 0; font-size: 20px">Logomarca</h2><div class="help">PNG ou JPG, de preferência com fundo transparente. Vai no laudo impresso, no PDF e no link do paciente.</div></div>
+<div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap">
+<div style="width: 180px; height: 90px; border: 1px dashed #A5C9B2; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #FAFCFC">
+<sc-if value="{{hasLogo}}" hint-placeholder-val="{{ false }}"><img src="{{logo}}" alt="Logo da clínica" style="max-width: 160px; max-height: 76px; object-fit: contain"></sc-if>
+<sc-if value="{{noLogo}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; color: #516358; font-weight: 700">LOGO</span></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="c-logo" style="margin: 0">Enviar logo</label>
+<input id="c-logo" type="file" accept="image/png,image/jpeg,image/svg+xml" onChange="{{onLogo}}" style="width: auto">
+<sc-if value="{{hasLogo}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn2" onClick="{{noLogoClick}}">Voltar ao espaço genérico</button></sc-if>
+</div>
+</div>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div><h2 style="margin: 0; font-size: 20px">Profissional responsável</h2><div class="help">Nome e registro que saem na assinatura de todos os laudos.</div></div>
+<div class="grid2">
+<div><label for="p-nome">Nome como sai no laudo</label><input id="p-nome" value="{{p.nome}}" onChange="{{hp.nome}}"></div>
+<div><label for="p-crm">CRM</label><input id="p-crm" value="{{p.crm}}" onChange="{{hp.crm}}"></div>
+<div><label for="p-uf">UF do CRM</label><input id="p-uf" value="{{p.uf}}" onChange="{{hp.uf}}"></div>
+<div><label for="p-esp">Especialidade / título</label><input id="p-esp" value="{{p.esp}}" onChange="{{hp.esp}}"></div>
+<div><label for="p-rqe">RQE (se tiver)</label><input id="p-rqe" value="{{p.rqe}}" onChange="{{hp.rqe}}" placeholder="opcional"></div>
+<div><label for="p-email">E-mail</label><input id="p-email" value="{{p.email}}" onChange="{{hp.email}}"></div>
+</div>
+</section>
+<div style="display: flex; justify-content: flex-end; gap: 12px; align-items: center">
+<sc-if value="{{clinSaved}}" hint-placeholder-val="{{ false }}"><span role="status" style="font-weight: 600; color: #17573A">Dados salvos. Os próximos laudos já saem assim.</span></sc-if>
+<button type="button" class="btn" onClick="{{saveClin}}">Salvar dados da clínica</button>
+</div>
+</div>
+<aside style="flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 16px">
+<div style="font-weight: 700">Prévia do laudo</div>
+<div style="font-size: 13px; color: #516358">Muda na hora enquanto você digita.</div>
+<div style="width: 397px; height: 562px; overflow: hidden; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,0.18); background: #fff">
+<div style="width: 794px; height: 1123px; transform: scale(0.5); transform-origin: top left">
+<dc-import name="LaudoPagina1" clinica="{{c.nome}}" slogan="{{c.slogan}}" endereco="{{endereco}}" contato="{{contato}}" profissional="{{p.nome}}" registro="{{registro}}" cor="{{laudoCor}}" logo="{{logo}}" hint-size="794px,1123px"></dc-import>
+</div>
+</div>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{t_aparencia}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 16px">
+<div><h2 style="margin: 0; font-size: 20px">Cor do menu</h2><div class="help">Escolha uma cor pronta ou a sua. O menu desta tela já muda para você ver.</div></div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap" role="radiogroup" aria-label="Cor do menu">
+<sc-for list="{{swatches}}" as="w" hint-placeholder-count="6">
+<button type="button" role="radio" aria-checked="{{w.on}}" onClick="{{w.pick}}" style="{{w.style}}"><span style="{{w.dot}}"></span><span>{{w.label}}</span></button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+<label for="c-cor" style="margin: 0">Outra cor</label>
+<input id="c-cor" type="color" value="{{navColor}}" onChange="{{onColor}}" style="width: 64px; height: 44px; padding: 4px">
+<span style="font-size: 14px; color: #516358">{{navColor}}</span>
+</div>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked="{{colorLaudo}}" onChange="{{toggleColorLaudo}}" style="width: 20px; height: 20px"> Usar a mesma cor nos títulos do laudo impresso</label>
+<div class="help">Cores muito claras deixam o texto do menu difícil de ler; prefira tons escuros.</div>
+</section>
+</sc-if>
+<sc-if value="{{t_horario}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+<div><h2 style="margin: 0; font-size: 20px">Horário de trabalho</h2><div class="help">A semana como num calendário. A agenda só oferece horários dentro dos blocos verdes.</div></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" class="btn2" onClick="{{presetComercial}}">Seg a sex, 8h às 17h</button>
+<button type="button" class="btn2" onClick="{{copyMonday}}">Copiar segunda para dias úteis</button>
+</div>
+</div>
+<div style="overflow-x: auto">
+<div style="display: grid; grid-template-columns: 52px repeat(7, minmax(84px, 1fr)); min-width: 660px; border: 1px solid #DFE7E0; border-radius: 10px; overflow: hidden">
+<div style="background: #F4F7F4; border-bottom: 1px solid #DFE7E0"></div>
+<sc-for list="{{cols}}" as="c" hint-placeholder-count="7"><div style="{{c.headStyle}}">{{c.label}}</div></sc-for>
+<div style="position: relative; height: 416px; background: #fff">
+<sc-for list="{{hours}}" as="h" hint-placeholder-count="13"><div style="{{h.style}}">{{h.label}}</div></sc-for>
+</div>
+<sc-for list="{{cols}}" as="c" hint-placeholder-count="7">
+<div style="position: relative; height: 416px; border-left: 1px solid #EEF2F2; background: {{c.bg}}">
+<sc-for list="{{hours}}" as="h" hint-placeholder-count="13"><div style="{{h.line}}"></div></sc-for>
+<sc-for list="{{c.blocks}}" as="b" hint-placeholder-count="2"><div style="{{b.style}}">{{b.label}}</div></sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; border: 1px solid #DFE7E0; border-radius: 10px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #EEF2F2">
+<button type="button" role="switch" aria-checked="{{d.on}}" aria-label="Trabalha na {{d.full}}" onClick="{{d.toggle}}" style="{{d.track}}"><span style="display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff"></span></button>
+<div style="width: 96px; font-weight: 600">{{d.full}}</div>
+<sc-if value="{{d.on}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px">
+<select aria-label="Início {{d.full}}" value="{{d.ini}}" onChange="{{d.onIni}}" style="width: 96px"><sc-for list="{{times}}" as="t" hint-placeholder-count="6"><option value="{{t}}">{{t}}</option></sc-for></select>
+<span>às</span>
+<select aria-label="Fim {{d.full}}" value="{{d.fim}}" onChange="{{d.onFim}}" style="width: 96px"><sc-for list="{{times}}" as="t" hint-placeholder-count="6"><option value="{{t}}">{{t}}</option></sc-for></select>
+<span style="margin-left: 8px">intervalo</span>
+<select aria-label="Intervalo {{d.full}}" value="{{d.pausa}}" onChange="{{d.onPausa}}" style="width: 150px"><option value="">sem intervalo</option><option value="12:00">12:00 às 13:00</option><option value="12:30">12:30 às 13:30</option></select>
+</div>
+</sc-if>
+<sc-if value="{{d.off}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #516358">Sem expediente · só encaixes de urgência</span></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{t_excecoes}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 16px">
+<div><h2 style="margin: 0; font-size: 20px">Exceções: urgências, plantões e folgas</h2><div class="help">Abra um dia extra (fim de semana, plantão) ou feche um dia (feriado, folga). Vale só para aquela data.</div></div>
+<sc-for list="{{exc}}" as="e" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #DFE7E0; border-radius: 10px; flex-wrap: wrap">
+<div style="display: flex; gap: 12px; align-items: center"><span style="{{e.chip}}">{{e.tipo}}</span><span style="font-weight: 600">{{e.data}}</span><span style="font-size: 14px; color: #516358">{{e.hora}} · {{e.obs}}</span></div>
+<button type="button" onClick="{{e.toggle}}" style="{{e.togStyle}}">{{e.togLabel}}</button>
+</div>
+</sc-for>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; background: #F4F7F4; border-radius: 10px; padding: 14px">
+<div><label for="ex-data">Data</label><input id="ex-data" type="date" value="{{nx.data}}" onChange="{{hx.data}}"></div>
+<div><label for="ex-tipo">Tipo</label><select id="ex-tipo" value="{{nx.tipo}}" onChange="{{hx.tipo}}"><option>Urgência / plantão</option><option>Dia extra</option><option>Fechado</option></select></div>
+<div><label for="ex-ini">Das</label><select id="ex-ini" value="{{nx.ini}}" onChange="{{hx.ini}}"><sc-for list="{{times}}" as="t" hint-placeholder-count="6"><option value="{{t}}">{{t}}</option></sc-for></select></div>
+<div><label for="ex-fim">Até</label><select id="ex-fim" value="{{nx.fim}}" onChange="{{hx.fim}}"><sc-for list="{{times}}" as="t" hint-placeholder-count="6"><option value="{{t}}">{{t}}</option></sc-for></select></div>
+<div><label for="ex-obs">Observação</label><input id="ex-obs" value="{{nx.obs}}" onChange="{{hx.obs}}" placeholder="Ex.: plantão de sábado"></div>
+<button type="button" class="btn" onClick="{{addExc}}">Adicionar</button>
+</div>
+<div class="help">Mesmo fora do horário, a recepção pode fazer um <strong>Encaixe de urgência</strong> direto na <a href="Agenda.dc.html">Agenda</a>.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{t_assinatura}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 16px">
+<div><h2 style="margin: 0; font-size: 20px">Assinatura digital dos laudos <span style="font-size: 13px; font-weight: 600; color: #516358">(opcional)</span></h2><div class="help">Escolha como o médico assina. Sem assinatura digital, o laudo sai para assinatura à mão no papel.</div></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap" role="radiogroup" aria-label="Forma de assinatura">
+<sc-for list="{{signs}}" as="p" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button></sc-for>
+</div>
+<sc-if value="{{isCloud}}" hint-placeholder-val="{{ true }}">
+<div class="grid2">
+<div><label for="c-prov">Provedor do certificado em nuvem</label><select id="c-prov"><option>VIDaaS</option><option>BirdID</option><option>Outro provedor ICP-Brasil</option></select></div>
+<div><label for="c-cpf">CPF do médico</label><input id="c-cpf" placeholder="000.000.000-00"></div>
+<div><label for="c-cid">Client ID da integração</label><input id="c-cid" placeholder="fornecido pelo provedor"></div>
+<div><label for="c-sec">Client Secret</label><input id="c-sec" type="password" placeholder="••••••••••••"></div>
+</div>
+<div class="help">O médico confirma cada assinatura no celular (ou assina vários laudos de uma vez). É certificado ICP-Brasil, o tipo exigido pelo CFM para documentos médicos eletrônicos.</div>
+</sc-if>
+<sc-if value="{{isA1}}" hint-placeholder-val="{{ false }}">
+<div class="grid2">
+<div><label for="a-tipo">Tipo</label><select id="a-tipo"><option>A1 (arquivo .pfx no computador)</option><option>A3 (token ou cartão)</option></select></div>
+<div><label for="a-file">Arquivo do certificado (A1)</label><input id="a-file" type="file" accept=".pfx,.p12"></div>
+<div><label for="a-pass">Senha do certificado</label><input id="a-pass" type="password" placeholder="••••••••"></div>
+</div>
+<div class="help">Funciona sem internet. O A3 exige o token ou cartão conectado no computador do médico.</div>
+</sc-if>
+<sc-if value="{{isGov}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; background: #F4F7F4; border-radius: 10px; padding: 14px">
+<div style="font-weight: 700">Como funciona com o gov.br</div>
+<ol style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6">
+<li>O sistema gera o PDF do laudo e abre o Portal de Assinatura do gov.br.</li>
+<li>O médico entra com a conta gov.br (nível prata ou ouro) e assina o PDF.</li>
+<li>O médico baixa o PDF assinado e arrasta de volta para o sistema, que guarda e envia ao paciente.</li>
+</ol>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked style="width: 20px; height: 20px"> Lembrar de pedir o PDF assinado antes de enviar ao paciente</label>
+</div>
+<div style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 10px 12px; font-size: 14px">Atenção: a assinatura gov.br é do tipo "avançada". A norma do CFM para documentos médicos eletrônicos pede certificado ICP-Brasil. Confirme com o CRM antes de usar o gov.br nos laudos.</div>
+</sc-if>
+<sc-if value="{{isNone}}" hint-placeholder-val="{{ false }}"><div class="help">O laudo é impresso com a linha para assinatura e carimbo do médico.</div></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{t_pagto}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 16px; max-width: 760px">
+<div><h2 style="margin: 0; font-size: 20px">Formas de pagamento</h2><div class="help">Aparecem na Agenda quando a recepção registra que o paciente pagou. O "Recebido hoje" do Início soma por forma de pagamento. Convênio não entra aqui: é cobrado depois.</div></div>
+<sc-if value="{{fpMsgOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="display: flex; justify-content: space-between; gap: 10px; align-items: center; background: #E7F3EB; color: #144A30; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600">{{fpMsg}}<sc-if value="{{fpCanUndo}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn2" onClick="{{fpUndo}}" style="min-height: 36px; padding: 6px 12px">Desfazer</button></sc-if></div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{fps}}" as="f" hint-placeholder-count="4">
+<div style="{{f.rowStyle}}">
+<sc-if value="{{f.view}}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-weight: 600; font-size: 15px">{{f.nome}}</span><span style="font-size: 13px; color: #516358">{{f.info}}</span></span>
+<span style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+<button type="button" onClick="{{f.up}}" disabled="{{f.first}}" aria-label="Subir {{f.nome}}" title="Subir" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid #BFCFC3; background: #fff; cursor: pointer; font: 700 15px Inter, sans-serif">↑</button>
+<button type="button" onClick="{{f.down}}" disabled="{{f.last}}" aria-label="Descer {{f.nome}}" title="Descer" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid #BFCFC3; background: #fff; cursor: pointer; font: 700 15px Inter, sans-serif">↓</button>
+<button type="button" class="btn2" onClick="{{f.edit}}" style="min-height: 36px; padding: 6px 12px">Editar</button>
+<button type="button" class="btn2" onClick="{{f.toggle}}" style="min-height: 36px; padding: 6px 12px">{{f.togLabel}}</button>
+<button type="button" class="lnk" onClick="{{f.askDel}}" aria-label="Remover {{f.nome}}">Remover</button>
+</span>
+</sc-if>
+<sc-if value="{{f.editing}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; gap: 8px; align-items: flex-end; flex: 1; flex-wrap: wrap">
+<span style="flex: 1 1 220px"><label for="fp-ed">Nome</label><input id="fp-ed" value="{{f.edNome}}" onChange="{{f.edChange}}" maxlength="40"></span>
+<button type="button" class="btn" onClick="{{f.save}}" style="min-height: 40px; padding: 8px 14px">Salvar</button>
+<button type="button" class="btn2" onClick="{{f.cancel}}" style="min-height: 40px">Cancelar</button>
+</span>
+</sc-if>
+<sc-if value="{{f.confirming}}" hint-placeholder-val="{{ false }}">
+<span role="alert" style="display: flex; gap: 8px; align-items: center; flex: 1; flex-wrap: wrap; color: #7A3A06; font-weight: 600; font-size: 14px">Remover "{{f.nome}}"? Pagamentos já registrados com ela continuam no histórico.
+<button type="button" onClick="{{f.doDel}}" style="padding: 8px 12px; border-radius: 8px; border: 0; background: #A1350B; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; min-height: 36px">Sim, remover</button>
+<button type="button" class="btn2" onClick="{{f.noDel}}" style="min-height: 36px">Não</button></span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; background: #F4F7F4; border-radius: 10px; padding: 14px">
+<span style="flex: 1 1 240px"><label for="fp-novo">Nova forma de pagamento</label><input id="fp-novo" value="{{fpNovo}}" onChange="{{fpNovoChange}}" maxlength="40" placeholder="Ex.: Transferência, Boleto, Cartão parcelado"></span>
+<button type="button" class="btn" onClick="{{fpAdd}}">Adicionar</button>
+</div>
+<sc-if value="{{fpErrOn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="color: #A1350B; font-weight: 600; font-size: 14px">{{fpErr}}</div></sc-if>
+<div class="help">"Desativar" esconde a forma na Agenda sem removê-la. Remover também não apaga nada do banco: ela só sai da lista.</div>
+</section>
+</sc-if>
+<sc-if value="{{t_conexao}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
+<div><h2 style="margin: 0; font-size: 20px">Conexão com o banco de dados</h2><div class="help">Edita o arquivo config.ini deste computador. Só o administrador vê esta aba.</div></div>
+<span style="padding: 5px 12px; border-radius: 999px; background: #FDF1E3; color: #7A3A06; font-size: 13px; font-weight: 700">Área do administrador</span>
+</div>
+<div class="grid2">
+<div><label for="k-pc">Nome deste computador</label><input id="k-pc" value="ADMIN-01"></div>
+<div><label for="k-srv">Nome do servidor</label><input id="k-srv" value="SERVIDOR"></div>
+<div><label for="k-port">Porta</label><input id="k-port" value="5432"></div>
+<div><label for="k-db">Banco</label><input id="k-db" value="mclinic"></div>
+<div><label for="k-user">Usuário do banco</label><input id="k-user" value="mclinic_app"></div>
+<div><label for="k-pw">Senha do banco</label><input id="k-pw" type="password" value="xxxxxxxxxx"><div class="help">Fica criptografada no config.ini.</div></div>
+<div><label for="k-files">Pasta dos laudos (PDF)</label><input id="k-files" value="\\SERVIDOR\MClinic"></div>
+<div><label for="k-ssl">Conexão segura (SSL)</label><select id="k-ssl"><option>Sim</option><option>Não</option></select></div>
+</div>
+<div style="border: 1px solid #DFE7E0; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap"><strong>Teste de conexão</strong><span style="font-size: 13px; color: #516358">{{kWhen}}</span></div>
+<sc-for list="{{kSteps}}" as="st" hint-placeholder-count="5"><div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: #E7F3EB; color: #17573A; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">✓</span>{{st}}</div></sc-for>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<button type="button" class="btn2" onClick="{{kTest}}">Testar conexão</button>
+<button type="button" class="btn" onClick="{{kSave}}">Salvar no config.ini deste computador</button>
+<button type="button" class="btn2" onClick="{{kGen}}">Gerar config.ini para outro computador</button>
+</div>
+<sc-if value="{{kMsgOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="font-weight: 600; color: #17573A; font-size: 14px">{{kMsg}}</div></sc-if>
+<div class="help">Se o banco estiver fora do ar e não der para entrar no sistema, o administrador também consegue mudar isto na tela de login, em "Mais informações", com a senha técnica.</div>
+</section>
+</sc-if>
+<div style="display: flex; justify-content: flex-end; gap: 12px; align-items: center">
+<sc-if value="{{saved}}" hint-placeholder-val="{{ false }}"><span role="status" style="font-weight: 600; color: #17573A">Configurações salvas.</span></sc-if>
+<button type="button" class="btn" onClick="{{save}}">Salvar configurações</button>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const d = (on, ini, fim, pausa) => ({ on, ini, fim, pausa });
+    this.state = {
+      week: [d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '17:00', '12:00'), d(true, '08:00', '16:00', '12:00'), d(false, '08:00', '12:00', ''), d(false, '08:00', '12:00', '')],
+      exc: [{ data: '2026-11-28', tipo: 'Urgência / plantão', ini: '08:00', fim: '12:00', obs: 'plantão de sábado' }, { data: '2026-12-25', tipo: 'Fechado', ini: '07:00', fim: '20:00', obs: 'Natal' }],
+      nx: { data: '', tipo: 'Urgência / plantão', ini: '08:00', fim: '12:00', obs: '' },
+      fps: this.lerFormas(), fpEd: null, fpEdNome: '', fpDel: null, fpNovo: '', fpErr: '', fpMsg: '', fpUndo: null, sign: 'cloud', video: false, saved: false, ctab: 'clinica', navColor: '#14432A', colorLaudo: true, logo: '', clinSaved: false,
+      c: { nome: 'Nome da Clínica', slogan: 'Frase da clínica', razao: '[Razão social]', cnpj: '00.000.000/0001-00', tel: '(00) 0000-0000', zap: '(00) 0 0000-0000', email: 'contato@suaclinica.com.br', site: '', cep: '00000-000', rua: 'Rua', num: '0', comp: '', bairro: 'Bairro', cidade: 'Cidade/UF' },
+      p: { nome: 'Dra. [Nome da profissional]', crm: '[número]', uf: 'RN', esp: 'Ultrassonografia', rqe: '', email: '' }
+    };
+  }
+  lerFormas() {
+    try { const v = JSON.parse(window.localStorage.getItem('econ.formas') || 'null'); if (Array.isArray(v) && v.length) return v; } catch (e) {}
+    return [{ nome: 'Pix', ativo: true, usos: 41 }, { nome: 'Dinheiro', ativo: true, usos: 17 }, { nome: 'Cartão de débito', ativo: true, usos: 22 }, { nome: 'Cartão de crédito', ativo: true, usos: 30 }];
+  }
+  // No sistema de verdade fica na tabela econ.formas_pagamento; aqui o navegador guarda para a Agenda e o Início usarem.
+  gravarFormas(fps, extra) {
+    try { window.localStorage.setItem('econ.formas', JSON.stringify(fps)); } catch (e) {}
+    this.setState({ fps, ...(extra || {}) });
+  }
+  renderVals() {
+    const s = this.state;
+    const fpsNow = () => this.state.fps;
+    const fpSnap = () => JSON.parse(JSON.stringify(this.state.fps));
+    const norm = t => t.trim().replace(/\s+/g, ' ');
+    const existe = (nome, exceto) => this.state.fps.some((f, j) => j !== exceto && f.nome.toLowerCase() === nome.toLowerCase());
+    const fpVals = {
+      t_pagto: s.ctab === 'pagto',
+      fpMsgOn: !!s.fpMsg, fpMsg: s.fpMsg, fpCanUndo: !!s.fpUndo,
+      fpUndo: () => this.gravarFormas(s.fpUndo, { fpUndo: null, fpMsg: 'Alteração desfeita.' }),
+      fpNovo: s.fpNovo, fpNovoChange: e => this.setState({ fpNovo: e.target.value, fpErr: '' }),
+      fpErrOn: !!s.fpErr, fpErr: s.fpErr,
+      fpAdd: () => { const n = norm(this.state.fpNovo); if (!n) { this.setState({ fpErr: 'Digite o nome da forma de pagamento.' }); return; }
+        if (existe(n, -1)) { this.setState({ fpErr: '"' + n + '" já está na lista.' }); return; }
+        const b = fpSnap(); this.gravarFormas([...fpsNow(), { nome: n, ativo: true, usos: 0 }], { fpNovo: '', fpErr: '', fpUndo: b, fpMsg: '"' + n + '" adicionada. Já aparece na Agenda.' }); },
+      fps: s.fps.map((f, i) => ({ nome: f.nome, first: i === 0, last: i === s.fps.length - 1,
+        info: (f.ativo ? 'Ativa' : 'Desativada · não aparece na Agenda') + ' · usada ' + (f.usos || 0) + (f.usos === 1 ? ' vez' : ' vezes') + ' este mês',
+        rowStyle: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:10px;border:1px solid #DFE7E0;' + (f.ativo ? 'background:#fff' : 'background:#F4F7F4;opacity:0.75'),
+        view: s.fpEd !== i && s.fpDel !== i, editing: s.fpEd === i, confirming: s.fpDel === i,
+        togLabel: f.ativo ? 'Desativar' : 'Ativar',
+        toggle: () => { const b = fpSnap(); this.gravarFormas(fpsNow().map((x, j) => j === i ? { ...x, ativo: !x.ativo } : x), { fpUndo: b, fpMsg: '"' + f.nome + '" ' + (f.ativo ? 'desativada.' : 'ativada.') }); },
+        up: () => { if (i === 0) return; const a = fpsNow().slice(); [a[i - 1], a[i]] = [a[i], a[i - 1]]; this.gravarFormas(a, { fpMsg: '' }); },
+        down: () => { const a = fpsNow().slice(); if (i >= a.length - 1) return; [a[i + 1], a[i]] = [a[i], a[i + 1]]; this.gravarFormas(a, { fpMsg: '' }); },
+        edit: () => this.setState({ fpEd: i, fpEdNome: f.nome, fpDel: null, fpErr: '' }),
+        edNome: s.fpEdNome, edChange: e => this.setState({ fpEdNome: e.target.value }),
+        cancel: () => this.setState({ fpEd: null, fpErr: '' }),
+        save: () => { const n = norm(this.state.fpEdNome); if (!n) { this.setState({ fpErr: 'O nome não pode ficar vazio.' }); return; }
+          if (existe(n, i)) { this.setState({ fpErr: '"' + n + '" já está na lista.' }); return; }
+          const b = fpSnap(); this.gravarFormas(fpsNow().map((x, j) => j === i ? { ...x, nome: n } : x), { fpEd: null, fpErr: '', fpUndo: b, fpMsg: '"' + f.nome + '" agora se chama "' + n + '".' }); },
+        askDel: () => this.setState({ fpDel: i, fpEd: null }), noDel: () => this.setState({ fpDel: null }),
+        doDel: () => { const b = fpSnap(); this.gravarFormas(fpsNow().filter((x, j) => j !== i), { fpDel: null, fpUndo: b, fpMsg: '"' + f.nome + '" removida.' }); } }))
+    };
+    const short = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+    const full = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+    const dates = ['23/11', '24/11', '25/11', '26/11', '27/11', '28/11', '29/11'];
+    const H0 = 7, H1 = 20, PX = 32;
+    const toM = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    const y = t => (toM(t) - H0 * 60) / 60 * PX;
+    const times = []; for (let m = H0 * 60; m <= H1 * 60; m += 30) times.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+    const hours = []; for (let h = H0; h < H1; h++) hours.push({ label: String(h).padStart(2, '0') + 'h', style: 'position:absolute;left:6px;font-size:11px;color:#6B7B7A;top:' + ((h - H0) * PX + 2) + 'px', line: 'position:absolute;left:0;right:0;border-top:1px solid #F0F3F3;top:' + ((h - H0) * PX) + 'px' });
+    const block = (a, b, color, label) => ({ label, style: 'position:absolute;left:4px;right:4px;top:' + y(a) + 'px;height:' + Math.max(18, y(b) - y(a) - 2) + 'px;border-radius:6px;padding:4px 6px;box-sizing:border-box;font-size:11px;font-weight:600;overflow:hidden;' + color });
+    const work = 'background:#D9EFEC;color:#144A30;border:1px solid #A5C9B2';
+    const urg = 'background:#FBE3E3;color:#8E1B1B;border:1px solid #E7A3A3';
+    const cols = s.week.map((d, i) => {
+      const blocks = [];
+      if (d.on && toM(d.fim) > toM(d.ini)) {
+        if (d.pausa && toM(d.pausa) > toM(d.ini) && toM(d.pausa) + 60 < toM(d.fim)) {
+          const back = String(Number(d.pausa.slice(0, 2)) + 1).padStart(2, '0') + d.pausa.slice(2);
+          blocks.push(block(d.ini, d.pausa, work, d.ini + '–' + d.pausa), block(back, d.fim, work, back + '–' + d.fim));
+        } else blocks.push(block(d.ini, d.fim, work, d.ini + '–' + d.fim));
+      }
+      s.exc.filter(e => e.ativo !== false && e.tipo !== 'Fechado' && e.data.slice(8) + '/' + e.data.slice(5, 7) === dates[i]).forEach(e => blocks.push(block(e.ini, e.fim, urg, 'Urgência ' + e.ini + '–' + e.fim)));
+      return { label: short[i] + ' ' + dates[i], blocks, bg: d.on ? '#fff' : '#F7F9F9', headStyle: 'padding:10px 6px;text-align:center;font-size:13px;font-weight:700;background:#F4F7F4;border-bottom:1px solid #DFE7E0;border-left:1px solid #EEF2F2;color:' + (d.on ? '#16241B' : '#6B7B7A') };
+    });
+    const setDay = (i, k, v) => this.setState({ week: this.state.week.map((d, j) => j === i ? { ...d, [k]: v } : d), saved: false });
+    const days = s.week.map((d, i) => ({ full: full[i], on: d.on, off: !d.on, ini: d.ini, fim: d.fim, pausa: d.pausa,
+      toggle: () => setDay(i, 'on', !d.on), onIni: e => setDay(i, 'ini', e.target.value), onFim: e => setDay(i, 'fim', e.target.value), onPausa: e => setDay(i, 'pausa', e.target.value),
+      track: 'flex:none;width:48px;height:28px;border-radius:999px;border:0;padding:3px;cursor:pointer;display:flex;justify-content:' + (d.on ? 'flex-end' : 'flex-start') + ';background:' + (d.on ? '#1F6F43' : '#BFCFC3') }));
+    const br = d => d ? d.split('-').reverse().join('/') : '';
+    const chips = { 'Urgência / plantão': 'background:#FBE3E3;color:#8E1B1B', 'Dia extra': 'background:#E7F3EB;color:#17573A', 'Fechado': 'background:#EEF2F2;color:#3F5352' };
+    const exc = s.exc.map((e, i) => ({ tipo: e.ativo === false ? e.tipo + ' · desativada' : e.tipo, data: br(e.data), hora: e.tipo === 'Fechado' ? 'dia todo' : e.ini + ' às ' + e.fim, obs: e.obs || '—', chip: 'display:inline-block;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;' + chips[e.tipo], togLabel: e.ativo === false ? 'Ativar' : 'Desativar', togStyle: 'background:none;border:0;padding:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px;color:' + (e.ativo === false ? '#1F6F43' : '#A1350B'), toggle: () => this.setState({ exc: this.state.exc.map((x, j) => j === i ? { ...x, ativo: x.ativo === false } : x) }) }));
+    const hx = {}; Object.keys(s.nx).forEach(k => { hx[k] = e => this.setState({ nx: { ...this.state.nx, [k]: e.target.value } }); });
+    const seg = on => 'padding:11px 16px;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:44px;' + (on ? 'background:#14432A;color:#fff;border:1px solid #14432A' : 'background:#fff;color:#16241B;border:1px solid #BFCFC3');
+    const signs = [['cloud', 'Certificado ICP-Brasil em nuvem (recomendado)'], ['a1', 'Certificado A1 / A3'], ['gov', 'gov.br'], ['none', 'Sem assinatura digital']].map(([id, label]) => ({ label, on: s.sign === id, style: seg(s.sign === id), pick: () => this.setState({ sign: id }) }));
+    const CT = [['clinica', 'Clínica e profissional'], ['aparencia', 'Aparência'], ['horario', 'Horário de trabalho'], ['excecoes', 'Exceções e urgências'], ['pagto', 'Formas de pagamento'], ['assinatura', 'Assinatura digital · admin'], ['conexao', 'Conexão com o banco · admin']];
+    return {
+      ctabs: CT.map(([id, label]) => ({ label, on: s.ctab === id, pick: () => this.setState({ ctab: id }), style: 'padding:12px 16px;background:none;border:0;border-bottom:3px solid ' + (s.ctab === id ? '#1F6F43' : 'transparent') + ';font:600 15px Inter,sans-serif;color:' + (s.ctab === id ? '#14432A' : '#516358') + ';cursor:pointer;min-height:44px' })),
+      ...fpVals,
+      t_conexao: s.ctab === 'conexao',
+      kSteps: ['config.ini lido', 'Computador SERVIDOR encontrado', 'Banco respondendo (' + [11, 9, 14][(s.kn || 0) % 3] + ' ms)', 'Acesso ao banco mclinic liberado', 'Estrutura na versão certa (13)'],
+      kWhen: 'testado ' + ((s.kn || 0) ? 'agora mesmo' : 'ao abrir o sistema'),
+      kTest: () => this.setState({ kn: (s.kn || 0) + 1, kMsg: 'Conexão OK.' }),
+      kSave: () => this.setState({ kMsg: 'config.ini deste computador salvo. Feche e abra o sistema para usar a nova conexão.' }),
+      kGen: () => this.setState({ kMsg: 'config.ini gerado em C:\\MClinic\\Instaladores\\config.ini. Copie para o outro computador.' }),
+      kMsgOn: !!s.kMsg, kMsg: s.kMsg || '',
+      t_clinica: s.ctab === 'clinica', t_aparencia: s.ctab === 'aparencia',
+      c: s.c, p: s.p,
+      hc: Object.fromEntries(Object.keys(s.c).map(k => [k, e => this.setState({ c: { ...this.state.c, [k]: e.target.value }, clinSaved: false })])),
+      hp: Object.fromEntries(Object.keys(s.p).map(k => [k, e => this.setState({ p: { ...this.state.p, [k]: e.target.value }, clinSaved: false })])),
+      endereco: [s.c.rua + (s.c.num ? ', ' + s.c.num : ''), s.c.comp, s.c.bairro, s.c.cidade, s.c.cep].filter(x => x && x.trim()).join(' · '),
+      contato: [s.c.tel, s.c.zap, s.c.cnpj ? 'CNPJ ' + s.c.cnpj : ''].filter(x => x && x.trim()).join(' · '),
+      registro: 'CRM-' + s.p.uf + ' ' + s.p.crm + (s.p.esp ? ' · ' + s.p.esp : '') + (s.p.rqe ? ' · RQE ' + s.p.rqe : ''),
+      logo: s.logo, hasLogo: !!s.logo, noLogo: !s.logo,
+      onLogo: e => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => this.setState({ logo: r.result, clinSaved: false }); r.readAsDataURL(f); },
+      noLogoClick: () => this.setState({ logo: '' }),
+      clinSaved: s.clinSaved, saveClin: () => this.setState({ clinSaved: true }),
+      navColor: s.navColor, laudoCor: s.colorLaudo ? s.navColor : '#14432A',
+      onColor: e => this.setState({ navColor: e.target.value }),
+      colorLaudo: s.colorLaudo, toggleColorLaudo: () => this.setState({ colorLaudo: !s.colorLaudo }),
+      swatches: [['#14432A', 'Verde-petróleo (padrão)'], ['#1E3A5F', 'Azul-marinho'], ['#5B1F2E', 'Vinho'], ['#2B2F33', 'Grafite'], ['#3D2A5C', 'Roxo'], ['#1F4D2E', 'Verde-floresta']].map(([v, label]) => ({ label, on: s.navColor === v, pick: () => this.setState({ navColor: v }),
+        style: 'display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;cursor:pointer;font:600 14px Inter,sans-serif;color:#16241B;min-height:44px;background:#fff;border:' + (s.navColor === v ? '2px solid #16241B' : '1px solid #BFCFC3'),
+        dot: 'display:block;width:22px;height:22px;border-radius:6px;background:' + v })),
+      t_horario: s.ctab === 'horario', t_excecoes: s.ctab === 'excecoes', t_assinatura: s.ctab === 'assinatura',
+      cols, hours, days, times, exc, nx: s.nx, hx, signs,
+      isCloud: s.sign === 'cloud', isA1: s.sign === 'a1', isGov: s.sign === 'gov', isNone: s.sign === 'none',
+      video: s.video, toggleVideo: () => this.setState({ video: !s.video }),
+      videoTrack: 'flex:none;width:48px;height:28px;border-radius:999px;border:0;padding:3px;cursor:pointer;display:flex;justify-content:' + (s.video ? 'flex-end' : 'flex-start') + ';background:' + (s.video ? '#1F6F43' : '#BFCFC3'),
+      presetComercial: () => this.setState({ week: s.week.map((d, i) => i < 5 ? { on: true, ini: '08:00', fim: '17:00', pausa: '12:00' } : { ...d, on: false }), saved: false }),
+      copyMonday: () => this.setState({ week: s.week.map((d, i) => i > 0 && i < 5 ? { ...s.week[0] } : d), saved: false }),
+      addExc: () => { if (!s.nx.data) return; this.setState({ exc: [...s.exc, { ...s.nx }].sort((a, b) => a.data.localeCompare(b.data)), nx: { ...s.nx, data: '', obs: '' } }); },
+      saved: s.saved, save: () => this.setState({ saved: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

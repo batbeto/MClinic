@@ -1,5 +1,7 @@
 # Status do desenvolvimento da Marina
 
+> **22/12/2026:** a Marina saiu do programa do computador (canto, microfone, voz e página de teste). Ela fica só no celular; `ponte.js` e `tela.js` passaram para `docs/marina/app/`. As menções abaixo ao canto do PC são histórico.
+
 > Atualize este arquivo **ao fim de cada parte** (e antes de fechar uma sessão no meio de uma parte).
 > É a memória entre as sessões do Claude Code.
 

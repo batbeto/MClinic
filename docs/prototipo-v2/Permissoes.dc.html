@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MClinic — Permissões</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>.imp-permissoes{font-family:Inter,system-ui,sans-serif;color:#16241B;background:#F4F7F4;min-height:100%}
+.imp-permissoes .pm{padding:28px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box}
+.imp-permissoes h1{margin:0;font-size:28px}.imp-permissoes h2{margin:0;font-size:18px}.imp-permissoes .dica{font-size:14px;color:#516358;margin-top:4px}
+.imp-permissoes .selo{font:700 12px Inter,sans-serif;color:#7A3A06;background:#FDF1E3;padding:5px 11px;border-radius:99px}
+.imp-permissoes .cols{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.imp-permissoes .card{background:#fff;border:1px solid #DFE7E0;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+.imp-permissoes .lado{flex:1 1 230px;max-width:300px}.imp-permissoes .meio{flex:4 1 520px;min-width:0}
+.imp-permissoes button{font-family:inherit;cursor:pointer}
+.imp-permissoes .perfil{text-align:left;border:1px solid #DFE7E0;background:#fff;border-radius:10px;padding:10px 12px;min-height:52px;color:#16241B}
+.imp-permissoes .perfil b{display:block}.imp-permissoes .perfil small{color:#516358;font-size:12.5px}
+.imp-permissoes .perfil.on{border:2px solid #1F6F43;background:#F1F8F3}.imp-permissoes .perfil.off{opacity:.55}
+.imp-permissoes input[type=text],.imp-permissoes select{min-height:44px;border:1px solid #BFCFC3;border-radius:8px;padding:0 10px;font:500 14px Inter,sans-serif;background:#fff;color:#16241B;box-sizing:border-box;width:100%}
+.imp-permissoes .btn{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#1F6F43;color:#fff;font-weight:700;font-size:14px}
+.imp-permissoes .btn2{min-height:44px;padding:0 14px;border:1px solid #BFCFC3;border-radius:8px;background:#fff;color:#14432A;font-weight:600;font-size:14px}
+.imp-permissoes .area{border:1px solid #DFE7E0;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.imp-permissoes .area-topo{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.imp-permissoes .area-nome{flex:1 1 150px}.imp-permissoes .area-nome b{display:block;font-size:15px}.imp-permissoes .area-nome small{font-size:12.5px;color:#516358}
+.imp-permissoes .niveis{display:flex;background:#EEF4F0;border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.imp-permissoes .nivel{border:0;background:none;border-radius:8px;min-height:40px;padding:0 13px;font-size:13px;font-weight:600;color:#46584C}
+.imp-permissoes .nivel.on{background:#1F6F43;color:#fff}.imp-permissoes .nivel.zero.on{background:#7C8B81}
+.imp-permissoes .nivel[disabled]{cursor:default}
+.imp-permissoes .mais{border:0;background:none;color:#1F6F43;font-weight:600;font-size:12.5px;min-height:40px}
+.imp-permissoes label.chave{display:flex;gap:10px;align-items:center;font-size:14px;min-height:36px;cursor:pointer}.imp-permissoes label.chave input{width:20px;height:20px}
+.imp-permissoes .sens{font:700 11px Inter,sans-serif;color:#7A3A06;background:#FDF1E3;padding:2px 8px;border-radius:99px}
+.imp-permissoes .menu{display:flex;gap:6px;flex-wrap:wrap}.imp-permissoes .menu span{font-size:12.5px;font-weight:600;background:#E7F3EB;color:#17573A;border-radius:99px;padding:4px 10px}
+.imp-permissoes .aviso{background:#E7F3EB;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;color:#17573A}
+</style>
+</helmet>
+<div class="pm">
+<div style="display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap"><div style="flex: 1"><h1>Permissões</h1><div class="dica">Cada perfil diz o que as pessoas dele podem fazer, em qualquer computador ou celular da clínica.</div></div><span class="selo">Só o Administrador</span></div>
+<sc-if value="{{temMsg}}"><div class="aviso" role="status">{{msg}}</div></sc-if>
+<div class="cols">
+<section class="card lado">
+<h2>Perfis</h2>
+<sc-for list="{{perfis}}" as="p"><button type="button" class="{{p.cls}}" onClick="{{p.abrir}}"><b>{{p.nome}}</b><small>{{p.info}}</small></button></sc-for>
+<sc-if value="{{criando}}"><input type="text" class="novo-nome" value="{{novoNome}}" onInput="{{setNovoNome}}" placeholder="Nome do perfil"><select value="{{novoBase}}" onChange="{{setNovoBase}}"><sc-for list="{{bases}}" as="b"><option value="{{b.v}}">{{b.nome}}</option></sc-for></select><button type="button" class="btn" onClick="{{criar}}">Criar perfil</button><button type="button" class="btn2" onClick="{{cancelarNovo}}">Cancelar</button></sc-if>
+<sc-if value="{{naoCriando}}"><button type="button" class="btn2" onClick="{{novo}}">+ Novo perfil</button></sc-if>
+</section>
+<section class="card meio">
+<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><div style="flex: 1 1 240px"><h2>{{titulo}}</h2><div class="dica">{{ajuda}}</div></div>
+<sc-if value="{{editavel}}"><button type="button" class="btn2" onClick="{{ativar}}">{{ativarTxt}}</button></sc-if></div>
+<div class="menu"><sc-for list="{{menus}}" as="m"><span>{{m.nome}}</span></sc-for></div>
+<sc-for list="{{areas}}" as="a">
+<div class="area">
+<div class="area-topo"><div class="area-nome"><b>{{a.nome}} <sc-if value="{{a.sens}}"><span class="sens">sensível</span></sc-if></b><small>{{a.resumo}}</small></div>
+<div class="niveis" role="group" aria-label="{{a.nome}}"><sc-for list="{{a.niveis}}" as="n"><button type="button" class="{{n.cls}}" aria-pressed="{{n.on}}" disabled="{{n.travado}}" onClick="{{n.pick}}">{{n.nome}}</button></sc-for></div>
+<button type="button" class="mais" onClick="{{a.abrir}}">{{a.abrirTxt}}</button></div>
+<sc-if value="{{a.aberto}}"><div><sc-for list="{{a.chaves}}" as="c"><label class="chave"><input type="checkbox" checked="{{c.on}}" disabled="{{c.travado}}" onChange="{{c.troca}}">{{c.nome}}</label></sc-for></div></sc-if>
+</div>
+</sc-for>
+<div class="area"><div class="area-topo"><div class="area-nome"><b>Usuários e permissões <span class="sens">travado</span></b><small>Criar perfis, atribuir permissões e cadastrar pessoas: somente o Administrador.</small></div></div></div>
+<sc-if value="{{mudou}}"><div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" class="btn2" onClick="{{descartar}}">Descartar</button><button type="button" class="btn" onClick="{{salvar}}">Salvar permissões</button></div></sc-if>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    // As chaves são as mesmas do sistema (tabela de permissões); "cfg_users" nunca é atribuída.
+    this.AREAS = [
+      ['agenda', 'Agenda', [['ag_ver', 'Ver a agenda'], ['ag_marcar', 'Marcar e editar horários'], ['ag_urg', 'Encaixar urgência'], ['ag_remover', 'Cancelar agendamentos']], [['Nenhum', []], ['Ver', ['ag_ver']], ['Marcar', ['ag_ver', 'ag_marcar', 'ag_urg']], ['Tudo', ['ag_ver', 'ag_marcar', 'ag_urg', 'ag_remover']]]],
+      ['pac', 'Pacientes', [['pac_ver', 'Ver pacientes e histórico'], ['pac_cad', 'Cadastrar e editar'], ['pac_desat', 'Desativar e ativar']], [['Nenhum', []], ['Ver', ['pac_ver']], ['Cadastrar', ['pac_ver', 'pac_cad']], ['Tudo', ['pac_ver', 'pac_cad', 'pac_desat']]]],
+      ['laudo', 'Laudos', [['ld_enviar', 'Imprimir e entregar resultados'], ['ld_preencher', 'Preencher laudos'], ['ld_assinar', 'Confirmar e assinar'], ['ld_retificar', 'Reabrir laudo assinado']], [['Nenhum', []], ['Entregar', ['ld_enviar']], ['Preencher', ['ld_enviar', 'ld_preencher']], ['Assinar', ['ld_enviar', 'ld_preencher', 'ld_assinar', 'ld_retificar']]]],
+      ['cad', 'Cadastros', [['med_cad', 'Médicos que encaminham'], ['ex_cad', 'Exames e textos normais']], [['Nenhum', []], ['Médicos', ['med_cad']], ['Tudo', ['med_cad', 'ex_cad']]]],
+      ['fin', 'Financeiro', [['fin_caixa', 'Receber pagamento e caixa do dia'], ['fin_ver', 'Relatórios de receita e atendimentos'], ['fin_desp', 'Lançar despesas']], [['Nenhum', []], ['Caixa', ['fin_caixa']], ['Relatórios', ['fin_caixa', 'fin_ver']], ['Tudo', ['fin_caixa', 'fin_ver', 'fin_desp']]]],
+      ['cv', 'Convênios', [['cv_guias', 'Guias e autorizações'], ['cv_fat', 'Faturamento, lotes e glosas'], ['cv_cad', 'Cadastro de convênios e tabelas']], [['Nenhum', []], ['Guias', ['cv_guias']], ['Faturar', ['cv_guias', 'cv_fat']], ['Tudo', ['cv_guias', 'cv_fat', 'cv_cad']]]],
+      ['wa', 'WhatsApp', [['wa_atender', 'Atender no painel do WhatsApp']], [['Nenhum', []], ['Atender', ['wa_atender']]]],
+      ['marina', 'Marina (voz)', [['marina_usar', 'Usar a Marina no celular']], [['Nenhum', []], ['Usar', ['marina_usar']]]],
+      ['cfg', 'Configurações', [['cfg_horario', 'Horário de trabalho e exceções'], ['cfg_clinica', 'Clínica, profissional e aparência'], ['cfg_pagto', 'Formas de pagamento'], ['cfg_sens', 'Integrações e banco de dados'], ['cfg_ass', 'Assinatura digital']], [['Nenhum', []], ['Horário', ['cfg_horario']], ['Clínica', ['cfg_horario', 'cfg_clinica', 'cfg_pagto']], ['Tudo', ['cfg_horario', 'cfg_clinica', 'cfg_pagto', 'cfg_sens', 'cfg_ass']]], true]
+    ];
+    const todas = this.AREAS.flatMap((a) => a[2].map((c) => c[0]));
+    const padrao = [
+      { nome: 'Administrador', fixo: true, pessoas: 1, k: todas },
+      { nome: 'Médica', pessoas: 1, k: ['ag_ver', 'pac_ver', 'pac_cad', 'ld_enviar', 'ld_preencher', 'ld_assinar', 'ld_retificar', 'med_cad', 'ex_cad', 'marina_usar'] },
+      { nome: 'Recepção', pessoas: 1, k: ['ag_ver', 'ag_marcar', 'ag_urg', 'ag_remover', 'pac_ver', 'pac_cad', 'ld_enviar', 'med_cad', 'fin_caixa', 'cv_guias', 'wa_atender'] },
+      { nome: 'Auxiliar de laudo', pessoas: 1, k: ['ag_ver', 'pac_ver', 'ld_enviar', 'ld_preencher'] }];
+    let salvo = null; try { salvo = JSON.parse(localStorage.getItem('mclinic.perfis') || 'null'); } catch (e) {}
+    this.state = { perfis: Array.isArray(salvo) && salvo.length ? salvo : padrao, sel: 1, rascunho: null, aberto: null, criando: false, nome: '', base: '-1', msg: '' };
+  }
+  gravar(perfis, extra) { try { localStorage.setItem('mclinic.perfis', JSON.stringify(perfis)); } catch (e) {} this.setState({ perfis, ...extra }); }
+  renderVals() {
+    const s = this.state, p = s.perfis[s.sel], editavel = !p.fixo, k = s.rascunho || p.k;
+    const muda = (novo) => this.setState({ rascunho: novo, msg: '' });
+    const igual = (l) => (a) => a.every((c) => l.includes(c)) && l.every((c) => a.includes(c));
+    const areas = this.AREAS.map(([id, nome, chaves, niveis, sens]) => {
+      const daArea = chaves.map((c) => c[0]), tem = k.filter((c) => daArea.includes(c)), fora = k.filter((c) => !daArea.includes(c));
+      const atual = niveis.findIndex((n) => igual(tem)(n[1]));
+      return { nome, sens: !!sens, aberto: s.aberto === id, abrirTxt: s.aberto === id ? 'Fechar' : 'Detalhar', abrir: () => this.setState({ aberto: s.aberto === id ? null : id }),
+        resumo: tem.length ? (atual < 0 ? 'Personalizado: ' : '') + chaves.filter((c) => tem.includes(c[0])).map((c) => c[1].toLowerCase()).join(', ') : 'Não aparece para este perfil',
+        niveis: niveis.map((n, i) => ({ nome: n[0], on: i === atual, cls: 'nivel' + (i === 0 ? ' zero' : '') + (i === atual ? ' on' : ''), travado: !editavel, pick: () => muda([...fora, ...n[1]]) })),
+        chaves: chaves.map(([c, rot]) => ({ nome: rot, on: k.includes(c), travado: !editavel, troca: () => muda(k.includes(c) ? k.filter((x) => x !== c) : [...k, c]) })) };
+    });
+    const tem = (...c) => c.some((x) => k.includes(x));
+    const menus = [['Início', true], ['Agenda', tem('ag_ver')], ['Laudos', tem('ld_enviar', 'ld_preencher')], ['Pacientes', tem('pac_ver')], ['Cadastros', tem('med_cad', 'ex_cad', 'cv_cad')], ['Financeiro', tem('fin_caixa', 'fin_ver', 'fin_desp')], ['WhatsApp', tem('wa_atender')], ['Marina', tem('marina_usar')], ['Ajustes', tem('cfg_horario', 'cfg_clinica', 'cfg_pagto', 'cfg_sens', 'cfg_ass')]].filter((m) => m[1]).map((m) => ({ nome: m[0] }));
+    return {
+      temMsg: !!s.msg, msg: s.msg, areas, menus, editavel, mudou: editavel && !!s.rascunho && !igual(s.rascunho)(p.k),
+      titulo: 'O que o perfil ' + p.nome + ' pode fazer', ajuda: editavel ? 'Escolha o nível de cada área. O menu que a pessoa vai ver aparece abaixo.' : 'O Administrador pode tudo e não muda.',
+      perfis: s.perfis.map((x, i) => ({ nome: x.nome, info: (x.ativo === false ? 'Desativado · ' : '') + x.pessoas + (x.pessoas === 1 ? ' pessoa' : ' pessoas'), cls: 'perfil' + (i === s.sel ? ' on' : '') + (x.ativo === false ? ' off' : ''), abrir: () => this.setState({ sel: i, rascunho: null, aberto: null, msg: '' }) })),
+      ativarTxt: p.ativo === false ? 'Ativar perfil' : 'Desativar perfil',
+      ativar: () => { if (p.ativo !== false && p.pessoas > 0) return this.setState({ msg: 'Este perfil tem pessoas. Troque o perfil delas em Usuários antes de desativar.' }); this.gravar(s.perfis.map((x, i) => i === s.sel ? { ...x, ativo: x.ativo === false } : x), { msg: p.nome + (p.ativo === false ? ' ativado.' : ' desativado. Nada foi apagado.') }); },
+      criando: s.criando, naoCriando: !s.criando, novo: () => this.setState({ criando: true, nome: '', base: '-1', msg: '' }), cancelarNovo: () => this.setState({ criando: false }),
+      novoNome: s.nome, setNovoNome: (e) => this.setState({ nome: e.target.value }), novoBase: s.base, setNovoBase: (e) => this.setState({ base: e.target.value }),
+      bases: [{ v: '-1', nome: 'Começar sem acesso' }, ...s.perfis.map((x, i) => ({ v: String(i), nome: 'Copiar de ' + x.nome, fixo: x.fixo })).filter((x) => !x.fixo)],
+      criar: () => { const nome = s.nome.trim(); if (!nome) return this.setState({ msg: 'Digite o nome do perfil.' });
+        if (s.perfis.some((x) => x.nome.toLowerCase() === nome.toLowerCase())) return this.setState({ msg: 'Já existe um perfil com esse nome.' });
+        const base = s.perfis[Number(s.base)]; this.gravar([...s.perfis, { nome, pessoas: 0, k: base ? [...base.k] : [] }], { sel: s.perfis.length, criando: false, rascunho: null, msg: 'Perfil ' + nome + ' criado. Ajuste os níveis e salve.' }); },
+      descartar: () => this.setState({ rascunho: null }),
+      salvar: () => this.gravar(s.perfis.map((x, i) => i === s.sel ? { ...x, k: s.rascunho } : x), { rascunho: null, msg: 'Permissões de ' + p.nome + ' salvas.' })
+    };
+  }
+}
+</script>
+</body>
+</html>

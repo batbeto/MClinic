@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MClinic — Financeiro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>.imp-financeiro{margin:0;font-family:Inter,system-ui,sans-serif;color:#16241B;background:#F4F7F4}
+.imp-financeiro a{color:#1F6F43}
+.imp-financeiro .nav a{display:block;padding:12px 14px;border-radius:8px;color:#D7EADF;text-decoration:none;font-size:15px;font-weight:500}
+.imp-financeiro .nav a:hover{background:#1D5636;color:#fff}
+.imp-financeiro .nav a.on{background:#E7F3EB;color:#14432A;font-weight:600}
+.imp-financeiro .card{background:#fff;border:1px solid #DFE7E0;border-radius:12px;padding:20px;box-sizing:border-box}
+.imp-financeiro .btn{display:inline-block;padding:10px 16px;border-radius:8px;background:#1F6F43;color:#fff;font-weight:600;font-size:14px;border:0;cursor:pointer;font-family:inherit;min-height:40px}
+.imp-financeiro .btn2{display:inline-block;padding:9px 14px;border-radius:8px;border:1px solid #BFCFC3;background:#fff;color:#14432A;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;min-height:40px}
+.imp-financeiro .lnk{background:none;border:0;padding:6px 8px;color:#1F6F43;font:600 14px Inter,sans-serif;cursor:pointer;min-height:36px}
+.imp-financeiro .lnk.red{color:#A1350B}
+.imp-financeiro table{width:100%;border-collapse:collapse;font-size:15px}
+.imp-financeiro th{text-align:right;font-size:13px;color:#516358;font-weight:600;padding:10px 12px;border-bottom:1px solid #DFE7E0;white-space:nowrap}
+.imp-financeiro td{padding:11px 12px;border-bottom:1px solid #EEF2F2;text-align:right;white-space:nowrap}
+.imp-financeiro th:first-child,.imp-financeiro td:first-child{text-align:left}
+.imp-financeiro label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.imp-financeiro input,.imp-financeiro select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #BFCFC3;border-radius:8px;font-size:15px;font-family:inherit;color:#16241B;background:#fff}
+.imp-financeiro .row{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:10px 0;border-bottom:1px solid #EEF2F2}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1300px; background: #F4F7F4">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #14432A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D7EADF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a class="on" href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D7EADF; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<h1 style="margin: 0; font-size: 28px">Financeiro</h1>
+<button type="button" class="btn" onClick="{{goDesp}}">+ Lançar despesa</button>
+</div>
+
+<section class="card" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+<div style="flex: 0 1 170px"><label for="de">De</label><input id="de" type="date" value="{{de}}" onChange="{{onDe}}"></div>
+<div style="flex: 0 1 170px"><label for="ate">Até</label><input id="ate" type="date" value="{{ate}}" onChange="{{onAte}}"></div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{atalhos}}" as="a" hint-placeholder-count="5"><button type="button" onClick="{{a.pick}}" style="{{a.style}}">{{a.l}}</button></sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; border-top: 1px solid #EEF2F2; padding-top: 10px">
+<label style="display: flex; gap: 8px; align-items: center; font-weight: 600; margin: 0 0 10px"><input type="checkbox" checked="{{cmp}}" onChange="{{toggleCmp}}" style="width: 20px; height: 20px"> Comparar com outro período</label>
+<sc-if value="{{cmp}}" hint-placeholder-val="{{ true }}">
+<div style="flex: 0 1 170px"><label for="de2">De</label><input id="de2" type="date" value="{{de2}}" onChange="{{onDe2}}"></div>
+<div style="flex: 0 1 170px"><label for="ate2">Até</label><input id="ate2" type="date" value="{{ate2}}" onChange="{{onAte2}}"></div>
+<button type="button" class="btn2" onClick="{{cmpAnterior}}">Mesmo período do mês anterior</button>
+<button type="button" class="btn2" onClick="{{cmpAno}}">Mesmo período do ano passado</button>
+</sc-if>
+</div>
+<div style="font-size: 13px; color: #516358">Sempre abre no mês atual. Conta como receita o exame que foi realizado (paciente atendido); cancelados e faltas não entram.</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<div class="card" style="background: #E7F3EB; border-color: #A5C9B2"><div style="font-size: 14px; color: #17573A">Receita · {{perTxt}}</div><div style="font-size: 30px; font-weight: 700; margin-top: 6px">R$ {{k.receita}}</div><sc-if value="{{cmp}}" hint-placeholder-val="{{ true }}"><div style="{{k.recStyle}}">{{k.recDelta}}</div></sc-if></div>
+<div class="card"><div style="font-size: 14px; color: #516358">Atendimentos</div><div style="font-size: 30px; font-weight: 700; margin-top: 6px">{{k.atend}}</div><sc-if value="{{cmp}}" hint-placeholder-val="{{ true }}"><div style="{{k.atStyle}}">{{k.atDelta}}</div></sc-if></div>
+<div class="card"><div style="font-size: 14px; color: #516358">Exames realizados</div><div style="font-size: 30px; font-weight: 700; margin-top: 6px">{{k.exames}}</div><sc-if value="{{cmp}}" hint-placeholder-val="{{ true }}"><div style="{{k.exStyle}}">{{k.exDelta}}</div></sc-if></div>
+</div>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #DFE7E0" role="tablist" aria-label="Seções do financeiro">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+
+<sc-if value="{{showResumo}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="card" style="flex: 3 1 460px; min-width: 0">
+<h2 style="margin: 0 0 4px; font-size: 18px">{{graf.titulo}}</h2>
+<div style="font-size: 13px; color: #516358; margin-bottom: 14px">Número em cima da barra = atendimentos. {{graf.dica}}</div>
+<div style="display: flex; align-items: flex-end; gap: 4px; height: 220px; border-bottom: 1px solid #BFCFC3">
+<sc-for list="{{graf.barras}}" as="b" hint-placeholder-count="20">
+<button type="button" onClick="{{b.pick}}" title="{{b.tip}}" aria-label="{{b.tip}}" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; background: none; border: 0; padding: 0; cursor: pointer">
+<span style="font-size: 11px; color: #516358">{{b.at}}</span><span style="{{b.style}}"></span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 4px; margin-top: 6px"><sc-for list="{{graf.barras}}" as="b" hint-placeholder-count="20"><div style="flex: 1 1 0; min-width: 0; text-align: center; font-size: 11px; color: #516358">{{b.l}}</div></sc-for></div>
+</section>
+<section class="card" style="flex: 2 1 280px; min-width: 0">
+<h2 style="margin: 0 0 8px; font-size: 18px">Caixa de hoje · 26/11</h2>
+<div class="row"><span>Pix</span><strong>R$ 1.280</strong></div>
+<div class="row"><span>Cartão</span><strong>R$ 700</strong></div>
+<div class="row"><span>Dinheiro</span><strong>R$ 360</strong></div>
+<div class="row" style="border: 0; font-size: 17px"><span>Total</span><strong>R$ 2.340</strong></div>
+<button type="button" class="btn" style="width: 100%; margin-top: 8px">Fechar caixa do dia</button>
+<h2 style="margin: 22px 0 8px; font-size: 18px">A receber de convênios</h2>
+<div class="row"><span>Unimed · 27 exames · 15/12</span><strong>R$ 3.780</strong></div>
+<div class="row" style="border: 0"><span>Cassi · 6 exames · 22/12</span><strong>R$ 840</strong></div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{showExame}}" hint-placeholder-val="{{ false }}">
+<section class="card">
+<h2 style="margin: 0 0 4px; font-size: 18px">Receita e quantidade por exame · {{perTxt}}</h2>
+<div style="overflow-x: auto">
+<table>
+<thead><tr><th>Exame</th><th>Quantidade</th><th>Receita</th><th>% da receita</th><sc-if value="{{cmp}}" hint-placeholder-val="{{ false }}"><th>Qtd. comparação</th><th>Receita comparação</th><th>Variação</th></sc-if></tr></thead>
+<tbody>
+<sc-for list="{{porExame}}" as="r" hint-placeholder-count="6"><tr style="{{r.style}}"><td>{{r.exame}}</td><td>{{r.q}}</td><td style="font-weight: 700">R$ {{r.rec}}</td><td>{{r.pct}}</td><sc-if value="{{cmp}}" hint-placeholder-val="{{ false }}"><td>{{r.q2}}</td><td>R$ {{r.rec2}}</td><td style="{{r.varStyle}}">{{r.var}}</td></sc-if></tr></sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{showDet}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+<div><h2 style="margin: 0; font-size: 18px">Relatório detalhado</h2><div style="font-size: 14px; color: #516358">Cada atendimento com os exames feitos, a forma de pagamento e o valor.</div></div>
+<div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap">
+<div style="width: 180px"><label for="dia">Só um dia</label><input id="dia" type="date" value="{{dia}}" onChange="{{onDia}}"></div>
+<button type="button" class="btn2" onClick="{{diaTodos}}">Todo o período</button>
+<button type="button" class="btn2" onClick="{{imprimir}}">Imprimir / PDF</button>
+</div>
+</div>
+<sc-if value="{{detMsgOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="background: #E7F3EB; color: #17573A; border-radius: 8px; padding: 10px 12px; font-weight: 600; font-size: 14px">{{detMsg}}</div></sc-if>
+<sc-for list="{{det}}" as="d" hint-placeholder-count="2">
+<div style="border: 1px solid #DFE7E0; border-radius: 10px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; gap: 10px; background: #F1F8F3; padding: 10px 14px; font-weight: 700; flex-wrap: wrap"><span>{{d.titulo}}</span><span>{{d.resumo}}</span></div>
+<div style="overflow-x: auto"><table>
+<thead><tr><th>Hora</th><th style="text-align: left">Atendimento</th><th style="text-align: left">Paciente</th><th style="text-align: left">Exames</th><th style="text-align: left">Pagamento</th><th>Valor</th></tr></thead>
+<tbody><sc-for list="{{d.itens}}" as="i" hint-placeholder-count="4"><tr><td>{{i.hora}}</td><td style="text-align: left; font-weight: 700; color: #1F6F43">{{i.code}}</td><td style="text-align: left">{{i.pac}}</td><td style="text-align: left; white-space: normal">{{i.ex}}</td><td style="text-align: left">{{i.pag}}</td><td style="font-weight: 600">R$ {{i.val}}</td></tr></sc-for></tbody>
+</table></div>
+</div>
+</sc-for>
+<sc-if value="{{detVazio}}" hint-placeholder-val="{{ false }}"><div style="color: #516358">Nenhum atendimento realizado neste dia ou período.</div></sc-if>
+<sc-if value="{{detMais}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #516358">Mostrando os 7 dias mais recentes do período. Escolha um dia ou imprima para ver tudo.</div></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{showDesp}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<form class="card" style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px" onSubmit="{{saveDesp}}">
+<h2 style="margin: 0; font-size: 18px">{{dTitulo}}</h2>
+<div><label for="d-desc">Descrição</label><input id="d-desc" value="{{fd.desc}}" onChange="{{hd.desc}}" placeholder="Ex.: Conta de energia de novembro"></div>
+<div><label for="d-cat">Categoria</label><select id="d-cat" value="{{fd.cat}}" onChange="{{hd.cat}}"><option>Aluguel</option><option>Salários</option><option>Energia</option><option>Água</option><option>Internet e telefone</option><option>Material (gel, papel, descartáveis)</option><option>Manutenção do aparelho</option><option>Repasse médico</option><option>Impostos</option><option>Contador</option><option>Outros</option></select></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div><label for="d-val">Valor (R$)</label><input id="d-val" value="{{fd.val}}" onChange="{{hd.val}}" inputmode="decimal" placeholder="0,00"></div>
+<div><label for="d-venc">Vencimento</label><input id="d-venc" type="date" value="{{fd.venc}}" onChange="{{hd.venc}}"></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div><label for="d-forma">Forma de pagamento</label><select id="d-forma" value="{{fd.forma}}" onChange="{{hd.forma}}"><option>Pix</option><option>Boleto</option><option>Cartão</option><option>Dinheiro</option><option>Débito automático</option></select></div>
+<div><label for="d-sit">Situação</label><select id="d-sit" value="{{fd.sit}}" onChange="{{hd.sit}}"><option value="EM ABERTO">EM ABERTO</option><option value="PAGO">PAGO</option></select></div>
+</div>
+<sc-if value="{{dErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 10px 12px; font-size: 14px">Preencha a descrição e o valor.</div></sc-if>
+<div style="display: flex; gap: 10px; flex-wrap: wrap"><button type="submit" class="btn">{{dBotao}}</button><sc-if value="{{dEditando}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn2" onClick="{{cancelDesp}}">Cancelar edição</button></sc-if></div>
+</form>
+<section class="card" style="flex: 3 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px">
+<h2 style="margin: 0; font-size: 18px">Despesas · vencimento {{despPer}}</h2>
+<div style="font-size: 15px">Em aberto: <strong style="color: #7A3A06">R$ {{aPagar}}</strong> · Pago: <strong style="color: #17573A">R$ {{pago}}</strong></div>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+<sc-for list="{{dFiltros}}" as="f" hint-placeholder-count="3"><button type="button" onClick="{{f.pick}}" style="{{f.style}}">{{f.l}}</button></sc-for>
+<label style="display: flex; gap: 6px; align-items: center; font-weight: 500; font-size: 14px; margin: 0 0 0 auto"><input type="checkbox" checked="{{showExcl}}" onChange="{{toggleExcl}}" style="width: 18px; height: 18px"> Mostrar excluídas</label>
+</div>
+<sc-if value="{{dMsgOn}}" hint-placeholder-val="{{ false }}"><div role="status" style="display: flex; justify-content: space-between; gap: 10px; align-items: center; background: #E7F3EB; color: #144A30; border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 600"><span>{{dMsg}}</span><sc-if value="{{dUndoOn}}" hint-placeholder-val="{{ false }}"><button type="button" class="lnk" onClick="{{dUndo}}">Desfazer</button></sc-if></div></sc-if>
+<sc-for list="{{desp}}" as="d" hint-placeholder-count="6">
+<div class="row" style="{{d.rowStyle}}">
+<div style="min-width: 0"><div style="font-weight: 600">{{d.desc}}</div><div style="font-size: 13px; color: #516358"><strong style="color: #1F6F43">{{d.code}}</strong> · {{d.cat}} · vence {{d.vencBr}} · {{d.forma}}</div></div>
+<div style="display: flex; align-items: center; gap: 4px; flex: none; flex-wrap: wrap; justify-content: flex-end">
+<strong style="margin-right: 6px">R$ {{d.val}}</strong>
+<button type="button" onClick="{{d.toggle}}" title="Clique para trocar a situação" style="{{d.sitStyle}}">{{d.sit}}</button>
+<sc-if value="{{d.ativa}}" hint-placeholder-val="{{ true }}"><button type="button" class="lnk" onClick="{{d.edit}}">Editar</button></sc-if>
+<sc-if value="{{d.podeExcluir}}" hint-placeholder-val="{{ true }}"><button type="button" class="lnk red" onClick="{{d.ask}}">Excluir</button></sc-if>
+<sc-if value="{{d.asking}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 600; color: #7A3A06">Excluir esta despesa?</span><button type="button" class="lnk red" onClick="{{d.confirm}}">Sim, excluir</button><button type="button" class="lnk" onClick="{{d.cancel}}">Não</button></sc-if>
+<sc-if value="{{d.excluida}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #6B7B7A">EXCLUÍDA</span><button type="button" class="lnk" onClick="{{d.restore}}">Restaurar</button></sc-if>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{despVazio}}" hint-placeholder-val="{{ false }}"><div style="color: #516358; padding: 10px 0">Nenhuma despesa neste período e filtro.</div></sc-if>
+<div style="font-size: 13px; color: #516358; margin-top: 8px">Excluir tira a despesa das contas e da lista, mas ela fica guardada (dá para restaurar em "Mostrar excluídas").</div>
+</section>
+</div>
+</sc-if>
+<div style="font-size: 13px; color: #516358">Valores são exemplos para teste. Com os dados reais da clínica, os números saem dos atendimentos realizados.</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    // dados de exemplo: atendimentos de 01/06 a 26/11/2026 (sempre os mesmos)
+    const EX = [['Abdome total', 180], ['Transvaginal', 170], ['Tireoide', 200], ['Mamas e regiões axilares', 160], ['Obstétrica', 180], ['Próstata', 150], ['Aparelho urinário', 160], ['Obstétrica morfológica 2º trimestre', 280], ['Pélvica', 160], ['Abdome superior', 150]];
+    const NOMES = ['Maria das Graças Silva', 'José Araújo Dantas', 'Rita de Cássia Lopes', 'Joana Medeiros', 'Ana Lúcia Fernandes', 'Francisco Nunes', 'Luzia Bezerra', 'Antônio Batista', 'Severina Costa', 'Pedro Henrique Dantas', 'Clara Araújo', 'Raimunda Pereira', 'João Victor Lima', 'Fátima Azevedo', 'Marcos Gomes'];
+    const PAG = ['Pix', 'Pix', 'Cartão', 'Dinheiro', 'Unimed', 'Cassi'];
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    this.AT = []; let n = 300;
+    for (let d = new Date(2026, 5, 1, 12); d <= new Date(2026, 10, 26, 12); d.setDate(d.getDate() + 1)) {
+      if (d.getDay() === 0) continue;
+      const qtd = d.getDay() === 6 ? Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 6);
+      for (let i = 0; i < qtd; i++) {
+        const ne = rnd() < 0.18 ? 2 : 1, exs = [];
+        for (let k = 0; k < ne; k++) exs.push(EX[Math.floor(rnd() * EX.length)]);
+        const h = 13 + Math.floor(i / 3), m = (i % 3) * 20;
+        this.AT.push({ dia: iso(d), hora: String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'), code: 'AT-' + String(n++).padStart(6, '0'), pac: NOMES[Math.floor(rnd() * NOMES.length)], pag: PAG[Math.floor(rnd() * PAG.length)], exs });
+      }
+    }
+    this.state = { tab: 'resumo', de: '2026-11-01', ate: '2026-11-26', atalho: 'mes', cmp: false, de2: '2026-10-01', ate2: '2026-10-26', dia: '',
+      err: false, nextId: 9, editId: null, asking: null, showExcl: false, dFiltro: 'todas', dMsg: '', dUndo: null, detMsg: '',
+      f: { desc: '', cat: 'Aluguel', val: '', venc: '', forma: 'Pix', sit: 'EM ABERTO' },
+      desp: [
+        { id: 1, desc: 'Aluguel da sala', cat: 'Aluguel', val: '2.500,00', venc: '2026-11-05', forma: 'Pix', sit: 'PAGO' },
+        { id: 2, desc: 'Salário recepcionista', cat: 'Salários', val: '2.100,00', venc: '2026-11-05', forma: 'Pix', sit: 'PAGO' },
+        { id: 3, desc: 'Conta de energia', cat: 'Energia', val: '640,00', venc: '2026-11-10', forma: 'Boleto', sit: 'PAGO' },
+        { id: 4, desc: 'Gel e papel', cat: 'Material (gel, papel, descartáveis)', val: '380,00', venc: '2026-11-20', forma: 'Pix', sit: 'PAGO' },
+        { id: 5, desc: 'Internet', cat: 'Internet e telefone', val: '150,00', venc: '2026-11-15', forma: 'Débito automático', sit: 'PAGO' },
+        { id: 6, desc: 'Manutenção preventiva do aparelho', cat: 'Manutenção do aparelho', val: '450,00', venc: '2026-11-28', forma: 'Boleto', sit: 'EM ABERTO' },
+        { id: 7, desc: 'Contador', cat: 'Contador', val: '600,00', venc: '2026-11-30', forma: 'Pix', sit: 'EM ABERTO' },
+        { id: 8, desc: 'Aluguel da sala', cat: 'Aluguel', val: '2.500,00', venc: '2026-10-05', forma: 'Pix', sit: 'PAGO' }
+      ] };
+  }
+  renderVals() {
+    const s = this.state;
+    const num = v => parseFloat(String(v).replace(/\./g, '').replace(',', '.')) || 0;
+    const fmt = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmt0 = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+    const br = d => d ? d.split('-').reverse().join('/') : '';
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const hoje = new Date(2026, 10, 26, 12);
+    const noPer = (de, ate) => this.AT.filter(a => a.dia >= de && a.dia <= ate);
+    const resumo = at => ({ rec: at.reduce((t, a) => t + a.exs.reduce((x, e) => x + e[1], 0), 0), at: at.length, ex: at.reduce((t, a) => t + a.exs.length, 0) });
+    const A = noPer(s.de, s.ate), B = s.cmp ? noPer(s.de2, s.ate2) : [];
+    const ra = resumo(A), rb = resumo(B);
+    const delta = (x, y) => { if (!y) return { t: 'sem dados no período de comparação', st: 'font-size:13px;color:#516358' }; const p = Math.round((x - y) / y * 100); return { t: (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '% vs. ' + br(s.de2) + ' a ' + br(s.ate2) + ' (' + (y % 1 ? 'R$ ' + fmt(y) : fmt0(y)) + ')', st: 'font-size:13px;font-weight:600;color:' + (p >= 0 ? '#17573A' : '#A1350B') }; };
+    const dr = delta(ra.rec, rb.rec), da = delta(ra.at, rb.at), dx = delta(ra.ex, rb.ex);
+    if (rb.rec) dr.t = dr.t.replace(/\((.*)\)$/, '(R$ ' + fmt(rb.rec) + ')');
+    const setPer = (a, b, at) => this.setState({ de: a, ate: b, atalho: at, dia: '' });
+    const ini = new Date(hoje.getFullYear(), hoje.getMonth(), 1, 12);
+    const seg = new Date(hoje); seg.setDate(hoje.getDate() - ((hoje.getDay() + 6) % 7));
+    const mp1 = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1, 12), mp2 = new Date(hoje.getFullYear(), hoje.getMonth(), 0, 12);
+    const t3 = new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1, 12);
+    const chip = on => 'padding:8px 12px;border-radius:999px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:38px;' + (on ? 'background:#14432A;color:#fff;border:1px solid #14432A' : 'background:#fff;color:#16241B;border:1px solid #BFCFC3');
+    const atalhos = [['hoje', 'Hoje', iso(hoje), iso(hoje)], ['semana', 'Esta semana', iso(seg), iso(hoje)], ['mes', 'Este mês', iso(ini), iso(hoje)], ['passado', 'Mês passado', iso(mp1), iso(mp2)], ['tri', 'Últimos 3 meses', iso(t3), iso(hoje)]]
+      .map(([id, l, a, b]) => ({ l, style: chip(s.atalho === id), pick: () => setPer(a, b, id) }));
+    // gráfico: por dia (até 45 dias) ou por mês
+    const dias = Math.round((new Date(s.ate + 'T12:00') - new Date(s.de + 'T12:00')) / 864e5) + 1;
+    let barras = [], titulo, dica;
+    if (dias <= 45) {
+      const mapa = {}; A.forEach(a => { (mapa[a.dia] = mapa[a.dia] || []).push(a); });
+      const lista = []; for (let d = new Date(s.de + 'T12:00'); iso(d) <= s.ate && lista.length < 46; d.setDate(d.getDate() + 1)) lista.push(iso(d));
+      const mx = Math.max(1, ...lista.map(d => resumo(mapa[d] || []).rec));
+      barras = lista.map(d => { const r = resumo(mapa[d] || []); return { l: d.slice(8), at: r.at || '', tip: br(d) + ': R$ ' + fmt(r.rec) + ' · ' + r.at + ' atendimentos', style: 'display:block;width:70%;min-width:6px;border-radius:4px 4px 0 0;background:' + (s.dia === d ? '#D98B4A' : '#1F6F43') + ';height:' + Math.round(r.rec / mx * 175) + 'px', pick: () => this.setState({ tab: 'det', dia: d }) }; });
+      titulo = 'Receita por dia · ' + br(s.de) + ' a ' + br(s.ate); dica = 'Clique num dia para ver o relatório detalhado dele.';
+    } else {
+      const mapa = {}; A.forEach(a => { const k = a.dia.slice(0, 7); (mapa[k] = mapa[k] || []).push(a); });
+      const ks = Object.keys(mapa).sort(), mx = Math.max(1, ...ks.map(k => resumo(mapa[k]).rec)), M = ['', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+      barras = ks.map(k => { const r = resumo(mapa[k]); return { l: M[+k.slice(5)], at: r.at, tip: M[+k.slice(5)] + '/' + k.slice(0, 4) + ': R$ ' + fmt(r.rec), style: 'display:block;width:60%;border-radius:4px 4px 0 0;background:#1F6F43;height:' + Math.round(r.rec / mx * 175) + 'px', pick: () => this.setState({ de: k + '-01', ate: iso(new Date(+k.slice(0, 4), +k.slice(5), 0, 12)), atalho: '' }) }; });
+      titulo = 'Receita por mês · ' + br(s.de) + ' a ' + br(s.ate); dica = 'Clique num mês para abrir só ele.';
+    }
+    // por exame
+    const agg = at => { const m = {}; at.forEach(a => a.exs.forEach(([e, v]) => { m[e] = m[e] || { q: 0, r: 0 }; m[e].q++; m[e].r += v; })); return m; };
+    const ga = agg(A), gb = agg(B);
+    const nomesEx = Object.keys({ ...ga, ...gb }).sort((x, y) => ((ga[y] || {}).r || 0) - ((ga[x] || {}).r || 0));
+    const pv = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+    const porExame = nomesEx.map(e => { const a = ga[e] || { q: 0, r: 0 }, b = gb[e] || { q: 0, r: 0 }, p = pv(a.r, b.r);
+      return { exame: e, q: a.q, rec: fmt(a.r), pct: ra.rec ? Math.round(a.r / ra.rec * 100) + '%' : '—', q2: b.q, rec2: fmt(b.r), var: p === null ? '—' : (p >= 0 ? '+' : '') + p + '%', varStyle: 'font-weight:600;color:' + (p === null ? '#516358' : p >= 0 ? '#17573A' : '#A1350B'), style: '' }; });
+    const pt = pv(ra.rec, rb.rec);
+    porExame.push({ exame: 'Total', q: ra.ex, rec: fmt(ra.rec), pct: '100%', q2: rb.ex, rec2: fmt(rb.rec), var: pt === null ? '—' : (pt >= 0 ? '+' : '') + pt + '%', varStyle: 'font-weight:700', style: 'font-weight:700;background:#F7FAFA' });
+    // relatório detalhado
+    const fonte = s.dia ? this.AT.filter(a => a.dia === s.dia) : A;
+    const porDia = {}; fonte.forEach(a => { (porDia[a.dia] = porDia[a.dia] || []).push(a); });
+    const diasDet = Object.keys(porDia).sort().reverse();
+    const SEM = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    const det = diasDet.slice(0, s.dia ? 1 : 7).map(d => { const r = resumo(porDia[d]); return { titulo: SEM[new Date(d + 'T12:00').getDay()] + ', ' + br(d), resumo: r.at + ' atendimentos · ' + r.ex + ' exames · R$ ' + fmt(r.rec),
+      itens: porDia[d].map(a => ({ hora: a.hora, code: a.code, pac: a.pac, ex: a.exs.map(e => e[0]).join(' + '), pag: a.pag, val: fmt(a.exs.reduce((x, e) => x + e[1], 0)) })) }; });
+    // despesas
+    const fimMes = (() => { const x = new Date(s.ate + 'T12:00'); return iso(new Date(x.getFullYear(), x.getMonth() + 1, 0, 12)); })();
+    // despesas: do início do período até o fim do mês da data final (mostra o que ainda vai vencer)
+    const noPerD = d => !d.venc || (d.venc >= s.de && d.venc <= fimMes);
+    const desp = s.desp.filter(d => (s.showExcl || d.ativo !== false) && noPerD(d) && (s.dFiltro === 'todas' || (s.dFiltro === 'aberto' ? d.sit === 'EM ABERTO' : d.sit === 'PAGO')))
+      .sort((a, b) => (a.venc || '').localeCompare(b.venc || '')).map(d => ({
+      ...d, code: 'DSP-' + String(d.id - 1).padStart(6, '0'), vencBr: d.venc ? br(d.venc) : 'sem data', ativa: d.ativo !== false, excluida: d.ativo === false,
+      podeExcluir: d.ativo !== false && s.asking !== d.id, asking: s.asking === d.id,
+      rowStyle: 'align-items:center;' + (d.ativo === false ? 'opacity:0.55;' : '') + (s.editId === d.id ? 'background:#F1F8F3;' : ''),
+      sitStyle: 'padding:6px 12px;border-radius:999px;font:700 12px Inter,sans-serif;letter-spacing:0.03em;cursor:pointer;min-height:34px;border:0;' + (d.sit === 'PAGO' ? 'background:#E7F3EB;color:#17573A' : 'background:#FDF1E3;color:#7A3A06'),
+      toggle: () => { if (d.ativo === false) return; this.setState({ desp: this.state.desp.map(x => x.id === d.id ? { ...x, sit: x.sit === 'PAGO' ? 'EM ABERTO' : 'PAGO' } : x), dMsg: '"' + d.desc + '" agora está ' + (d.sit === 'PAGO' ? 'EM ABERTO' : 'PAGO') + '.', dUndo: this.state.desp }); },
+      edit: () => this.setState({ editId: d.id, f: { desc: d.desc, cat: d.cat, val: d.val, venc: d.venc, forma: d.forma, sit: d.sit }, err: false, asking: null }),
+      ask: () => this.setState({ asking: d.id }), cancel: () => this.setState({ asking: null }),
+      confirm: () => this.setState({ desp: this.state.desp.map(x => x.id === d.id ? { ...x, ativo: false } : x), asking: null, dMsg: 'Despesa "' + d.desc + '" excluída. Ela sai das contas, mas fica guardada.', dUndo: this.state.desp, editId: this.state.editId === d.id ? null : this.state.editId }),
+      restore: () => this.setState({ desp: this.state.desp.map(x => x.id === d.id ? { ...x, ativo: true } : x), dMsg: 'Despesa restaurada.', dUndo: null })
+    }));
+    const ativas = s.desp.filter(d => d.ativo !== false && noPerD(d));
+    const sum = sit => fmt(ativas.filter(d => d.sit === sit).reduce((a, d) => a + num(d.val), 0));
+    const hd = {}; Object.keys(s.f).forEach(k => { hd[k] = e => this.setState({ f: { ...this.state.f, [k]: e.target.value } }); });
+    const vazioF = { desc: '', cat: 'Aluguel', val: '', venc: '', forma: 'Pix', sit: 'EM ABERTO' };
+    const tabs = [['resumo', 'Resumo'], ['exame', 'Por exame'], ['det', 'Relatório detalhado'], ['despesas', 'Despesas']].map(([id, label]) => ({ label, on: id === s.tab, pick: () => this.setState({ tab: id }),
+      style: 'padding:12px 16px;background:none;border:0;border-bottom:3px solid ' + (id === s.tab ? '#1F6F43' : 'transparent') + ';font:600 15px Inter,sans-serif;color:' + (id === s.tab ? '#14432A' : '#516358') + ';cursor:pointer;min-height:44px' }));
+    const mesAnt = (d, k) => { const x = new Date(d + 'T12:00'); const dd = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() - k); const ult = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(dd, ult)); return iso(x); };
+    return {
+      de: s.de, ate: s.ate, onDe: e => this.setState({ de: e.target.value, atalho: '' }), onAte: e => this.setState({ ate: e.target.value, atalho: '' }), atalhos,
+      perTxt: s.de === s.ate ? br(s.de) : br(s.de) + ' a ' + br(s.ate), despPer: br(s.de) + ' a ' + br(fimMes),
+      cmp: s.cmp, toggleCmp: () => this.setState({ cmp: !s.cmp, de2: mesAnt(s.de, 1), ate2: mesAnt(s.ate, 1) }),
+      de2: s.de2, ate2: s.ate2, onDe2: e => this.setState({ de2: e.target.value }), onAte2: e => this.setState({ ate2: e.target.value }),
+      cmpAnterior: () => this.setState({ de2: mesAnt(s.de, 1), ate2: mesAnt(s.ate, 1) }), cmpAno: () => this.setState({ de2: mesAnt(s.de, 12), ate2: mesAnt(s.ate, 12) }),
+      k: { receita: fmt(ra.rec), atend: fmt0(ra.at), exames: fmt0(ra.ex), recDelta: dr.t, recStyle: dr.st, atDelta: da.t, atStyle: da.st, exDelta: dx.t, exStyle: dx.st },
+      tabs, showResumo: s.tab === 'resumo', showExame: s.tab === 'exame', showDet: s.tab === 'det', showDesp: s.tab === 'despesas',
+      graf: { titulo, dica, barras }, porExame,
+      dia: s.dia, onDia: e => this.setState({ dia: e.target.value, detMsg: '' }), diaTodos: () => this.setState({ dia: '', detMsg: '' }),
+      imprimir: () => this.setState({ detMsg: 'No sistema de verdade, abre o relatório em PDF para imprimir ou salvar (' + (s.dia ? br(s.dia) : br(s.de) + ' a ' + br(s.ate)) + ').' }),
+      detMsgOn: !!s.detMsg, detMsg: s.detMsg, det, detVazio: det.length === 0, detMais: !s.dia && diasDet.length > 7,
+      desp, despVazio: desp.length === 0, fd: s.f, hd, dErr: s.err, aPagar: sum('EM ABERTO'), pago: sum('PAGO'),
+      dFiltros: [['todas', 'Todas'], ['aberto', 'EM ABERTO'], ['pago', 'PAGO']].map(([id, l]) => ({ l, style: chip(s.dFiltro === id), pick: () => this.setState({ dFiltro: id }) })),
+      showExcl: s.showExcl, toggleExcl: () => this.setState({ showExcl: !s.showExcl }),
+      dMsgOn: !!s.dMsg, dMsg: s.dMsg, dUndoOn: !!s.dUndo, dUndo: () => this.setState({ desp: s.dUndo, dUndo: null, dMsg: 'Desfeito.' }),
+      dTitulo: s.editId ? 'Editar despesa' : 'Lançar despesa', dBotao: s.editId ? 'Salvar alterações' : 'Salvar despesa', dEditando: !!s.editId,
+      cancelDesp: () => this.setState({ editId: null, f: vazioF, err: false }),
+      goDesp: () => this.setState({ tab: 'despesas', editId: null, f: vazioF }),
+      saveDesp: e => { e.preventDefault(); const f = this.state.f; if (!f.desc.trim() || !num(f.val)) { this.setState({ err: true }); return; }
+        if (this.state.editId) this.setState({ desp: this.state.desp.map(x => x.id === this.state.editId ? { ...x, ...f, val: fmt(num(f.val)) } : x), editId: null, err: false, f: vazioF, dMsg: 'Despesa "' + f.desc + '" atualizada.', dUndo: this.state.desp });
+        else this.setState({ desp: [...this.state.desp, { ...f, val: fmt(num(f.val)), id: this.state.nextId }], nextId: this.state.nextId + 1, err: false, f: vazioF, dMsg: 'Despesa "' + f.desc + '" lançada.', dUndo: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

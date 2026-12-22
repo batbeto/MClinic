@@ -4,7 +4,6 @@
 // também gera áudio de verdade. Rodar: node testes/voz.js
 const fs = require('fs'), path = require('path');
 const D = path.join(__dirname, '..'), RAIZ = path.join(D, '..', '..');
-const W = process.env.MARINA_APP || path.join(RAIZ, 'src', 'Econcenter.Desktop', 'wwwroot', 'js', 'marina');
 const CEL = path.join(RAIZ, 'src', 'Econcenter.Nuvem', 'Celular');
 const ler = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const V = require(path.join(D, 'voz.js'));
@@ -60,10 +59,8 @@ async function confere(nome, f) { tot++; let r = false; try { r = await f(); } c
   await confere('Sem a Dora, usa a voz do navegador (também sem a frase do laudo)', () => falado[falado.length - 1] === 'navegador:Feito! Sai.');
 
   // cópias
-  await confere('A cópia de voz.js no app é igual à de docs/marina', () => ler(path.join(W, 'voz.js')).split('\n').slice(1).join('\n') === ler(path.join(D, 'voz.js')));
-  await confere('Os arquivos pequenos da voz no app e no celular são os de docs/marina/voz', () =>
-    ['ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'lexico.json', 'pf_dora.bin'].every(n => fs.readFileSync(path.join(W, 'voz', n)).equals(fs.readFileSync(path.join(D, 'voz', n))))
-    && ['ort-wasm-simd-threaded.mjs', 'lexico.json', 'pf_dora.bin'].every(n => fs.readFileSync(path.join(CEL, 'voz', n)).equals(fs.readFileSync(path.join(D, 'voz', n)))));
+  await confere('Os arquivos pequenos da voz no celular são os de docs/marina/voz', () =>
+    ['ort-wasm-simd-threaded.mjs', 'lexico.json', 'pf_dora.bin'].every(n => fs.readFileSync(path.join(CEL, 'voz', n)).equals(fs.readFileSync(path.join(D, 'voz', n)))));
   await confere('A página do celular leva a voz (voz.js e o motor)', () => { const h = ler(path.join(CEL, 'celular.html')); return h.includes(ler(path.join(D, 'voz.js'))) && h.includes(ler(path.join(D, 'voz', 'ort.wasm.min.js')).trim()); });
   await confere('A voz pf_dora tem 510 estilos de 256 números', () => fs.statSync(path.join(D, 'voz', 'pf_dora.bin')).size === 510 * 256 * 4);
 

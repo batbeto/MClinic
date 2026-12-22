@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MClinic — Pacientes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>.imp-pacientes{margin:0;font-family:Inter,system-ui,sans-serif;color:#16241B;background:#F4F7F4}
+.imp-pacientes a{color:#1F6F43}
+.imp-pacientes a:hover{color:#14532F}
+.imp-pacientes .nav a{display:block;padding:12px 14px;border-radius:8px;color:#D7EADF;text-decoration:none;font-size:15px;font-weight:500}
+.imp-pacientes .nav a:hover{background:#1D5636;color:#fff}
+.imp-pacientes .nav a.on{background:#E7F3EB;color:#14432A;font-weight:600}
+.imp-pacientes .card{background:#fff;border:1px solid #DFE7E0;border-radius:12px;padding:20px;box-sizing:border-box}
+.imp-pacientes .btn{display:inline-block;padding:12px 18px;border-radius:8px;background:#1F6F43;color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.imp-pacientes .btn2{padding:11px 16px;border-radius:8px;border:1px solid #BFCFC3;color:#14432A;font-weight:600;font-size:15px;background:#fff;cursor:pointer;font-family:inherit;min-height:44px}
+.imp-pacientes table{width:100%;border-collapse:collapse;font-size:15px}
+.imp-pacientes th{text-align:left;font-size:13px;color:#516358;font-weight:600;padding:10px 12px;border-bottom:1px solid #DFE7E0;white-space:nowrap}
+.imp-pacientes td{padding:14px 12px;border-bottom:1px solid #EEF2F2;vertical-align:top}
+.imp-pacientes label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.imp-pacientes input,.imp-pacientes select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #BFCFC3;border-radius:8px;font-size:15px;font-family:inherit;color:#16241B;background:#fff}</style>
+</helmet>
+<div style="position: relative; display: flex; flex-wrap: wrap; min-height: 1100px; background: #F4F7F4">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #14432A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D7EADF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a class="on" href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D7EADF; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 28px">Pacientes</h1>
+<div style="font-size: 15px; color: #516358; margin-top: 4px">{{total}} pacientes cadastrados · {{returning}} já voltaram para mais de um exame</div>
+</div>
+<a class="btn" href="Cadastro.dc.html">+ Novo paciente</a>
+</div>
+<section class="card" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: end">
+<div style="grid-column: span 2"><label for="busca">Buscar por nome, telefone ou código</label><input id="busca" type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Nome, telefone ou código (PAC-000214)"></div>
+<div><label for="exame">Exame</label>
+<select id="exame" value="{{ex}}" onChange="{{onEx}}">
+<option value="">Todos os exames</option>
+<sc-for list="{{exams}}" as="x" hint-placeholder-count="6"><option value="{{x.name}}">{{x.name}}</option></sc-for>
+</select></div>
+<div><label for="de">Data de</label><input id="de" type="date" value="{{de}}" onChange="{{onDe}}"></div>
+<div><label for="ate">Data até</label><input id="ate" type="date" value="{{ate}}" onChange="{{onAte}}"></div>
+<div><label for="volta">Mostrar</label>
+<select id="volta" value="{{vol}}" onChange="{{onVol}}"><option value="">Todos os pacientes</option><option value="sim">Só quem voltou (2+ exames)</option><option value="off">Cadastros desativados</option></select></div>
+<div><button type="button" class="btn2" onClick="{{clear}}" style="width: 100%">Limpar filtros</button></div>
+</section>
+<section class="card" style="padding: 8px 8px 4px">
+<div style="padding: 10px 12px; font-size: 14px; color: #516358; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between" role="status">
+<span>{{countText}} · clique num exame para ver o laudo</span>
+<span><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #FDF1E3; border: 1px solid #E3A66B; vertical-align: -1px"></span> exame que bate com o filtro</span>
+</div>
+<div style="overflow-x: auto">
+<table>
+<thead><tr><th>Paciente</th><th>Exames</th><th>Histórico de exames, do mais recente ao mais antigo</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<tr>
+<td style="min-width: 190px"><div style="font-weight: 600">{{r.nome}}</div><div style="font-size: 12px; font-weight: 700; color: #1F6F43; letter-spacing: 0.02em">{{r.code}}</div><div style="font-size: 13px; color: #516358">{{r.nasc}} · {{r.tel}}</div></td>
+<td style="white-space: nowrap"><span style="{{r.badgeStyle}}">{{r.countText}}</span><div style="font-size: 12px; color: #516358; margin-top: 6px">{{r.since}}</div></td>
+<td>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<sc-for list="{{r.exams}}" as="e" hint-placeholder-count="3">
+<button type="button" onClick="{{e.open}}" title="Ver o laudo deste exame" style="{{e.style}}"><strong>{{e.data}}</strong> · {{e.nome}}</button>
+</sc-for>
+</div>
+</td>
+<td style="text-align: right; white-space: nowrap"><a href="Paciente.dc.html" style="font-weight: 600">Abrir ficha</a><br><button type="button" onClick="{{r.toggle}}" style="{{r.togStyle}}">{{r.togLabel}}</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 32px 12px; text-align: center; color: #516358; font-size: 15px">Nenhum paciente encontrado com esses filtros.</div>
+</sc-if>
+</section>
+<div style="font-size: 13px; color: #516358">Cada linha é um paciente com todos os exames que já fez. A ficha mostra cada exame com o laudo guardado. Nomes são exemplos.</div>
+</main>
+<sc-if value="{{modalOn}}" hint-placeholder-val="{{ false }}">
+<div onClick="{{close}}" style="position: absolute; inset: 0; background: rgba(12, 28, 28, 0.55); display: flex; align-items: flex-start; justify-content: center; padding: 96px 24px; box-sizing: border-box; z-index: 10">
+<div role="dialog" aria-modal="true" aria-label="Laudo guardado do exame" onClick="{{stop}}" style="background: #fff; border-radius: 14px; width: 100%; max-width: 760px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.25)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div><div style="font-size: 13px; color: #516358">{{mPatient}}</div><h2 style="margin: 2px 0 0; font-size: 20px">{{mExam}}</h2><div style="font-size: 14px; color: #516358; margin-top: 2px">{{mDate}} · {{mCount}}</div></div>
+<button type="button" onClick="{{close}}" aria-label="Fechar" style="background: #F4F7F4; border: 0; border-radius: 8px; width: 44px; height: 44px; font-size: 20px; cursor: pointer; color: #16241B">×</button>
+</div>
+<div style="background: #FAFCFC; border: 1px solid #DFE7E0; border-radius: 10px; padding: 14px 16px; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 3px">
+<sc-for list="{{mLinhas}}" as="l" hint-placeholder-count="6"><div style="{{l.st}}">{{l.t}}</div></sc-for>
+</div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; border-top: 1px solid #EEF2F2; padding-top: 14px"><a href="Paciente.dc.html" style="font-weight: 600">Abrir ficha completa</a><a href="Impressao.dc.html" style="font-weight: 600">Imprimir laudo</a><a href="Portal.dc.html" style="font-weight: 600">Reenviar por WhatsApp</a></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: '', ex: '', de: '', ate: '', vol: '', open: null, off: {} }; }
+  renderVals() {
+    const exams = ['Abdome total', 'Abdome superior', 'Abdome inferior', 'Parede abdominal', 'Regiões inguinais', 'Aparelho urinário', 'Próstata', 'Transvaginal', 'Pélvica', 'Obstétrica', 'Obstétrica morfológica 1º trimestre', 'Obstétrica morfológica 2º trimestre', 'Obstétrica morfológica 3º trimestre', 'Mamas e regiões axilares', 'Tireoide', 'Região cervical', 'Glândulas salivares'].map(name => ({ name }));
+    const pts = [
+      ['Joana Medeiros', '14/03/1995', '(84) 9 9999-0000', [['Obstétrica morfológica 2º trimestre', '2026-11-26'], ['Obstétrica morfológica 1º trimestre', '2026-09-03'], ['Transvaginal', '2026-07-10'], ['Tireoide', '2025-02-18']]],
+      ['Maria das Graças Silva', '02/04/1972', '(84) 9 8811-2040', [['Abdome total', '2026-11-26'], ['Mamas e regiões axilares', '2026-05-14'], ['Tireoide', '2025-10-02']]],
+      ['Rita de Cássia Lopes', '21/09/1968', '(84) 9 8702-3311', [['Abdome total', '2026-11-26'], ['Aparelho urinário', '2026-03-09']]],
+      ['Clara Nóbrega Souza', '09/12/1998', '(84) 9 9604-7782', [['Obstétrica', '2026-11-26'], ['Transvaginal', '2026-08-20']]],
+      ['José Araújo Dantas', '30/06/1959', '(84) 9 8123-4455', [['Próstata', '2026-11-25'], ['Abdome total', '2026-06-17'], ['Aparelho urinário', '2025-12-01'], ['Região cervical', '2025-04-22']]],
+      ['Ana Lúcia Fernandes', '17/01/1980', '(84) 9 9988-1020', [['Tireoide', '2026-11-25']]],
+      ['Francisca Batista', '05/05/1987', '(84) 9 8455-9012', [['Transvaginal', '2026-11-24'], ['Pélvica', '2026-02-11']]],
+      ['Antônio Cirilo Neto', '11/11/1963', '(84) 9 9131-5566', [['Aparelho urinário', '2026-11-21'], ['Regiões inguinais', '2026-01-30']]],
+      ['Luzia Azevedo', '28/02/1975', '(84) 9 8877-6543', [['Mamas e regiões axilares', '2026-11-19'], ['Mamas e regiões axilares', '2025-11-12']]],
+      ['Pedro Henrique Morais', '03/08/2001', '(84) 9 9420-1188', [['Regiões inguinais', '2026-11-12']]],
+      ['Damiana Oliveira', '19/07/1990', '(84) 9 8301-7744', [['Pélvica', '2026-08-28'], ['Glândulas salivares', '2026-04-03']]]
+    ];
+    const laudoTxt = ex => { const T = { 'Abdome total': ['FÍGADO', 'Fígado de tamanho, forma e posição normal.', 'VESÍCULA BILIAR', 'Vesícula biliar de tamanho, forma e posição normais.', 'RINS', 'Rins em topografia habitual, com dimensões normais.', 'CONCLUSÃO', 'Exame ultrassonográfico dentro dos limites da normalidade.'], 'Tireoide': ['TIREOIDE', 'Tireoide tópica, de contornos regulares e ecotextura homogênea.', 'CONCLUSÃO', 'Tireoide ecograficamente normal.'], 'Mamas e regiões axilares': ['MAMAS', 'Parênquima mamário fibroglandular de padrão habitual.', 'CONCLUSÃO', 'Mamas ecograficamente normais.'] }; const l = T[ex] || ['ACHADOS', 'Texto do laudo guardado no dia do exame.', 'CONCLUSÃO', 'Exame ultrassonográfico dentro dos limites da normalidade.']; return ['ULTRASSONOGRAFIA ' + String(ex).toUpperCase()].concat(l).map((t, i) => ({ t, st: i === 0 ? 'font-weight:750;font-size:16px' : (t === t.toUpperCase() ? 'font-weight:700;font-size:13px;margin-top:6px;font-family:Inter,sans-serif' : '') })); };
+    const IMG = {
+      'Abdome total': ['Fígado', 'Vesícula biliar', 'Pâncreas', 'Baço', 'Rim direito', 'Rim esquerdo'],
+      'Aparelho urinário': ['Rim direito', 'Rim esquerdo', 'Bexiga'],
+      'Próstata': ['Próstata transversal', 'Próstata longitudinal', 'Bexiga pós-miccional'],
+      'Transvaginal': ['Útero', 'Endométrio', 'Ovário direito', 'Ovário esquerdo'],
+      'Pélvica': ['Útero', 'Ovário direito', 'Ovário esquerdo'],
+      'Obstétrica': ['Feto', 'Biometria', 'Placenta'],
+      'Obstétrica morfológica 1º trimestre': ['Translucência nucal', 'Osso nasal', 'Biometria'],
+      'Obstétrica morfológica 2º trimestre': ['Perfil', 'Coração', 'Coluna', 'Biometria'],
+      'Tireoide': ['Lobo direito', 'Lobo esquerdo', 'Istmo'],
+      'Mamas e regiões axilares': ['Mama direita', 'Mama esquerda', 'Axila direita', 'Axila esquerda'],
+      'Região cervical': ['Cadeia direita', 'Cadeia esquerda'],
+      'Regiões inguinais': ['Inguinal direita', 'Inguinal esquerda'],
+      'Glândulas salivares': ['Parótida direita', 'Parótida esquerda', 'Submandibulares']
+    };
+    const tile = l => ({ label: l, icon: l === 'Vídeo' ? '▶ vídeo' : '', style: 'aspect-ratio:4/3;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font:600 14px Inter,sans-serif;background:' + (l === 'Vídeo' ? '#14432A' : '#1E2A2A') });
+    const CODES = { 'Joana Medeiros': 'PAC-000214', 'Maria das Graças Silva': 'PAC-000318', 'Rita de Cássia Lopes': 'PAC-000402', 'Clara Nóbrega Souza': 'PAC-000455', 'José Araújo Dantas': 'PAC-000127', 'Ana Lúcia Fernandes': 'PAC-000498', 'Francisca Batista': 'PAC-000361', 'Antônio Cirilo Neto': 'PAC-000233', 'Luzia Azevedo': 'PAC-000289', 'Pedro Henrique Morais': 'PAC-000511', 'Damiana Oliveira': 'PAC-000377' };
+    const s = this.state;
+    const q = s.q.trim().toLowerCase();
+    const qd = q.replace(/[^0-9]/g, '');
+    const br = d => d.split('-').reverse().join('/');
+    const filtering = !!(s.ex || s.de || s.ate);
+    const hit = e => (!s.ex || e[0] === s.ex) && (!s.de || e[1] >= s.de) && (!s.ate || e[1] <= s.ate);
+    const rows = pts.filter(p =>
+      (!q || p[0].toLowerCase().includes(q) || CODES[p[0]].toLowerCase().includes(q) || (qd && p[2].replace(/[^0-9]/g, '').includes(qd))) &&
+      p[3].some(hit) && (s.vol === 'off' ? !!s.off[p[0]] : !s.off[p[0]] && (!s.vol || p[3].length > 1))
+    ).map(p => {
+      const ex = p[3].slice().sort((a, b) => b[1].localeCompare(a[1]));
+      const n = ex.length;
+      return {
+        togLabel: s.off[p[0]] ? 'Ativar' : 'Desativar', togStyle: 'background:none;border:0;padding:6px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:36px;color:' + (s.off[p[0]] ? '#1F6F43' : '#A1350B'),
+        toggle: () => this.setState({ off: { ...this.state.off, [p[0]]: !this.state.off[p[0]] } }),
+        nome: p[0], code: CODES[p[0]], nasc: p[1], tel: p[2],
+        countText: n + (n === 1 ? ' exame' : ' exames'),
+        since: n > 1 ? 'cliente desde ' + br(ex[n - 1][1]).slice(3) : 'primeira vez',
+        badgeStyle: 'display:inline-block;padding:5px 12px;border-radius:999px;font-size:14px;font-weight:700;' + (n > 1 ? 'background:#14432A;color:#fff' : 'background:#EEF2F2;color:#3F5352'),
+        exams: ex.map(e => {
+          const h = hit(e);
+          return { nome: e[0], data: br(e[1]), open: () => this.setState({ open: { p: p[0], e: e[0], d: br(e[1]) } }), style: 'display:inline-block;padding:8px 10px;border-radius:8px;font:13px/1.3 Inter,sans-serif;cursor:pointer;min-height:36px;' + (filtering && h ? 'background:#FDF1E3;color:#7A3A06;border:1px solid #E3A66B' : filtering ? 'background:#F4F7F4;color:#607064;border:1px solid #E3E9E8' : 'background:#E7F3EB;color:#144A30;border:1px solid #C5E0DE') };
+        })
+      };
+    });
+    return {
+      modalOn: !!s.open,
+      mPatient: s.open ? s.open.p : '', mExam: s.open ? s.open.e : '', mDate: s.open ? s.open.d : '',
+      mLinhas: s.open ? laudoTxt(s.open.e) : [],
+      mCount: 'texto guardado do laudo (as imagens ficam impressas pelo aparelho)',
+      close: () => this.setState({ open: null }),
+      stop: (e) => e.stopPropagation(),
+      exams, rows, total: pts.length, returning: pts.filter(p => p[3].length > 1).length,
+      q: s.q, ex: s.ex, de: s.de, ate: s.ate, vol: s.vol,
+      onQ: (e) => this.setState({ q: e.target.value }),
+      onEx: (e) => this.setState({ ex: e.target.value }),
+      onDe: (e) => this.setState({ de: e.target.value }),
+      onAte: (e) => this.setState({ ate: e.target.value }),
+      onVol: (e) => this.setState({ vol: e.target.value }),
+      clear: () => this.setState({ q: '', ex: '', de: '', ate: '', vol: '' }),
+      countText: rows.length + (rows.length === 1 ? ' paciente encontrado' : ' pacientes encontrados'),
+      empty: rows.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

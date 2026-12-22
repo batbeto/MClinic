@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Laudo e menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;transition:background .12s,box-shadow .12s,opacity .12s}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #C28B00;outline-offset:2px}
+svg{flex:none}
+.app{display:flex;min-height:900px;background:#F3F6F4;color:#16241B;font-family:Inter,'Segoe UI',system-ui,sans-serif;font-size:14px}
+.side{flex:0 0 200px;background:#123F22;color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border-radius:10px;text-align:left;font-weight:500;color:#DCEBE0}
+.nav:hover{background:rgba(255,255,255,.10)}
+.nav.on{background:#fff;color:#123F22;font-weight:700}
+.main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:20;background:#fff;box-shadow:0 1px 0 #E1E8E3,0 4px 14px rgba(18,63,34,.05)}
+.lin1,.lin2,.lin3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 20px}
+.lin1{padding-top:10px}
+.lin2{padding-top:8px;padding-bottom:8px}
+.lin3{border-top:1px solid #EDF1EE;min-height:52px}
+.grow{flex:1 1 8px}
+.chip{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:18px;background:#F1F5F2;font-size:13px}
+.chip.on{background:#E1F1E6;box-shadow:inset 0 0 0 1.5px #1E6B3A;font-weight:600}
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#B45309;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.dirg{display:flex;align-items:center;gap:6px;margin-left:auto}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;min-width:36px;padding:0 9px;border-radius:10px;font-weight:600;font-size:13px;color:#2C4433;white-space:nowrap}
+.tb:hover:not(:disabled){background:#EAF2EC}
+.tb.line{box-shadow:inset 0 0 0 1px #C9D6CD;background:#fff}
+.tb.soft{background:#E4F2E8;color:#123F22}
+.pri{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 22px;border-radius:10px;background:#1C6436;color:#fff;font-weight:700;font-size:14px;box-shadow:0 2px 6px rgba(28,100,54,.28)}
+.pri:hover:not(:disabled){background:#15532C}
+.seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:#EEF2EF}
+.seg button{min-height:36px;padding:0 11px;border-radius:9px;font-weight:600;font-size:13px;color:#46594C}
+.seg button.on{background:#fff;color:#123F22;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.abas{display:flex;gap:4px;align-self:stretch}
+.abas button{padding:0 9px;font-weight:600;color:#5B6B60;border-bottom:3px solid transparent}
+.abas button.on{color:#123F22;border-bottom-color:#1C6436}
+.pag{display:flex;align-items:center;gap:8px;font-size:12px;color:#5B6B60}
+.pag i{display:block;width:56px;height:6px;border-radius:3px;background:#E3E9E5;overflow:hidden}
+.rel{position:relative;display:inline-flex}
+.pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:232px;padding:6px;border-radius:12px;background:#fff;color:#16241B;border:1px solid #DCE4DE;box-shadow:0 16px 40px rgba(16,40,24,.18),0 2px 6px rgba(16,40,24,.08);display:flex;flex-direction:column;gap:1px;text-align:left}
+.pop.dir{left:auto;right:0}
+.pop.lado{top:-7px;left:calc(100% + 8px)}
+.pop.esq{top:-7px;left:auto;right:calc(100% + 8px)}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;border-radius:8px;text-align:left;font-size:13px;font-weight:500;white-space:nowrap}
+.mi:hover:not(:disabled),.mi.on{background:#EAF4ED}
+.mi .s{margin-left:auto;color:#7A8A7F;padding-left:12px;font-size:12px}
+.mi.perigo{color:#A0321F}
+.mi.perigo:hover{background:#FBEDEA}
+.sep{height:1px;margin:4px 6px;background:#E6ECE8}
+.cab{padding:6px 10px 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7A8A7F}
+.body{display:flex;gap:20px;align-items:flex-start;padding:20px}
+.rail{position:sticky;z-index:15;top:176px;flex:0 0 230px;background:#fff;border-radius:14px;border:1px solid #E1E8E3;padding:10px;display:flex;flex-direction:column;gap:2px}
+.it{display:flex;align-items:center;gap:4px;border-radius:10px;min-height:44px;padding:0 4px}
+.it:hover{background:#F2F7F3}
+.it.on{background:#E4F2E8}
+.it .mais{opacity:0}
+.it:hover .mais,.it:focus-within .mais,.it .mais.on{opacity:1}
+.bola{width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:1.5px solid #B7C6BC;color:transparent;background:#fff}
+.bola:hover{color:#1C6436;border-color:#1C6436}
+.bola.ok{background:#1C6436;border-color:#1C6436;color:#fff}
+.bola.falta{border-color:#C27A06;color:#C27A06;background:#FFF6E5}
+.meio{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:14px}
+.folha{width:100%;max-width:860px;margin:0 auto;background:#fff;border-radius:14px;border:1px solid #E1E8E3;box-shadow:0 12px 32px rgba(18,63,34,.07);padding:32px 36px;display:flex;flex-direction:column;gap:6px}
+.est{position:relative;border-radius:12px;padding:6px 10px 8px;border:1.5px solid transparent}
+.est:hover{background:#FAFCFA;border-color:#E3EBE5}
+.est.on{background:#F7FBF8;border-color:#9CC7A9}
+.est h3{margin:0;font-size:13px;letter-spacing:.05em;color:#123F22}
+.quieto{opacity:0}
+.est:hover .quieto,.est:focus-within .quieto,.quieto.on{opacity:1}
+.lin{position:relative;display:flex;align-items:flex-start;gap:2px;border-radius:8px}
+.lin:hover{background:#EEF6F0}
+.pega{width:22px;min-height:36px;display:flex;align-items:center;justify-content:center;cursor:grab;color:#6B7D70;user-select:none;opacity:0}
+.txt{flex:1 1 0;min-width:0;text-align:left;font-size:15px;line-height:1.7;padding:5px 4px;min-height:36px;cursor:text}
+.acoes{position:absolute;right:4px;top:-4px;display:flex;background:#fff;border:1px solid #D5DFD8;border-radius:9px;box-shadow:0 4px 12px rgba(16,40,24,.12);opacity:0;pointer-events:none}
+.acoes button{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#3B4F41}
+.acoes button:hover{background:#EAF2EC}
+.lin:hover .pega,.lin:focus-within .pega{opacity:1}
+.lin:hover .acoes,.lin:focus-within .acoes{opacity:1;pointer-events:auto}
+@media (hover:none){.quieto,.pega,.it .mais{opacity:1}.acoes{position:static;opacity:1;pointer-events:auto}}
+.add{width:32px;height:32px;margin:4px 0 0 22px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:#E4F2E8;color:#1C6436}
+.add:hover{background:#1C6436;color:#fff}
+.valor{width:62px;min-height:30px;margin:0 3px;border:0;border-bottom:2px solid #1C6436;border-radius:6px 6px 2px 2px;background:#EAF5ED;text-align:center;font-weight:700}
+.ed{margin:4px 0 4px 22px;display:flex;flex-direction:column;border:2px solid #1C6436;border-radius:12px;background:#fff;box-shadow:0 8px 22px rgba(16,40,24,.12);overflow:hidden}
+.ed textarea{border:0;resize:vertical;padding:10px 12px;font-size:15px;line-height:1.6;outline:0}
+.ed .sug{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 12px;text-align:left;font-size:14px}
+.ed .sug:hover,.ed .sug.on{background:#EAF4ED}
+.ed .pe{display:flex;align-items:center;gap:4px;padding:4px 6px;border-top:1px solid #E6ECE8;background:#FAFCFA;font-size:12px;color:#6B7D70}
+.cartao{background:#fff;border-radius:14px;border:1px solid #E1E8E3;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.cartao h4{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6B7D70}
+.res{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid #EDF1EE;text-align:left;width:100%}
+.res:hover{background:#F6FAF7}
+.res p{margin:0 0 3px;line-height:1.6}
+.res b{background:#EAF5ED;border-radius:4px;padding:0 4px}
+.area{width:100%;border:1px solid #C9D6CD;border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.6;resize:vertical;background:#fff}
+.pill{min-height:36px;padding:0 14px;border-radius:18px;background:#EAF4ED;color:#123F22;font-size:13px;font-weight:600}
+.pill:hover{background:#D9ECDF}
+.marina{width:100%;max-width:860px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:12px;background:#FFF8E1;border:1px solid #EBCF77}
+.fundo{position:fixed;inset:0;z-index:50;background:rgba(12,30,18,.38);display:flex;align-items:center;justify-content:center;padding:20px}
+.fundo.lat{justify-content:flex-end;padding:0}
+.modal{width:100%;max-width:560px;max-height:100%;overflow:auto;background:#fff;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.gaveta{width:min(620px,100%);height:100%;overflow:auto;background:#EEF2EF;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:-16px 0 40px rgba(0,0,0,.18)}
+.campo{min-height:44px;border:1px solid #AEBFB3;border-radius:10px;padding:0 12px;background:#fff}
+.toast{position:fixed;z-index:60;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:92%;padding:8px 8px 8px 16px;border-radius:12px;background:#14281B;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.toast button{min-height:34px;padding:0 10px;border-radius:8px;font-weight:700;color:#BFE6CB}
+.toast button:hover{background:rgba(255,255,255,.12)}
+.subnav{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 10px 0 40px;border-radius:9px;text-align:left;font-size:13px;color:#C4DBCB}
+.subnav:hover{background:rgba(255,255,255,.10)}
+.subnav.on{background:rgba(255,255,255,.18);color:#fff;font-weight:700}
+.cont{margin-left:auto;min-width:22px;padding:0 6px;border-radius:10px;background:rgba(255,255,255,.18);font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;background:#fff;border:1px solid #E1E8E3;border-radius:12px}
+.tag{padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700}
+.prev{width:100%;max-width:900px;height:100%;display:flex;flex-direction:column;background:#E9EEEA;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.prev header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid #DCE4DE}
+.rolo{flex:1 1 0;min-height:0;overflow:auto;padding:24px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.papel{flex:none;width:100%;max-width:700px;min-height:990px;background:#fff;color:#111;padding:48px 52px;display:flex;flex-direction:column;gap:14px;box-shadow:0 6px 24px rgba(0,0,0,.14);font-size:13.5px;line-height:1.55}
+.papel h5{margin:6px 0 2px;font-size:12px;letter-spacing:.07em;color:#123F22}
+.papel p{margin:0}
+.dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 18px;padding:10px 14px;border-radius:8px;background:#F3F6F4;font-size:12.5px}
+.foto{aspect-ratio:4/3;border:1.5px dashed #A9BBAF;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#7A8A7F;font-size:12px}
+.pri,.tb,.chip,.pill,.add,.mi,.nav,.subnav,.row{transition:transform .14s ease,box-shadow .18s ease,background-color .18s ease,color .18s ease}
+.pri{position:relative;overflow:hidden;background:linear-gradient(180deg,#238048,#185A30)}
+.pri::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);transition:left .55s ease}
+.pri:hover:not(:disabled){background:linear-gradient(180deg,#27894E,#14502A);transform:translateY(-1px);box-shadow:0 8px 20px rgba(28,100,54,.38)}
+.pri:hover:not(:disabled)::after{left:130%}
+.tb:hover:not(:disabled),.pill:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(18,63,34,.14)}
+.chip:hover,.row:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(18,63,34,.12)}
+.add:hover{transform:rotate(90deg) scale(1.08);box-shadow:0 6px 14px rgba(28,100,54,.35)}
+.pri:active:not(:disabled),.tb:active:not(:disabled),.chip:active,.pill:active,.nav:active,.subnav:active,.mi:active{transform:scale(.96);box-shadow:none}
+.side{background:linear-gradient(180deg,#17512D 0%,#0E3119 100%)}
+.nav svg{transition:transform .18s ease}
+.nav:hover{transform:translateX(3px)}
+.nav:hover svg{transform:scale(1.18)}
+.nav.on{box-shadow:0 6px 18px rgba(0,0,0,.28),inset 4px 0 0 #4CB071}
+.subnav:hover{transform:translateX(3px)}
+.pop{animation:surge .14s ease-out}
+.fundo{backdrop-filter:blur(4px);animation:apaga .18s ease-out}
+.modal,.prev{animation:sobe .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes surge{from{opacity:0;transform:translateY(-4px) scale(.97)}}
+@keyframes apaga{from{opacity:0}}
+@keyframes sobe{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.login{display:flex;flex-wrap:wrap;width:100%;min-height:900px;background:#F4F7F5;color:#16241B;font-family:Inter,'Segoe UI',system-ui,sans-serif}
+.marca{position:relative;overflow:hidden;flex:1 1 520px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;margin:16px;padding:48px;border-radius:24px;color:#fff;background:radial-gradient(120% 90% at 85% 100%,#2A8A4F 0%,#14502A 45%,#0B2614 100%)}
+.leque{position:absolute;right:-90px;bottom:-60px;opacity:.16;pointer-events:none}
+.logo{width:64px;height:64px;border:2px dashed rgba(255,255,255,.6);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:.1em}
+.selo{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px;color:#CFE8D8}
+.ponto{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#5FE08F;box-shadow:0 0 0 4px rgba(95,224,143,.2)}
+.ponto.fora{background:#FF8B78;box-shadow:0 0 0 4px rgba(255,139,120,.22)}
+.entrada{flex:1 1 440px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px}
+.caixa{width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px;animation:sobe .4s ease-out}
+.caixa .rotulo{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:600;color:#3C4B41}
+.entra{display:flex;align-items:center;gap:10px;min-height:52px;border:1.5px solid #CCD8D0;border-radius:14px;padding:0 14px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.entra:focus-within{border-color:#1C6436;box-shadow:0 0 0 4px rgba(28,100,54,.15)}
+.entra svg{flex:none;color:#6B7D70}
+.entra input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:15px;height:46px}
+.entra button{border:0;background:none;cursor:pointer;font-size:12px;font-weight:700;color:#1C6436;min-height:44px}
+.alerta{border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5;background:#FDECEA;color:#8F2A1A}
+.alerta.caps{background:#FFF4D9;color:#7A4A00}
+.liga{border:0;background:none;padding:0;cursor:pointer;font-size:13px;font-weight:600;color:#1C6436;min-height:32px}
+.giro{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:gira .7s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.anexo{display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-weight:600}
+.anexo b{background:#C0392B;color:#fff;border-radius:5px;padding:3px 6px;font-size:10px}
+.tela{padding:24px;display:flex;flex-direction:column;gap:14px}
+.cab{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.cartoes{display:flex;flex-wrap:wrap;gap:12px}
+.num{flex:1 1 170px;text-align:left;background:#fff;border:1px solid #DCE4DE;border-radius:14px;padding:14px 16px;cursor:pointer;transition:transform .14s,box-shadow .18s}
+.num:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(18,63,34,.12)}
+.num b{display:block;font-size:28px;color:#123F22}
+.tabela{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.linhas{flex:1 1 520px;display:flex;flex-direction:column;gap:8px}
+.gav{flex:0 1 380px;background:#fff;border:1px solid #DCE4DE;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(18,63,34,.10);animation:sobe .2s ease-out}
+.item{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#fff;border:1px solid #DCE4DE;border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;width:100%;transition:transform .14s,box-shadow .18s}
+.item:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(18,63,34,.10)}
+.item.on{border-color:#1C6436;box-shadow:0 0 0 3px rgba(28,100,54,.15)}
+.fala{max-width:85%;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.45}
+@media (max-width:1100px){.rail{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
+
+.imp .card{border-radius:14px;box-shadow:0 1px 2px rgba(16,40,24,.05),0 6px 20px rgba(16,40,24,.05)}
+.imp .btn{border-radius:10px;background:linear-gradient(180deg,#27804F,#1C6436);box-shadow:0 2px 8px rgba(28,100,54,.28)}
+.imp .btn:hover:not(:disabled){filter:brightness(1.07);box-shadow:0 6px 16px rgba(28,100,54,.34)}
+.imp .btn2{border-radius:10px}.imp .btn2:hover:not(:disabled){background:#F1F8F3;border-color:#7FAE90}
+.imp button:active:not(:disabled){transform:translateY(1px)}
+.imp input:focus,.imp select:focus,.imp textarea:focus{border-color:#1F6F43;box-shadow:0 0 0 3px rgba(31,111,67,.16);outline:none}
+.imp nav[aria-label="Menu principal"]{display:none!important}
+.imp{flex:1;min-width:0;overflow:auto}
+.fone{margin:18px auto;flex:none;width:410px;height:min(864px,calc(100vh - 62px));border:10px solid #101B14;border-radius:36px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.28);background:#fff}
+.palco{display:flex;flex-direction:column;align-items:center;gap:6px}.particulas{width:100%;max-width:460px;height:auto}
+.pl{color:#CFE8D8;text-decoration:underline;cursor:pointer;font-size:12.5px;padding:6px 2px}
+.imp-marina{position:relative;-webkit-user-select:none;user-select:none}
+.imp-marina .carta{scroll-margin-top:96px;transition:transform .18s ease,box-shadow .18s ease;touch-action:pan-y;flex:none}
+.imp-marina .carta.fechada>div:not(:first-child),.imp-marina .carta.fechada>sc-for{display:none!important}
+.imp-marina .carta.fechada{background:#FAFCFB}.imp-marina .carta.fechada>div:first-child::after{content:'toque para abrir';font:500 10.5px Inter,sans-serif;color:#7C8B81;width:100%}
+.imp-marina .carta.pisca{box-shadow:0 0 0 3px #5BE39A}
+.imp-marina .preso{position:relative;z-index:9;box-shadow:0 14px 34px rgba(10,50,25,.3)!important;background:#fff;border-radius:12px;transition:none!important}
+@keyframes mzSobeC{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.imp-marina button{transition:transform .12s ease,filter .12s ease}.imp-marina button:active{transform:scale(.94)}
+.imp-marina button[aria-label$="o microfone"]{width:56px!important;height:56px!important;min-height:56px!important;border-radius:50%!important;margin-top:-4px}
+.imp-marina button[aria-label^="Pausar o microfone"]{animation:mzPulso 1.4s infinite}
+@keyframes mzPulso{0%{box-shadow:0 0 0 0 rgba(195,40,40,.55)}100%{box-shadow:0 0 0 16px rgba(195,40,40,0)}}
+.imp-marina.grande .carta .mzsw-frente span{font-size:17px!important;line-height:1.55!important}
+.imp-marina.escuro div[style*="overflow-y: auto"],.imp-marina.escuro .dock{background:#0C1410!important;border-color:#22332A!important}
+.imp-marina.escuro .carta,.imp-marina.escuro .carta .mzsw-frente{background:#14211A!important;border-color:#24382C!important;color:#E4F0E8!important}
+.imp-marina.escuro .carta .mzsw-frente span,.imp-marina.escuro .carta>div:first-child>span{color:#E4F0E8!important}
+.imp-marina.escuro .carta summary,.imp-marina.escuro .dock button:not(.dk-mic),.imp-marina.escuro .fm,.imp-marina.escuro .fm button{background:#1B2B22;border-color:#2C4436;color:#D6EBDD}
+.imp-marina.escuro .dk-texto b{color:#8FF2BD}
+@media (prefers-reduced-motion:reduce){.imp-marina *{animation:none!important;transition:none!important}}
+
+.imp-marina .palco-orbe{position:relative;width:272px;height:272px;flex:none}.imp-marina .palco-orbe canvas{width:100%;height:100%}
+.imp-marina .orbe-mini{flex:none;width:64px;height:64px;border:0;background:none;padding:0;cursor:pointer}.imp-marina .orbe-mini canvas{width:100%;height:100%}
+.imp-marina .ptt{flex:none;width:100%;min-height:62px;border-radius:99px;border:1px solid rgba(143,242,189,.55);background:linear-gradient(135deg,rgba(91,227,154,.26),rgba(32,150,170,.26));backdrop-filter:blur(10px);color:#fff;font:700 16px Inter,sans-serif;cursor:pointer;touch-action:none;user-select:none;box-shadow:0 10px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.25)}
+.imp-marina .ptt:active{background:linear-gradient(135deg,#27C27A,#1C8E9E);transform:scale(.97);animation:mzPtt 1.1s infinite}
+@keyframes mzPtt{0%{box-shadow:0 0 0 0 rgba(91,227,154,.6)}100%{box-shadow:0 0 0 22px rgba(91,227,154,0)}}
+.imp-marina button[aria-label$="o microfone"]{touch-action:none}
+.imp-marina button[aria-label$="o microfone"]:active{background:#1F8F5A!important;animation:mzPtt 1.1s infinite}
+.imp-marina .ver-previa{display:none!important}
+.imp-marina .barra-digitar{display:none!important}.imp-marina.digitando .barra-digitar{display:flex!important}
+.imp-marina .dock{flex:none;background:#fff;border-top:1px solid #DFE7E0;padding:0 10px 8px;font-family:Inter,sans-serif;box-shadow:0 -8px 22px rgba(16,40,24,.08);position:relative;z-index:6}
+.imp-marina .dk-prog{height:4px;margin:0 -10px 8px;background:#E4ECE6}.imp-marina .dk-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1F6F43,#5BE39A);transition:width .4s ease}
+.imp-marina .dk-conc{display:flex;gap:6px;align-items:stretch}
+.imp-marina .dk-conc button{border:1px solid #D3E2D7;border-radius:12px;background:#F1F8F3;color:#144A30;cursor:pointer;font:700 17px Inter,sans-serif;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.imp-marina .dk-conc small{font-size:9.5px;font-weight:700}
+.imp-marina .dk-conc .dk-texto{flex:1;min-width:0;align-items:flex-start;text-align:left;padding:7px 10px;background:#fff}
+.imp-marina .dk-texto b{font-size:10px;letter-spacing:.08em;color:#17573A}.imp-marina .dk-texto span{font:400 13px/1.35 Georgia,serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.imp-marina .dk-acoes{display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;gap:4px;align-items:end;margin-top:8px}
+.imp-marina .dk-acoes button{border:0;background:transparent;border-radius:14px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 18px Inter,sans-serif;color:#17573A;cursor:pointer}
+.imp-marina .dk-acoes small{font-size:10.5px;font-weight:600;white-space:nowrap}
+.imp-marina .dk-acoes button.falta{color:#9A4A06;background:#FFF3E6}
+.imp-marina .ag-pe .ag-mic,.imp-marina .dk-acoes .dk-mic{width:64px;height:64px;justify-self:center;margin-top:-22px;border-radius:50%;background:linear-gradient(145deg,#27C27A,#14657A);color:#fff;font-size:24px;border:4px solid #fff;box-shadow:0 8px 20px rgba(20,101,90,.4);touch-action:none;user-select:none}
+.imp-marina .dk-acoes .dk-mic small{font-size:9px}
+.imp-marina .dk-acoes .dk-mic:active{animation:mzPtt 1.1s infinite}
+.imp-marina .folha-menu{position:absolute;inset:0;z-index:60;font-family:Inter,sans-serif}
+.imp-marina .fm-fundo{position:absolute;inset:0;background:rgba(10,30,20,.45)}
+.imp-marina .fm{position:absolute;left:0;right:0;bottom:0;max-height:76%;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:16px;animation:mzSobeC .22s ease}
+.imp-marina .fm-topo{display:flex;gap:6px;align-items:center}.imp-marina .fm-topo b{flex:1;font-size:16px}
+.imp-marina .fm button{min-height:46px;border:1px solid #DFE7E0;border-radius:12px;background:#fff;font:600 13.5px Inter,sans-serif;color:#16241B;cursor:pointer;padding:0 10px}
+.imp-marina .fm-lista{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.imp-marina .fm-lista button{text-align:left}
+.imp-marina .fm-lista button.ok{background:#E6F4EA;border-color:#B7DCC2}.imp-marina .fm-lista button.sug{background:#FFF1B8;border-color:#E8C547}
+.imp-marina .fm p{font-size:11.5px;color:#607064;margin:12px 0 0;text-align:center}
+.imp-marina div[style*="overflow-y: auto"] span[style*="background: rgb(255, 241, 184)"],.imp-marina div[style*="overflow-y: auto"] span[style*="background: rgb(230, 244, 234); color: rgb(30, 107, 58); border-radius: 999px"]{display:none}
+.imp-marina .num-pega{position:relative;cursor:grab;touch-action:none;user-select:none}
+.imp-marina .num-pega::after{content:'';position:absolute;inset:-12px -9px}
+.imp-marina .num-pega:active{cursor:grabbing;box-shadow:0 0 0 2px #1F8F5A;border-radius:6px}
+.imp-marina.ordenando .carta>:not(:first-child){display:none!important}
+.imp-marina .atalhos{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}
+.imp-marina .atalhos button{min-height:66px;border:1px solid rgba(143,242,189,.22);border-radius:16px;background:rgba(255,255,255,.09);backdrop-filter:blur(8px);color:#E6FBF0;font:600 11.5px/1.2 Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;padding:6px}
+.imp-marina .atalhos button:hover{background:rgba(143,242,189,.2)}
+.imp-marina .palco-orbe{width:200px;height:200px}
+.imp-marina nav .aj{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font:600 11.5px Inter,sans-serif;color:#607064;cursor:pointer}
+.imp-marina .fm-chaves{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.imp-marina .fm-chaves button{display:flex;align-items:center;gap:12px;text-align:left;min-height:62px}.imp-marina .fm-chaves span{flex:1;display:flex;flex-direction:column}.imp-marina .fm-chaves small{font:500 11.5px Inter,sans-serif;color:#607064}
+.imp-marina .fm-chaves i{width:44px;height:26px;border-radius:99px;background:#C9D6CD;position:relative;flex:none;transition:background .2s}.imp-marina .fm-chaves i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.imp-marina [aria-checked=true] i{background:#1F8F5A}.imp-marina [aria-checked=true] i::after{transform:translateX(18px)}
+.fone.imp-marina{margin:18px auto!important}.fone.imp-marina>.sc-host{display:block;height:100%}
+.imp-marina .ag-pe .ag-mic,.imp-marina .dk-acoes .dk-mic{position:relative;width:74px;height:74px;margin-top:-30px;background:radial-gradient(circle,#123F4C,#08202A);overflow:hidden;touch-action:none}
+.imp-marina .ag-mic canvas,.imp-marina .dk-mic canvas{position:absolute;inset:0;width:100%;height:100%}.imp-marina .ag-mic svg,.imp-marina .dk-mic svg{position:relative;filter:drop-shadow(0 0 6px #000)}
+.imp-marina .ini-topo{width:100%;display:flex;flex-direction:column;gap:2px}.imp-marina .ini-topo b{font-size:17px}.imp-marina .ini-topo span{font-size:12.5px;color:#A9D3C0}
+.imp-marina .ini-pac{width:100%;display:flex;align-items:center;gap:10px;text-align:left;min-height:58px;padding:8px 14px;border-radius:16px;border:1px solid rgba(143,242,189,.25);background:rgba(255,255,255,.09);color:#fff;cursor:pointer;flex:none}
+.imp-marina .ini-pac span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.imp-marina .ini-pac small{font:700 10px Inter,sans-serif;letter-spacing:.08em;color:#8FF2BD}.imp-marina .ini-pac b{font:600 14px Inter,sans-serif}.imp-marina .ini-pac i{font:600 12px Inter,sans-serif;font-style:normal;color:#A9D3C0}
+.imp-marina .ini-meio{flex:1;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.imp-marina .orbe-btn{position:relative;flex:none;width:200px;height:200px;min-height:0;padding:0;border-radius:50%;border:1px solid rgba(143,242,189,.4);background:radial-gradient(circle,rgba(20,90,100,.55),rgba(6,30,40,.2));color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none}
+.imp-marina .orbe-btn canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.imp-marina .orbe-btn svg{position:relative;filter:drop-shadow(0 0 10px #000);pointer-events:none}
+.imp-marina .ini-st{font:600 14px Inter,sans-serif;color:#8FF2BD}
+.imp-marina .topo-sel{display:flex;gap:4px;max-width:100%;border:0;background:none;padding:2px 0;min-height:28px;color:#D2E9DA;font:500 13px Inter,sans-serif;cursor:pointer;text-align:left}
+.imp-marina .topo-previa{flex:none;min-width:62px;min-height:56px;border-radius:16px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 11px Inter,sans-serif;cursor:pointer}
+.imp-marina .ag{flex:1;min-height:0;display:flex;flex-direction:column;background:#F4F7F5}
+.imp-marina .ag-topo{flex:none;display:flex;align-items:center;gap:10px;padding:14px;background:#15432B;color:#fff;text-align:center}.imp-marina .ag-topo div{flex:1;display:flex;flex-direction:column}.imp-marina .ag-topo span{font-size:12px;color:#A9D3C0}
+.imp-marina .ag-topo button{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
+.imp-marina .ag-corpo{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}.imp-marina .ag-corpo>*{flex:none}
+.imp-marina .ag-item{background:#fff;border:1px solid #E1EAE4;border-left:4px solid #C9D6CD;border-radius:14px;overflow:hidden}.imp-marina .ag-item.chegou{border-left-color:#E0A800}.imp-marina .ag-item.feito{border-left-color:#1F8F5A;opacity:.75}
+.imp-marina .ag-lin{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:58px;border:0;background:none;text-align:left;cursor:pointer;color:#18251D;font-family:Inter,sans-serif}
+.imp-marina .ag-lin time{font-weight:700;font-size:14px}.imp-marina .ag-lin span{flex:1;min-width:0;display:flex;flex-direction:column}.imp-marina .ag-lin b{font-size:14px}.imp-marina .ag-lin small{font-size:12px;color:#607064}.imp-marina .ag-lin em{font:600 11px Inter,sans-serif;font-style:normal;color:#607064}
+.imp-marina .ag-acoes{display:flex;gap:6px;padding:0 10px 10px}.imp-marina .ag-acoes button{flex:1;min-height:42px;border-radius:10px;border:1px solid #CFE0D5;background:#EFF6F1;color:#1F6F43;font:700 12px Inter,sans-serif;cursor:pointer}.imp-marina .ag-acoes .perigo{color:#A33022;border-color:#EBC4BE;background:#FDF1EF}
+.imp-marina .ag-desf{min-height:42px;border-radius:10px;border:1px dashed #1F8F5A;background:none;color:#1F6F43;font:700 12.5px Inter,sans-serif;cursor:pointer}.imp-marina .ag-vazio{text-align:center;color:#607064;font-size:13.5px}
+.imp-marina .ag-pe{flex:none;display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;gap:4px;align-items:end;padding:11px 10px 8px;background:#fff;border-top:1px solid #DFE7E0;box-shadow:0 -8px 22px rgba(16,40,24,.08);position:relative;z-index:6}.imp-marina .ag-pe .ag-bt{border:0;background:transparent;border-radius:14px;min-height:50px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#17573A;font-family:Inter,sans-serif;cursor:pointer}.imp-marina .ag-pe .ag-bt small{font-size:10.5px;font-weight:600}.imp-marina .ag-pe .ag-bt.ag-urgb{color:#B42318;background:#FFF1F0}.imp-marina .ag-pe .ag-mic{justify-self:center;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;cursor:pointer;user-select:none}.imp-marina .mic-orbe{position:relative;overflow:hidden;background:radial-gradient(circle,#123F4C,#08202A)!important;color:#fff!important;display:flex;align-items:center;justify-content:center}.imp-marina .mic-orbe canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.imp-marina .mic-orbe svg{position:relative;filter:drop-shadow(0 0 6px #000);pointer-events:none}.imp-marina .ag-item.urg{background:#FFF1F0!important;border-color:#E59A92!important}.imp-marina .ag-urg,.imp-marina .ag-cheg{display:inline-block;align-self:flex-start;width:auto!important;white-space:nowrap;margin:3px 5px 0 0;padding:1px 7px;border-radius:6px;font:700 10.5px Inter,sans-serif;font-style:normal}.imp-marina .ag-urg{background:#B42318;color:#fff}.imp-marina .ag-cheg{background:#FFF1B8;color:#6B4E00;border:1px solid #E8C547}.imp-marina .ag-aviso{display:flex;gap:8px;align-items:baseline;padding:9px 12px;border-radius:12px;background:#FFF6C7;border:1px solid #E5C84A;color:#5A4500;font:600 12.5px Inter,sans-serif;flex:none}.imp-marina .ag-urg-op{flex-direction:row!important;align-items:center;gap:10px;min-height:44px;color:#B42318;font-weight:700}.imp-marina .ag-urg-op input{width:22px!important;height:22px;min-height:0!important;accent-color:#B42318}.imp-marina .ag-pega{cursor:grab;touch-action:none;user-select:none;position:relative;text-decoration:underline dotted #9FB5A6;text-underline-offset:4px}.imp-marina .ag-pega::after{content:'';position:absolute;inset:-12px -8px}.imp-marina .ag-item.arrastando{position:relative;z-index:30;box-shadow:0 10px 24px rgba(16,40,24,.25);opacity:.95}.imp-marina .ag-item.alvo{outline:3px solid #1F8F5A;outline-offset:1px}
+.imp-marina .orbe-btn.peq{width:64px;height:64px;background:radial-gradient(circle,#123F4C,#08202A)}
+.imp-marina .ag .mz-fala{color:#18251D!important;background:#fff!important;border:1px solid #E1EAE4}
+.imp-marina .folha-t{position:absolute;inset:0;z-index:40;display:flex;align-items:flex-end;background:rgba(5,15,10,.55)}
+.imp-marina .ft{width:100%;max-height:85%;overflow-y:auto;background:#fff;color:#18251D;border-radius:22px 22px 0 0;padding:14px;display:flex;flex-direction:column;gap:10px}
+.imp-marina .ft-topo{display:flex;align-items:center;gap:8px}.imp-marina .ft-topo b{flex:1;font-size:16px}.imp-marina .ft-topo button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #CFE0D5;background:#fff;cursor:pointer}
+.imp-marina .ft label{display:flex;flex-direction:column;gap:4px;font:600 12px Inter,sans-serif;color:#46584C}.imp-marina .ft input,.imp-marina .ft select{min-height:46px;border-radius:10px;border:1px solid #CFE0D5;padding:0 10px;font:500 15px Inter,sans-serif;background:#fff;color:#18251D}
+.imp-marina .ft small{font:700 10.5px Inter,sans-serif;letter-spacing:.08em;color:#607064}.imp-marina .ft-op{display:flex;flex-wrap:wrap;gap:6px}.imp-marina .ft-op button{min-height:44px}
+.imp-marina .ft p{margin:0;color:#A33022;font:600 13px Inter,sans-serif}.imp-marina .ft-ok{min-height:50px;border-radius:12px;border:0;background:#1F6F43;color:#fff;font:700 14px Inter,sans-serif;cursor:pointer}
+.imp-marina .ini-ag{width:100%;flex:none;border-radius:18px;background:#fff;color:#18251D;padding:10px;display:flex;flex-direction:column;gap:8px;border:0}
+.imp-marina .ini-ag.livre{min-height:56px;cursor:pointer;font:600 13px Inter,sans-serif}
+.imp-marina .ini-ag-top{display:flex;gap:12px;align-items:center;border:0;background:none;text-align:left;cursor:pointer;padding:2px 4px;color:#18251D;font-family:Inter,sans-serif}
+.imp-marina .ini-ag time{font-weight:800;font-size:22px;color:#15432B}.imp-marina .ini-ag-top span{display:flex;flex-direction:column;min-width:0}.imp-marina .ini-ag small{font:800 10px Inter,sans-serif;letter-spacing:.08em;color:#1F8F5A}.imp-marina .ini-ag b{font-size:15px}.imp-marina .ini-ag em{font-style:normal;font-size:12.5px;color:#607064}
+.imp-marina .ini-ag-bts{display:flex;gap:6px}.imp-marina .ini-ag-bts button{flex:1;min-height:42px;border-radius:12px;border:1px solid #CFE0D5;background:#EFF6F1;color:#15432B;font:700 13px Inter,sans-serif;cursor:pointer}
+.imp-marina .ini-erro{width:100%;display:flex;gap:8px;justify-content:flex-end;flex:none}.imp-marina .ini-erro button,.imp-marina .ini-ajuda{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid rgba(143,242,189,.3);background:rgba(255,255,255,.08);color:#D2F5E4;font:600 12px Inter,sans-serif;cursor:pointer;flex:none}
+.imp-marina .ini-ajuda{min-height:46px;width:100%}
+.imp-marina .ini-meio{min-height:180px}.imp-marina .ini-meio .orbe-btn{width:184px;height:184px}
+.imp-marina .aj-esc{display:flex;gap:6px}.imp-marina .aj-esc input{flex:1;min-width:0;min-height:46px;border-radius:10px;border:1px solid #CFE0D5;padding:0 10px}.imp-marina .aj-esc button{border:0;border-radius:10px;background:#1F6F43;color:#fff;font-weight:700;padding:0 14px;cursor:pointer}
+.imp-marina .ft .aj-fr{min-height:38px;border-radius:99px;border:1px solid #CFE0D5;background:#F4F9F6;color:#18251D;font:500 12.5px Inter,sans-serif;padding:0 12px;cursor:pointer;text-align:left}
+.navsub{display:flex;flex-direction:column;width:100%;gap:2px;margin-top:2px;animation:navabre .18s ease-out}@keyframes navabre{from{opacity:0;transform:translateY(-6px)}}.subnav .cont:empty{display:none}.side{overflow-y:auto;min-height:0}.side>*{flex-shrink:0}
+.imp-marina .carta:has(details.mn[open]){position:relative;z-index:60}
+.imp-marina:has(details.mn[open]) .dock{visibility:hidden}
+.imp-marina .mn-f{display:grid!important;grid-template-columns:1fr 1fr}.imp-marina .mn-f strong{grid-column:1/-1}.imp-marina .mn-f button{text-align:center!important;font-size:13.5px!important}
+.imp-marina .ed-bloco{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.imp-marina .ed-linha{display:flex;gap:4px;align-items:flex-start}.imp-marina .ed-linha textarea{flex:1;min-width:0;min-height:44px;border:2px solid #1F8F5A;border-radius:10px;padding:0 10px;font:500 14.5px Inter,sans-serif;background:#fff;color:#16241B;box-sizing:border-box;padding:10px;line-height:1.4;resize:none;field-sizing:content;max-height:150px}.imp-marina .ed-valor{align-self:flex-start;min-height:36px;margin:6px 0 2px;padding:0 12px;border-radius:999px;border:1px dashed #1F8F5A;background:#fff;color:#17573A;font:600 13px Inter,sans-serif;cursor:pointer}.imp-marina .carta.fechada .mais-linha{display:none}.fone.imp-marina .mz-concluir{display:none!important}.imp-marina .dk-acoes button.concluir{background:#1E6B3A!important;color:#fff!important;animation:mzPisca 1s ease-in-out infinite}.imp-marina .dk-acoes button.concluir small{font-size:11px;font-weight:800;letter-spacing:.02em}.imp-marina .dk-acoes button.concluido{color:#1E6B3A;background:#E8F4EC}@keyframes mzPisca{0%,100%{box-shadow:0 0 0 0 rgba(30,107,58,.55);filter:brightness(1)}50%{box-shadow:0 0 0 7px rgba(30,107,58,0);filter:brightness(1.45)}}.imp-marina .mzsw-atras{align-items:center;gap:8px;padding:0 8px;background:transparent}.imp-marina .mzsw-atras button{width:32px!important;height:32px!important;flex:none;border-radius:50%!important;padding:0!important;font:600 15px/1 Inter,sans-serif!important;background:#fff!important;color:#17573A!important;border:1px solid #CFE0D5!important;box-shadow:0 1px 3px rgba(16,40,24,.12)}.imp-marina .mzsw-atras button small{display:none}.imp-marina .mzsw-atras .mzsw-ed{color:#245E96!important;border-color:#C9DBEE!important;background:#F3F8FD!important}.imp-marina .mzsw-atras .mzsw-del{color:#B3261E!important;border-color:#F0CBC7!important;background:#FFF5F4!important}.imp-marina .mzsw .mzsw-frente{min-height:34px}.imp-marina .mzsw .mzsw-frente.aberta{transform:translateX(-168px)}.imp-marina .mzacts button{width:28px!important;height:28px!important;border-radius:50%!important;border:1px solid #DCE8DF!important;background:#F6FAF7!important;color:#2C6B48!important;opacity:1!important}.imp-marina .est-ed,.imp-marina .carta details.mn summary{flex:none;width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid #DCE8DF!important;background:#F6FAF7!important;color:#17573A!important;font:600 15px/1 Inter,sans-serif!important;display:flex;align-items:center;justify-content:center;cursor:pointer}.imp-marina .carta details.mn{margin-left:0!important}.imp-marina .est-ed{margin-left:auto}.imp-marina .mn-f button{border-radius:14px!important;border-color:#E1EAE4!important;background:#F8FBF9!important}.imp-marina .mn-f button.mn-del{color:#B3261E!important;background:#FFF5F4!important;border-color:#F0CBC7!important}.imp-marina .est-conf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:#FFF5F4;border:1px solid #F0CBC7;font:600 13px Inter,sans-serif;color:#7A1C16}.imp-marina .est-conf span{flex:1;min-width:120px}.imp-marina .est-conf button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #CFE0D5;background:#fff;color:#16241B;font:600 13px Inter,sans-serif;cursor:pointer}.imp-marina .est-conf button.sim{background:#B3261E;border-color:#B3261E;color:#fff}.imp-marina .desf-l{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #CFE0D5;background:#fff;color:#17573A;font:600 12px Inter,sans-serif;cursor:pointer}.imp-marina .mzacts{opacity:1!important}.imp-marina .mzsw-frente.aberta .mzacts button:not(.mzsw-ind){visibility:hidden}.imp-marina .carta>div:first-child{gap:4px!important}.imp-marina .carta:not(.fechada)>div:first-child{flex-wrap:nowrap!important}.imp-marina .carta>div:first-child>span{min-width:0;letter-spacing:.02em!important}.imp-marina .carta>div:first-child>button:last-child:not(.est-ed){flex:none;font-size:11.5px!important;padding:0 8px!important;white-space:nowrap}.imp-marina .carta .est-ed,.imp-marina .carta details.mn summary{width:30px!important;height:30px!important}.imp-marina.imp-marina .carta.fechada div.ed-bloco{display:block!important}.imp-marina.imp-marina .carta.fechada div.est-conf{display:flex!important}.imp-marina .mais-linha{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border-radius:10px;border:1.5px dashed #A9CBB6;background:#F6FAF7;color:#17573A;font:600 13.5px Inter,sans-serif;cursor:pointer}.imp-marina .mais-linha b{font-size:20px;line-height:1;font-weight:600}.imp-marina .mais-linha:active{background:#E3F1E8}.imp-marina .mzsw-esc[aria-label^="Editar a linha"]{display:inline-flex!important}
+.imp-marina .ed-linha button{flex:none;width:44px;min-height:44px;border-radius:10px;border:1px solid #CFE0D5;background:#fff;color:#46584C;font-size:18px;cursor:pointer}.imp-marina .ed-linha .ed-ok{background:#1F6F43;border-color:#1F6F43;color:#fff}
+.imp-marina .ed-frases summary{list-style:none;cursor:pointer;color:#1F6F43;font:600 12.5px Inter,sans-serif;min-height:32px;display:flex;align-items:center;gap:4px}.imp-marina .ed-frases summary::after{content:'▾'}.imp-marina .ed-frases[open] summary::after{content:'▴'}
+.imp-marina .ed-frases>input{width:100%;box-sizing:border-box;margin-bottom:4px}
+.imp-marina .ed-sug{display:flex;flex-direction:column;gap:4px}.imp-marina .ed-sug:empty{display:none}
+.imp-marina .ed-sug button{text-align:left;min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid #CFE0D5;background:#F4F9F6;font:500 13.5px/1.35 Inter,sans-serif;color:#16241B;cursor:pointer}.imp-marina .ed-sug small{display:block;color:#1F6F43;font-weight:700;font-size:11px}
+</style>
+</helmet>
+<sc-if value="{{ deslogado }}" hint-placeholder-val="{{ false }}">
+  <div class="login">
+    <section class="marca">
+      <svg class="leque" aria-hidden="true" width="620" height="560" viewBox="0 0 200 180" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M100 10L20 140M100 10l80 130M82 40q18 9 36 0M64 69q36 19 72 0M45 100q55 30 110 0M20 140q80 46 160 0"></path></svg>
+      <div class="palco"><canvas class="particulas" width="460" height="250" role="img" aria-label="Logo da clínica"></canvas>
+        <div style="display:flex;gap:14px;justify-content:center;font-size:12.5px"><button type="button" class="pl" onClick="{{ repetirLogo }}">↻ Ver de novo</button><label class="pl">Testar com o logo do cliente<input type="file" accept="image/*" onChange="{{ trocarLogo }}" hidden="{{ sim }}"></label></div></div>
+      <div style="position: relative">
+        <div style="font-size: 72px; font-weight: 300; line-height: 1; letter-spacing: -.02em">{{ relogio }}</div>
+        <div style="margin-top: 8px; font-size: 18px; color: #CFE8D8">{{ dataHoje }}</div>
+      </div>
+      <div class="selo" style="position: relative"><span><span class="{{ clsPonto }}"></span>{{ textoServidor }}</span><span>Computador: RECEPÇÃO-01</span><span>MClinic · exemplo</span></div>
+    </section>
+    <section class="entrada">
+      <div class="caixa">
+        <div><h1 style="margin: 0; font-size: 30px">{{ saudacao }}</h1><p style="margin: 6px 0 0; color: #5B6B60">Entre com o seu usuário e senha.</p></div>
+        <sc-if value="{{ fora_ }}" hint-placeholder-val="{{ false }}">
+          <div class="alerta" role="alert"><strong>Não foi possível conectar ao servidor. Avise o administrador.</strong><br>
+            <button type="button" class="liga" onClick="{{ religar }}">Tentar de novo</button> &nbsp; <button type="button" class="liga" onClick="{{ alternarInfo }}">{{ rotuloInfo }}</button>
+            <sc-if value="{{ verInfo }}" hint-placeholder-val="{{ false }}"><div>ERRO-REDE-01 · o computador SERVIDOR não respondeu. Confira se ele está ligado e se o cabo ou o Wi-Fi deste computador está conectado.</div></sc-if>
+          </div>
+        </sc-if>
+        <label class="rotulo">Usuário<span class="entra"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6"></path></svg><input value="{{ usuario }}" onChange="{{ mudarUsuario }}" onKeyDown="{{ teclaLogin }}" autocomplete="off"></span></label>
+        <label class="rotulo">Senha<span class="entra"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 11h12v10H6zM9 11V7a3 3 0 016 0v4"></path></svg><input type="{{ tipoSenha }}" value="exemplo" readOnly="{{ sim }}" onKeyDown="{{ teclaLogin }}" onKeyUp="{{ teclaCaps }}" autocomplete="off"><button type="button" onClick="{{ alternarSenha }}">{{ rotuloSenha }}</button></span></label>
+        <sc-if value="{{ capsLigado }}" hint-placeholder-val="{{ false }}"><div class="alerta caps" role="status">A tecla Caps Lock está ligada.</div></sc-if>
+        <sc-if value="{{ temErroLogin }}" hint-placeholder-val="{{ false }}"><div class="alerta" role="alert">{{ erroLogin }}</div></sc-if>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center">
+          <label style="display: flex; gap: 8px; align-items: center; font-size: 13px; min-height: 32px"><input type="checkbox" checked="{{ lembrar }}" onChange="{{ alternarLembrar }}" style="width: 18px; height: 18px">Lembrar meu usuário</label>
+          <button type="button" class="liga" onClick="{{ alternarAjuda }}">Esqueci a senha</button>
+        </div>
+        <sc-if value="{{ verAjuda }}" hint-placeholder-val="{{ false }}"><div class="alerta caps">Peça ao administrador uma senha provisória. No primeiro acesso você cria a sua.</div></sc-if>
+        <button type="button" class="pri" style="justify-content: center; min-height: 54px; font-size: 16px; border-radius: 14px" onClick="{{ entrar }}" disabled="{{ bloqueiaEntrar }}"><sc-if value="{{ entrando }}" hint-placeholder-val="{{ false }}"><span class="giro"></span></sc-if>{{ rotuloEntrar }}</button>
+      </div>
+      <div style="width: 100%; max-width: 400px; border-top: 1px dashed #C9D6CD; padding-top: 10px; font-size: 12px; color: #6B7D70">Só no protótipo: não digite senha. Use medica.exemplo, recepcao.exemplo ou admin.exemplo.<br><button type="button" class="liga" style="font-size: 12px" onClick="{{ simular }}">{{ rotuloSimular }}</button></div>
+    </section>
+  </div>
+</sc-if>
+<sc-if value="{{ logado }}" hint-placeholder-val="{{ true }}">
+<div class="app" onClick="{{ fora }}" onKeyDown="{{ atalho }}">
+  <nav class="side" aria-label="Menu principal">
+    <div style="font-weight: 700; font-size: 16px; padding: 2px 12px 16px">Nome da Clínica</div>
+    <sc-for list="{{ menuNav }}" as="m" hint-placeholder-count="5">
+      <div class="rel" style="flex-direction: column">
+        <button type="button" data-keep="1" class="{{ m.cls }}" aria-expanded="{{ m.aria }}" onClick="{{ m.ir }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ m.icone }}"></path></svg><span style="flex: 1">{{ m.texto }}</span><span>{{ m.seta }}</span></button>
+        <sc-if value="{{ m.temSub }}" hint-placeholder-val="{{ false }}">
+          <div class="navsub"><sc-for list="{{ m.subs }}" as="u" hint-placeholder-count="3"><button type="button" class="{{ u.cls }}" onClick="{{ u.ir }}">{{ u.texto }}<span class="cont">{{ u.n }}</span></button></sc-for></div>
+        </sc-if>
+        <sc-if value="{{ m.aberto }}" hint-placeholder-val="{{ false }}">
+          <div class="pop lado" data-keep="1"><sc-for list="{{ m.filhos }}" as="f" hint-placeholder-count="3"><button type="button" class="mi" onClick="{{ f.ir }}">{{ f.texto }}</button></sc-for></div>
+        </sc-if>
+      </div>
+    </sc-for>
+    <div style="margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 8px">
+      <button type="button" onClick="{{ verCelular }}" class="nav" style="justify-content: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.45)">📱 Celular da Dra.</button><span style="font-size: 11px; line-height: 1.4; color: #AFCDB9; padding: 0 4px">Atalho só do protótipo. No computador não existe.</span>
+      <button type="button" class="nav" style="justify-content: center" onClick="{{ sair }}">Sair</button>
+      <label for="perfil" style="font-size: 11px; color: #AFCDB9">Só no protótipo: ver como</label>
+      <select id="perfil" class="campo" style="color: #16241B" value="{{ perfil }}" onChange="{{ trocarPerfil }}"><option value="medica">Médica</option><option value="recepcao">Recepção</option><option value="admin">Administradora</option></select>
+    </div>
+  </nav>
+
+  <main class="main">
+    <sc-if value="{{ m.Inicio }}" hint-placeholder-val="{{ false }}"><div class="imp imp-inicio"><dc-import name="Inicio" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Agenda }}" hint-placeholder-val="{{ false }}"><div class="imp imp-agenda"><dc-import name="Agenda" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Pacientes }}" hint-placeholder-val="{{ false }}"><div class="imp imp-pacientes"><dc-import name="Pacientes" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Paciente }}" hint-placeholder-val="{{ false }}"><div class="imp imp-paciente"><dc-import name="Paciente" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Cadastro }}" hint-placeholder-val="{{ false }}"><div class="imp imp-cadastro"><dc-import name="Cadastro" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Medicos }}" hint-placeholder-val="{{ false }}"><div class="imp imp-medicos"><dc-import name="Medicos" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Exames }}" hint-placeholder-val="{{ false }}"><div class="imp imp-exames"><dc-import name="Exames" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Convenios }}" hint-placeholder-val="{{ false }}"><div class="imp imp-convenios"><dc-import name="Convenios" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Financeiro }}" hint-placeholder-val="{{ false }}"><div class="imp imp-financeiro"><dc-import name="Financeiro" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Configuracoes }}" hint-placeholder-val="{{ false }}"><div class="imp imp-configuracoes"><dc-import name="Configuracoes" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Integracoes }}" hint-placeholder-val="{{ false }}"><div class="imp imp-integracoes"><dc-import name="Integracoes" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Permissoes }}" hint-placeholder-val="{{ false }}"><div class="imp imp-permissoes"><dc-import name="Permissoes" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Usuarios }}" hint-placeholder-val="{{ false }}"><div class="imp imp-usuarios"><dc-import name="Usuarios" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Impressao }}" hint-placeholder-val="{{ false }}"><div class="imp imp-impressao"><dc-import name="Impressao" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.LaudoPagina1 }}" hint-placeholder-val="{{ false }}"><div class="imp imp-laudopagina1"><dc-import name="LaudoPagina1" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Portal }}" hint-placeholder-val="{{ false }}"><div class="imp imp-portal"><dc-import name="Portal" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.ImplantadorBanco }}" hint-placeholder-val="{{ false }}"><div class="imp imp-implantadorbanco"><dc-import name="ImplantadorBanco" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.InstaladorCliente }}" hint-placeholder-val="{{ false }}"><div class="imp imp-instaladorcliente"><dc-import name="InstaladorCliente" hint-size="100%,900px"></dc-import></div></sc-if>
+<sc-if value="{{ m.Marina }}" hint-placeholder-val="{{ false }}"><div class="imp"><p style="text-align:center;margin:12px 0 0;color:#5B6B60">A Marina no celular da médica (tela de 390 × 844)</p><div class="fone imp-marina"><dc-import name="Marina" hint-size="390px,844px"></dc-import></div></div></sc-if>
+<sc-if value="{{ outraTela }}" hint-placeholder-val="{{ false }}">
+      <div class="tela">
+        <div class="cab">
+          <div style="flex: 1 1 280px"><h1 style="margin: 0; font-size: 22px; text-transform: none; letter-spacing: 0; color: #16241B">{{ g.titulo }}</h1><p style="margin: 4px 0 0; color: #5B6B60; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 400">{{ g.dica }}</p></div>
+          <sc-for list="{{ g.botoes }}" as="b" hint-placeholder-count="1"><button type="button" class="{{ b.cls }}" onClick="{{ b.fn }}">{{ b.t }}</button></sc-for>
+        </div>
+        <div class="cartoes"><sc-for list="{{ g.cartoes }}" as="c" hint-placeholder-count="0"><button type="button" class="num" onClick="{{ c.fn }}"><span style="font-size: 12px; color: #5B6B60">{{ c.t }}</span><b>{{ c.n }}</b><span style="font-size: 12px; color: #6B7D70">{{ c.s }}</span></button></sc-for></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ g.abas }}" as="a" hint-placeholder-count="0"><button type="button" class="{{ a.cls }}" onClick="{{ a.fn }}">{{ a.t }}</button></sc-for></div>
+        <sc-if value="{{ g.temBusca }}" hint-placeholder-val="{{ false }}"><input class="campo" style="max-width: 420px" aria-label="Buscar" placeholder="Buscar…" value="{{ g.busca }}" onChange="{{ g.mudarBusca }}"></sc-if>
+        <div class="tabela">
+          <div class="linhas">
+            <sc-for list="{{ g.linhas }}" as="r" hint-placeholder-count="3"><button type="button" class="{{ r.cls }}" onClick="{{ r.fn }}"><strong style="min-width: 54px">{{ r.a }}</strong><span style="flex: 1 1 220px"><span style="display: block; font-weight: 600">{{ r.b }}</span><span style="display: block; font-size: 12px; color: #6B7D70">{{ r.c }}</span></span><span class="tag" style="{{ r.estilo }}">{{ r.d }}</span></button></sc-for>
+            <sc-if value="{{ g.vazio }}" hint-placeholder-val="{{ false }}"><div class="row" style="color: #6B7D70">Nada encontrado.</div></sc-if>
+          </div>
+          <sc-if value="{{ g.aberta }}" hint-placeholder-val="{{ false }}">
+            <aside class="gav">
+              <div style="display: flex; align-items: center; gap: 8px"><strong style="flex: 1; font-size: 17px">{{ g.gTitulo }}</strong><button type="button" class="tb" aria-label="Fechar" onClick="{{ g.fechar }}">✕</button></div>
+              <sc-for list="{{ g.falas }}" as="f" hint-placeholder-count="0"><div class="fala" style="{{ f.estilo }}">{{ f.t }}</div></sc-for>
+              <sc-for list="{{ g.campos }}" as="f" hint-placeholder-count="3"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #3C4B41">{{ f.t }}<input class="campo" value="{{ f.v }}" onChange="{{ f.mudar }}"></label></sc-for>
+              <sc-for list="{{ g.chaves }}" as="k" hint-placeholder-count="0"><label style="display: flex; gap: 10px; align-items: center; font-size: 13px; min-height: 32px"><input type="checkbox" checked="{{ k.v }}" onChange="{{ k.mudar }}" style="width: 18px; height: 18px">{{ k.t }}</label></sc-for>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end"><sc-for list="{{ g.acoes }}" as="b" hint-placeholder-count="2"><button type="button" class="{{ b.cls }}" onClick="{{ b.fn }}">{{ b.t }}</button></sc-for></div>
+            </aside>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ telaLista }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 24px; display: flex; flex-direction: column; gap: 10px; max-width: 1100px">
+        <h1 style="margin: 0; font-size: 22px">{{ listaTitulo }}</h1>
+        <p style="margin: 0 0 8px; color: #5B6B60">{{ listaDica }}</p>
+        <sc-for list="{{ linhasLista }}" as="r" hint-placeholder-count="2">
+          <div class="row">
+            <div style="flex: 1 1 240px"><strong>{{ r.nome }}</strong><div style="font-size: 12px; color: #6B7D70">{{ r.exame }} · nasc. {{ r.nasc }}</div></div>
+            <span class="tag" style="{{ r.tagEstilo }}">{{ r.tag }}</span>
+            <sc-if value="{{ r.podeAbrir }}" hint-placeholder-val="{{ true }}"><button type="button" class="tb" onClick="{{ r.abrir }}">Abrir laudo</button></sc-if>
+            <button type="button" data-keep="1" class="tb line" onClick="{{ r.ver }}">Ver e imprimir</button>
+            <sc-if value="{{ r.aEntregar }}" hint-placeholder-val="{{ true }}">
+              <button type="button" data-keep="1" class="pri" onClick="{{ r.zap }}">Enviar por WhatsApp</button>
+              <button type="button" data-keep="1" class="tb line" onClick="{{ r.maos }}">Entregue em mãos</button>
+            </sc-if>
+            <sc-if value="{{ r.temPedido }}" hint-placeholder-val="{{ false }}"><button type="button" class="tb" title="Tirar o pedido de impressão" aria-label="Tirar o pedido de impressão" onClick="{{ r.tirar }}">✕</button></sc-if>
+            <sc-if value="{{ r.temComp }}" hint-placeholder-val="{{ false }}">
+              <div style="flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid #E5ECE7; padding-top: 10px; font-size: 13px">
+                <strong style="color: #123F22">{{ r.status }}</strong><span style="color: #5B6B60">{{ r.prova }}</span>
+                <sc-if value="{{ r.temMsg }}" hint-placeholder-val="{{ false }}"><button type="button" class="tb" style="margin-left: auto" onClick="{{ r.alternarMsg }}">{{ r.rotuloMsg }}</button></sc-if>
+                <sc-if value="{{ r.msgAberta }}" hint-placeholder-val="{{ false }}"><div style="flex: 1 1 100%; background: #E2F5D9; border-radius: 12px 12px 4px 12px; padding: 10px 14px; line-height: 1.5"><sc-if value="{{ r.comPdf }}" hint-placeholder-val="{{ false }}"><div class="anexo"><b>PDF</b>{{ r.anexo }}</div></sc-if>{{ r.msg }}</div></sc-if>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <sc-if value="{{ listaVazia }}" hint-placeholder-val="{{ false }}"><div class="row" style="color: #6B7D70">Nada por aqui agora.</div></sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ telaLaudo }}" hint-placeholder-val="{{ true }}">
+      <header class="top">
+        <div class="lin1">
+          <sc-for list="{{ fila }}" as="p" hint-placeholder-count="2"><button type="button" class="{{ p.cls }}" onClick="{{ p.abrir }}"><strong>{{ p.nome }}</strong><span style="color: #5B6B60">{{ p.situacao }}</span></button></sc-for>
+          <button type="button" class="tb" aria-label="Passar o paciente aberto para antes na fila" title="Antes na fila" onClick="{{ filaAntes }}">‹</button>
+          <button type="button" class="tb" aria-label="Passar o paciente aberto para depois na fila" title="Depois na fila" onClick="{{ filaDepois }}">›</button>
+        </div>
+
+        <div class="lin2">
+          <div style="flex: 1 1 300px; min-width: 0">
+            <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px"><strong style="font-size: 19px">{{ paciente }}</strong><span style="color: #5B6B60">{{ idade }} · nasc. <strong>{{ nascimento }}</strong></span></div>
+            <div style="font-size: 12px; color: #6B7D70">{{ ficha }}</div>
+            <sc-if value="{{ temParecido }}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size: 12px; font-weight: 700; color: #A0321F">{{ parecido }}</div></sc-if>
+          </div>
+          <div aria-label="Andamento do laudo" style="display: flex; gap: 4px; font-size: 12px"><sc-for list="{{ passos }}" as="q" hint-placeholder-count="4"><span style="{{ q.estilo }}">{{ q.texto }}</span></sc-for></div>
+          <span style="font-size: 12px; color: #1C6436; font-weight: 600">{{ salvo }}</span>
+          <sc-if value="{{ temSecundario }}" hint-placeholder-val="{{ false }}"><button type="button" class="tb line" onClick="{{ pedirReabrir }}">{{ rotuloReabrir }}</button></sc-if>
+          <sc-if value="{{ temBotao }}" hint-placeholder-val="{{ true }}"><button type="button" class="pri" onClick="{{ acao }}">✓ {{ botao }}</button></sc-if>
+        </div>
+
+        <sc-if value="{{ atendendo }}" hint-placeholder-val="{{ true }}">
+          <div class="lin3">
+            <div class="seg" aria-label="Exames"><sc-for list="{{ exames }}" as="a" hint-placeholder-count="2"><button type="button" class="{{ a.cls }}" onClick="{{ a.abrir }}" title="{{ a.dica }}">{{ a.texto }}</button></sc-for></div>
+            <div class="abas" role="tablist" aria-label="Partes do laudo"><sc-for list="{{ secoes }}" as="c" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{ c.on }}" class="{{ c.cls }}" onClick="{{ c.abrir }}">{{ c.texto }}</button></sc-for></div>
+            <div class="dirg">
+            <div class="pag" title="Espaço usado na folha"><i style="width: 32px"><i style="{{ barra }}"></i></i>{{ paginas }}</div>
+            <div class="rel"><button type="button" data-keep="1" class="tb soft" onClick="{{ abrirModelo }}" disabled="{{ fechado }}">{{ modeloNome }} ▾</button>
+              <sc-if value="{{ menuModelo }}" hint-placeholder-val="{{ false }}"><div class="pop dir" data-keep="1"><div class="cab">Trocar modelo</div><sc-for list="{{ modelos }}" as="m" hint-placeholder-count="3"><button type="button" class="{{ m.cls }}" onClick="{{ m.usar }}">{{ m.nome }}<span class="s">{{ m.marca }}</span></button></sc-for><div class="sep"></div><div class="cab">Dá para desfazer</div></div></sc-if></div>
+            <button type="button" class="tb" aria-label="Desfazer (Ctrl+Z)" title="Desfazer (Ctrl+Z)" onClick="{{ desfazer }}" disabled="{{ semDesfazer }}">↶</button>
+            <button type="button" data-keep="1" class="tb line" onClick="{{ abrirComparar }}" title="Comparar com exames anteriores">⇆ Comparar <span style="color: #6B7D70">2</span></button>
+            <button type="button" data-keep="1" class="tb line" onClick="{{ abrirPrevia }}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z"></path></svg>Ver prévia</button>
+            <sc-if value="{{ entrega }}" hint-placeholder-val="{{ false }}">
+              <div class="rel"><button type="button" data-keep="1" class="tb soft" onClick="{{ abrirEnvio }}">Envio ▾</button>
+                <sc-if value="{{ menuEnvio }}" hint-placeholder-val="{{ false }}"><div class="pop dir" data-keep="1"><div class="cab">{{ situacaoEnvio }}</div><button type="button" class="mi" onClick="{{ pedirLink }}">Enviar link pelo WhatsApp</button><button type="button" class="mi" onClick="{{ pedirPdf }}">Enviar PDF pelo WhatsApp</button><button type="button" class="mi" onClick="{{ guardarPdf }}">Guardar PDF na pasta</button><div class="sep"></div><button type="button" class="mi perigo" onClick="{{ tirarLink }}">Tirar link do ar</button></div></sc-if></div>
+            </sc-if>
+            <div class="rel"><button type="button" data-keep="1" class="tb" aria-label="Mais opções" title="Mais opções" onClick="{{ abrirMais }}">⋯</button>
+              <sc-if value="{{ menuMais }}" hint-placeholder-val="{{ false }}">
+                <div class="pop dir" data-keep="1">
+                  <div class="rel" style="display: flex"><button type="button" class="mi" onClick="{{ subImprimir }}" onMouseEnter="{{ subImprimirH }}">Imprimir<span class="s">▸</span></button>
+                    <sc-if value="{{ sImprimir }}" hint-placeholder-val="{{ false }}"><div class="pop esq"><button type="button" class="mi" onClick="{{ imprimir }}" disabled="{{ aberto }}">{{ rotuloImprimir }}</button><button type="button" class="mi" onClick="{{ pdfTodos }}" disabled="{{ aberto }}">PDF com todos os laudos</button><sc-if value="{{ aberto }}" hint-placeholder-val="{{ true }}"><div class="cab">Libera depois de "pronto"</div></sc-if><div class="sep"></div><div class="cab">Impressora</div><sc-for list="{{ impressoras }}" as="i" hint-placeholder-count="2"><button type="button" class="{{ i.cls }}" onClick="{{ i.usar }}">{{ i.nome }}<span class="s">{{ i.marca }}</span></button></sc-for></div></sc-if></div>
+                  <button type="button" class="mi" onClick="{{ alternarLivre }}" onMouseEnter="{{ semSub }}" disabled="{{ fechado }}">{{ rotuloLivre }}</button>
+                  <div class="rel" style="display: flex"><button type="button" class="mi" onClick="{{ subHist }}" onMouseEnter="{{ subHistH }}">Histórico<span class="s">▸</span></button>
+                    <sc-if value="{{ sHist }}" hint-placeholder-val="{{ false }}"><div class="pop esq"><sc-for list="{{ historico }}" as="h" hint-placeholder-count="3"><div style="padding: 6px 10px; font-size: 12px; white-space: nowrap">{{ h }}</div></sc-for></div></sc-if></div>
+                </div>
+              </sc-if></div>
+            </div>
+          </div>
+        </sc-if>
+      </header>
+
+      <sc-if value="{{ esperando }}" hint-placeholder-val="{{ false }}">
+        <div class="cartao" style="margin: 24px; max-width: 620px"><strong style="font-size: 20px">{{ paciente }} está aguardando</strong><span>Chegou às 09:12 · Urgência · Mamas · Particular</span><span style="color: #5B6B60">Abrir só mostra o paciente. Ao começar, a recepção vê "Atendendo" na Agenda e no Início.</span></div>
+      </sc-if>
+
+      <sc-if value="{{ atendendo }}" hint-placeholder-val="{{ true }}">
+        <div class="body">
+          <aside class="rail" aria-label="Estruturas">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 4px 6px 0"><strong>Estruturas</strong><span style="font-size: 12px; color: #6B7D70">{{ revisadas }}</span></div>
+            <div style="height: 4px; margin: 4px 6px 8px; border-radius: 2px; background: #E3E9E5"><div style="{{ progresso }}"></div></div>
+            <sc-for list="{{ indice }}" as="n" hint-placeholder-count="3">
+              <div class="{{ n.cls }}" draggable="true" onDragStart="{{ n.pegar }}" onDragOver="{{ n.sobre }}" onDrop="{{ n.soltar }}">
+                <button type="button" class="{{ n.bolaCls }}" aria-label="{{ n.rotuloBola }}" title="{{ n.rotuloBola }}" onClick="{{ n.revisar }}">{{ n.bola }}</button>
+                <button type="button" style="flex: 1 1 0; min-width: 0; min-height: 40px; text-align: left; padding: 0 6px" onClick="{{ n.ir }}"><span style="display: block; font-size: 13px; font-weight: 600">{{ n.nome }}</span><span style="{{ n.subEstilo }}">{{ n.sub }}</span></button>
+                <div class="rel"><button type="button" data-keep="1" class="{{ n.maisCls }}" aria-label="{{ n.rotuloMais }}" onClick="{{ n.menu }}">⋯</button>
+                  <sc-if value="{{ n.menuAberto }}" hint-placeholder-val="{{ false }}">
+                    <div class="pop lado" data-keep="1">
+                      <div style="padding: 4px"><input class="campo" style="width: 100%; min-height: 36px" aria-label="Nome da estrutura" value="{{ n.nome }}" onChange="{{ n.renomear }}" disabled="{{ fechado }}"></div>
+                      <button type="button" class="mi" onClick="{{ n.novaLinha }}" onMouseEnter="{{ semSub }}" disabled="{{ fechado }}">Adicionar linha</button>
+                      <button type="button" class="mi" onClick="{{ n.imprimir }}" onMouseEnter="{{ semSub }}" disabled="{{ fechado }}">{{ n.rotuloImprimir }}</button>
+                      <button type="button" class="mi" onClick="{{ n.abaixo }}" disabled="{{ fechado }}">Nova estrutura abaixo</button>
+                      <div class="sep"></div>
+                      <button type="button" class="mi perigo" onClick="{{ n.remover }}" disabled="{{ fechado }}">Remover</button>
+                    </div>
+                  </sc-if></div>
+              </div>
+            </sc-for>
+            <div class="sep"></div>
+            <sc-if value="{{ aberto }}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="mi" onClick="{{ proxima }}" disabled="{{ todasRevisadas }}">Próxima a revisar<span class="s">→</span></button>
+              <button type="button" class="mi" onClick="{{ estruturaFim }}">+ Nova estrutura</button>
+            </sc-if>
+            <sc-if value="{{ temFoco }}" hint-placeholder-val="{{ false }}"><button type="button" class="pill" onClick="{{ verTodas }}">Mostrar todas</button></sc-if>
+          </aside>
+
+          <div class="meio">
+            <sc-if value="{{ temSugestao }}" hint-placeholder-val="{{ true }}">
+              <div class="marina" role="group" aria-label="Sugestão da Marina">
+                <span style="flex: 1 1 260px"><strong>Marina · Rins:</strong> Cálculo no rim <mark style="background: #FFE08A; font-weight: 700">esquerdo</mark> medindo <mark style="background: #FFE08A; font-weight: 700">0,4 cm</mark>.</span>
+                <button type="button" class="tb line" onClick="{{ confirmarSug }}">✓ Incluir</button>
+                <button type="button" class="tb" onClick="{{ ensinarSug }}">Incluir e ensinar</button>
+                <button type="button" class="tb" data-keep="1" onClick="{{ editarSug }}">Editar</button>
+                <button type="button" class="tb" aria-label="Rejeitar sugestão" title="Rejeitar" onClick="{{ rejeitarSug }}">✕</button>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ verFolha }}" hint-placeholder-val="{{ true }}">
+              <article class="folha" aria-label="Folha do laudo">
+                <h2 style="margin: 0; text-align: center; font-size: 18px">{{ titulo }}</h2>
+                <p style="margin: 0 0 14px; text-align: center; color: #6B7D70; font-size: 13px">{{ tecnica }}</p>
+                <sc-if value="{{ livre }}" hint-placeholder-val="{{ false }}"><textarea class="area" rows="18" aria-label="Texto livre do laudo" value="{{ textoLivre }}" onChange="{{ mudarLivre }}" readOnly="{{ fechado }}"></textarea></sc-if>
+                <sc-if value="{{ comEstrutura }}" hint-placeholder-val="{{ true }}">
+                  <sc-for list="{{ estruturas }}" as="e" hint-placeholder-count="3">
+                    <section id="{{ e.id }}" class="{{ e.cls }}" onDragOver="{{ e.sobre }}" onDrop="{{ e.soltar }}">
+                      <div style="display: flex; align-items: center; gap: 8px; min-height: 36px">
+                        <button type="button" data-keep="1" onClick="{{ e.focar }}" title="Focar só nesta estrutura" style="text-align: left"><h3>{{ e.nome }}</h3></button>
+                        <span style="font-size: 12px; color: #1C6436">{{ e.marca }}</span>
+                        <sc-if value="{{ e.recolhida }}" hint-placeholder-val="{{ false }}"><button type="button" data-keep="1" style="flex: 1 1 0; min-width: 0; text-align: left; color: #6B7D70; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis" onClick="{{ e.focar }}">{{ e.resumo }}</button></sc-if>
+                        <span class="grow"></span>
+                        <button type="button" class="{{ e.quietoCls }}" aria-label="{{ e.rotuloRecolher }}" title="{{ e.rotuloRecolher }}" onClick="{{ e.recolher }}">{{ e.seta }}</button>
+                      </div>
+                      <sc-for list="{{ e.linhas }}" as="l" hint-placeholder-count="2">
+                        <div onDragOver="{{ l.sobre }}" onDrop="{{ l.soltar }}" style="{{ l.guia }}">
+                          <sc-if value="{{ l.lendo }}" hint-placeholder-val="{{ true }}">
+                            <div class="lin">
+                              <span class="pega" aria-hidden="true" title="Arraste para mudar a ordem" draggable="true" onDragStart="{{ l.pegar }}" onDragEnd="{{ l.largar }}">⠿</span>
+                              <sc-if value="{{ l.simples }}" hint-placeholder-val="{{ true }}"><button type="button" data-keep="1" class="txt" style="{{ l.estilo }}" onClick="{{ l.editar }}">{{ l.texto }}</button></sc-if>
+                              <sc-if value="{{ l.comCampo }}" hint-placeholder-val="{{ false }}"><div class="txt" data-keep="1" style="{{ l.estilo }}" onClick="{{ l.editarFora }}"><sc-for list="{{ l.partes }}" as="q" hint-placeholder-count="2"><span>{{ q.texto }}</span><sc-if value="{{ q.campo }}" hint-placeholder-val="{{ false }}"><input class="valor" aria-label="Medida ou lado" placeholder="__" value="{{ q.valor }}" onChange="{{ q.mudar }}" readOnly="{{ fechado }}"></sc-if></sc-for></div></sc-if>
+                              <sc-if value="{{ aberto }}" hint-placeholder-val="{{ true }}"><div class="acoes"><button type="button" aria-label="Subir linha" title="Subir" onClick="{{ l.subir }}">↑</button><button type="button" aria-label="Descer linha" title="Descer" onClick="{{ l.descer }}">↓</button><button type="button" data-keep="1" aria-label="Editar linha" title="Editar" onClick="{{ l.editar }}">✎</button><button type="button" aria-label="Tirar linha" title="Tirar (dá para desfazer)" onClick="{{ l.excluir }}">✕</button></div></sc-if>
+                            </div>
+                          </sc-if>
+                          <sc-if value="{{ l.editando }}" hint-placeholder-val="{{ false }}">
+                            <div class="ed" data-keep="1">
+                              <textarea id="editor" rows="2" aria-label="Texto da linha" placeholder="Escreva a frase. Use _ onde entra uma medida." value="{{ l.valorTexto }}" onChange="{{ l.mudar }}" onKeyDown="{{ l.tecla }}"></textarea>
+                              <sc-if value="{{ l.temSug }}" hint-placeholder-val="{{ false }}"><div style="border-top: 1px solid #E6ECE8; display: flex; flex-direction: column"><sc-for list="{{ l.sugestoes }}" as="g" hint-placeholder-count="3"><button type="button" class="{{ g.cls }}" onClick="{{ g.usar }}">{{ g.texto }}</button></sc-for></div></sc-if>
+                              <div class="pe"><span style="padding-left: 6px">Enter confirma · Esc fecha</span><span class="grow"></span>
+                                <button type="button" class="tb" onClick="{{ l.alternarImp }}">{{ l.rotuloImp }}</button>
+                                <button type="button" class="tb" onClick="{{ l.considerar }}" title="Incluir uma consideração abaixo">+ Consideração</button>
+                                <button type="button" class="tb" onClick="{{ l.guardar }}" title="Guardar como frase pronta">★</button>
+                                <button type="button" class="tb soft" onClick="{{ l.fechar }}">✓ Ok</button></div>
+                            </div>
+                          </sc-if>
+                        </div>
+                      </sc-for>
+                      <sc-if value="{{ e.podeAdicionar }}" hint-placeholder-val="{{ true }}"><button type="button" data-keep="1" class="add" aria-label="{{ e.rotuloAdd }}" title="{{ e.rotuloAdd }}" onClick="{{ e.novaLinha }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button></sc-if>
+                    </section>
+                  </sc-for>
+                </sc-if>
+              </article>
+            </sc-if>
+
+            <sc-if value="{{ abaMedidas }}" hint-placeholder-val="{{ false }}">
+              <div class="folha"><strong style="font-size: 16px">Medidas e lados</strong>
+                <sc-for list="{{ medidas }}" as="d" hint-placeholder-count="2"><div class="res" style="line-height: 2.2"><h3 style="margin: 0; font-size: 12px; color: #123F22">{{ d.estrutura }}</h3><div><sc-for list="{{ d.partes }}" as="q" hint-placeholder-count="2"><span>{{ q.texto }}</span><sc-if value="{{ q.campo }}" hint-placeholder-val="{{ false }}"><input class="valor" aria-label="Valor" placeholder="__" value="{{ q.valor }}" onChange="{{ q.mudar }}" readOnly="{{ fechado }}"></sc-if></sc-for></div></div></sc-for>
+                <sc-if value="{{ semMedidas }}" hint-placeholder-val="{{ false }}"><span style="color: #5B6B60">Este laudo não tem medidas.</span></sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ comResumo }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+                <section class="cartao" style="flex: 1 1 380px; gap: 0" aria-label="Resumo do laudo">
+                  <h4 style="padding-bottom: 8px">Resumo do laudo · clique para corrigir</h4>
+                  <sc-for list="{{ resumo }}" as="r" hint-placeholder-count="3"><button type="button" class="res" onClick="{{ r.ir }}"><h3 style="margin: 0; font-size: 12px; color: #123F22">{{ r.nome }}</h3><div><sc-for list="{{ r.linhas }}" as="l" hint-placeholder-count="2"><p><sc-for list="{{ l.partes }}" as="q" hint-placeholder-count="2"><span>{{ q.texto }}</span><sc-if value="{{ q.campo }}" hint-placeholder-val="{{ false }}"><b>{{ q.valor }}</b></sc-if></sc-for></p></sc-for></div></button></sc-for>
+                </section>
+                <sc-if value="{{ abaConclusao }}" hint-placeholder-val="{{ false }}">
+                  <section class="cartao" style="flex: 1 1 340px">
+                    <h4>Conclusão</h4>
+                    <textarea class="area" rows="7" maxlength="600" aria-label="Conclusão" placeholder="Escreva a conclusão" value="{{ conclusao }}" onChange="{{ mudarConclusao }}" readOnly="{{ fechado }}"></textarea>
+                    <span style="font-size: 12px; color: #6B7D70; text-align: right">{{ contador }}</span>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ sugConclusao }}" as="g" hint-placeholder-count="2"><button type="button" class="pill" onClick="{{ g.usar }}">+ {{ g.texto }}</button></sc-for></div>
+                  </section>
+                </sc-if>
+                <sc-if value="{{ abaObs }}" hint-placeholder-val="{{ false }}">
+                  <section class="cartao" style="flex: 1 1 340px">
+                    <h4>No início do laudo</h4><textarea class="area" rows="4" aria-label="Consideração no início do laudo" placeholder="Opcional" value="{{ ini }}" onChange="{{ mudarIni }}" readOnly="{{ fechado }}"></textarea>
+                    <h4>Antes da conclusão</h4><textarea class="area" rows="4" aria-label="Consideração antes da conclusão" placeholder="Opcional" value="{{ fim }}" onChange="{{ mudarFim }}" readOnly="{{ fechado }}"></textarea>
+                  </section>
+                </sc-if>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{ vendoPrevia }}" hint-placeholder-val="{{ false }}">
+    <div class="fundo"><div class="prev" data-keep="1" role="dialog" aria-modal="true" aria-label="Prévia do laudo">
+      <header>
+        <div style="flex: 1 1 200px"><strong style="font-size: 15px">Prévia do laudo</strong><div style="font-size: 12px; color: #6B7D70">{{ paciente }} · {{ exameNome }} · {{ situacaoPrevia }}</div></div>
+        <sc-if value="{{ podeEditar }}" hint-placeholder-val="{{ true }}"><button type="button" class="tb" onClick="{{ fecharPainel }}">✎ Voltar e editar</button></sc-if>
+        <button type="button" class="tb line" onClick="{{ pdf }}" disabled="{{ aberto }}">PDF</button>
+        <button type="button" class="pri" onClick="{{ imprimir }}" disabled="{{ aberto }}">Imprimir</button>
+        <button type="button" class="tb" aria-label="Fechar a prévia" title="Fechar (Esc)" onClick="{{ fecharPainel }}">✕</button>
+      </header>
+      <div class="rolo">
+        <article class="papel">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border-bottom: 3px solid #123F22; padding-bottom: 12px">
+            <div style="width: 56px; height: 56px; border: 1.5px dashed #8FA397; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #6B7D70">LOGO</div>
+            <div style="flex: 1 1 200px"><div style="font-size: 20px; font-weight: 800; color: #123F22">Nome da Clínica</div><div style="font-size: 12px; color: #555">Endereço da clínica · telefone</div></div>
+            <div style="text-align: right; font-size: 12px; color: #555"><strong style="color: #111">Dra. Nome da Médica</strong><br>CRM 00000 / RN</div>
+          </div>
+          <div class="dados"><div><strong>Paciente:</strong> {{ paciente }}</div><div><strong>Nascimento:</strong> {{ nascimento }} ({{ idade }})</div><div><strong>Data:</strong> 22/12/2026</div><div><strong>Solicitante:</strong> {{ solicitante }}</div></div>
+          <div style="text-align: center; margin-top: 6px"><strong style="font-size: 15px">{{ titulo }}</strong><div style="font-size: 12px; color: #555">{{ tecnica }}</div></div>
+          <sc-if value="{{ livre }}" hint-placeholder-val="{{ false }}"><div style="white-space: pre-line">{{ textoLivre }}</div></sc-if>
+          <sc-if value="{{ comEstrutura }}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{ temIni }}" hint-placeholder-val="{{ false }}"><p>{{ ini }}</p></sc-if>
+            <sc-for list="{{ resumo }}" as="r" hint-placeholder-count="3"><section><h5>{{ r.nome }}</h5><sc-for list="{{ r.linhas }}" as="l" hint-placeholder-count="2"><p><sc-for list="{{ l.partes }}" as="q" hint-placeholder-count="2"><span>{{ q.texto }}</span><sc-if value="{{ q.campo }}" hint-placeholder-val="{{ false }}"><span>{{ q.valor }}</span></sc-if></sc-for></p></sc-for></section></sc-for>
+            <sc-if value="{{ temFim }}" hint-placeholder-val="{{ false }}"><p>{{ fim }}</p></sc-if>
+            <sc-if value="{{ temConclusao }}" hint-placeholder-val="{{ true }}"><section style="border-left: 4px solid #123F22; background: #F3F6F4; padding: 8px 14px; margin-top: 6px"><h5 style="margin-top: 0">CONCLUSÃO</h5><p style="white-space: pre-line">{{ conclusao }}</p></section></sc-if>
+          </sc-if>
+          <div style="margin-top: auto; padding-top: 40px; align-self: center; text-align: center; min-width: 260px; font-size: 12px"><div style="border-top: 1px solid #111; padding-top: 4px"><strong>Dra. Nome da Médica</strong><br>CRM 00000 / RN</div></div>
+        </article>
+      </div>
+    </div></div>
+  </sc-if>
+  <sc-if value="{{ comparando }}" hint-placeholder-val="{{ false }}">
+    <div class="fundo lat"><div class="gaveta" data-keep="1" role="dialog" aria-label="Comparar com anteriores">
+      <div style="display: flex; align-items: center"><strong style="font-size: 16px">Comparar</strong><span class="grow"></span><button type="button" class="tb" aria-label="Fechar" onClick="{{ fecharPainel }}">✕</button></div>
+      <div class="cartao"><h4>Este laudo · agora</h4><div style="white-space: pre-line; line-height: 1.6">{{ paginaTexto }}</div></div>
+      <div class="cartao"><h4>Anterior · 12/03/2026</h4><span style="line-height: 1.6">Fígado de dimensões normais. Rim direito com cisto simples medindo 0,4 cm.</span></div>
+    </div></div>
+  </sc-if>
+
+  <sc-if value="{{ temDialogo }}" hint-placeholder-val="{{ false }}">
+    <div class="fundo"><div class="modal" data-keep="1" role="dialog" aria-modal="true">
+      <sc-if value="{{ reabrindo }}" hint-placeholder-val="{{ false }}">
+        <strong style="font-size: 17px">Motivo para reabrir</strong><span style="color: #5B6B60">Fica registrado. Pelo menos 5 letras.</span>
+        <input class="campo" aria-label="Motivo" value="{{ motivo }}" onChange="{{ mudarMotivo }}">
+        <div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" class="tb" onClick="{{ cancelar }}">Cancelar</button><button type="button" class="pri" disabled="{{ motivoCurto }}" onClick="{{ reabrir }}">Reabrir</button></div>
+      </sc-if>
+      <sc-if value="{{ assinando }}" hint-placeholder-val="{{ false }}">
+        <strong style="font-size: 17px">Conferir antes de assinar</strong><span>{{ paciente }} · nascimento <strong>{{ nascimento }}</strong></span>
+        <sc-for list="{{ conferir }}" as="c" hint-placeholder-count="2"><label style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid #DCE4DE; border-radius: 10px"><input type="checkbox" checked="{{ c.ok }}" onChange="{{ c.marcar }}" style="width: 20px; height: 20px"><span><strong>{{ c.exame }}</strong><br>Lados e medidas: <mark style="background: #FFE08A">{{ c.achados }}</mark></span></label></sc-for>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px"><input class="campo" style="flex: 1 1 180px" aria-label="CPF da médica" placeholder="CPF da médica"><input class="campo" style="flex: 1 1 180px" aria-label="Código do app do certificado" placeholder="Código do app"></div>
+        <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><button type="button" class="tb" onClick="{{ cancelar }}">Voltar</button><button type="button" class="tb line" disabled="{{ faltaConferir }}" onClick="{{ assinar }}">Assinar no papel</button><button type="button" class="pri" disabled="{{ faltaConferir }}" onClick="{{ assinar }}">Assinar com certificado</button></div>
+      </sc-if>
+      <sc-if value="{{ enviando }}" hint-placeholder-val="{{ false }}">
+        <strong style="font-size: 17px">Enviar para esta pessoa?</strong><span>{{ paciente }} · nascimento {{ nascimento }}<br>WhatsApp <strong>{{ telefone }}</strong> · vai {{ comoVai }}</span>
+        <div style="background: #E2F5D9; border-radius: 12px 12px 4px 12px; padding: 10px 14px; font-size: 13px; line-height: 1.5"><sc-if value="{{ vaiPdf }}" hint-placeholder-val="{{ true }}"><div class="anexo"><b>PDF</b>{{ anexo }}</div></sc-if>{{ previaMsg }}</div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" class="tb" onClick="{{ cancelar }}">Cancelar</button><button type="button" class="pri" onClick="{{ enviar }}">É essa pessoa: enviar</button></div>
+      </sc-if>
+      <sc-if value="{{ entregando }}" hint-placeholder-val="{{ false }}">
+        <strong style="font-size: 17px">Entregar em mãos</strong><span>{{ paciente }} · nascimento <strong>{{ nascimento }}</strong></span>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Quem recebeu? (deixe em branco se foi o próprio paciente)<input class="campo" value="{{ quem }}" onChange="{{ mudarQuem }}"></label>
+        <div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" class="tb" onClick="{{ cancelar }}">Cancelar</button><button type="button" class="pri" onClick="{{ entregarMaos }}">Confirmar entrega</button></div>
+      </sc-if>
+    </div></div>
+  </sc-if>
+
+  <sc-if value="{{ temAviso }}" hint-placeholder-val="{{ false }}">
+    <div class="toast" role="status" data-keep="1"><span>{{ aviso }}</span><sc-if value="{{ perguntaImpressao }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ saiu }}">Saiu certinho</button><button type="button" onClick="{{ naoSaiu }}">Não saiu</button></sc-if><sc-if value="{{ podeDesfazerAviso }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ desfazer }}">Desfazer</button></sc-if><button type="button" aria-label="Fechar aviso" onClick="{{ fecharAviso }}">✕</button></div>
+  </sc-if>
+</div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":900}}'>
+const L = (t, conc) => ({ t, v: [], imp: true, conc: conc || '' });
+const E = (nome, linhas) => ({ nome, linhas, rev: false, imp: true });
+const ABD = () => [
+  E('FÍGADO', [L('Fígado de dimensões normais, contornos regulares e ecotextura homogênea.'), L('Lobo direito medindo __ cm.')]),
+  E('VESÍCULA BILIAR', [L('Vesícula biliar de paredes finas, sem cálculos.')]),
+  E('RINS', [L('Rins tópicos, de dimensões normais, sem dilatação.'), L('Cisto simples no rim __ medindo __ cm.', 'Cisto renal simples.')])
+];
+const EX = (nome, titulo, tecnica, est, conclusao) => ({ nome, titulo, tecnica, est, conclusao, st: 'rasc', modelo: 'Padrão', livre: false, textoLivre: '', ini: null, fim: null, impresso: false });
+const BANCO = {
+  'FÍGADO': ['Fígado de dimensões normais, contornos regulares e ecotextura homogênea.', 'Fígado com aumento difuso da ecogenicidade, compatível com esteatose grau __.', 'Lobo direito medindo __ cm.', 'Cisto simples no lobo __ do fígado, medindo __ cm.', 'Sem lesões focais.', 'Esteatose hepática leve (grau I).'],
+  'VESÍCULA BILIAR': ['Vesícula biliar de paredes finas, sem cálculos.', 'Vesícula biliar com cálculo móvel medindo __ cm.', 'Vesícula biliar não visualizada (colecistectomia).', 'Vias biliares sem dilatação.', 'Paredes espessadas, medindo __ mm.', 'Lama biliar.'],
+  'RINS': ['Rins tópicos, de dimensões normais, sem dilatação.', 'Cisto simples no rim __ medindo __ cm.', 'Cálculo no rim __ medindo __ cm.', 'Dilatação pielocalicinal no rim __.']
+};
+const GERAL = ['De aspecto ecográfico habitual.', 'Dimensões normais, contornos regulares.', 'Não visualizado por interposição gasosa.'];
+const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const buscar = (lista, texto, usadas) => {
+  const p = norm(texto).split(/\s+/).filter(Boolean);
+  return lista.filter((f) => f !== texto && !usadas.includes(f) && p.every((w) => norm(f).includes(w))).slice(0, 4);
+};
+const cheio = (l) => l.t.split(/_+/).map((p, i, a) => p + (i < a.length - 1 ? (l.v[i] || '__') : '')).join('');
+const texto = (x) => x.livre ? x.textoLivre : [x.ini, ...x.est.filter((e) => e.imp).map((e) => e.nome + '\n' + e.linhas.filter((l) => l.imp).map(cheio).join('\n')), x.fim, x.conclusao ? 'CONCLUSÃO\n' + x.conclusao : ''].filter(Boolean).join('\n\n');
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      tela: 'laudos', perfil: 'medica', marina: true, pac: 0, aba: 0, ordem: [0, 2], ativa: null, edit: null, painel: null, pergunta: null,
+      menu: null, subm: null, sec: 'achados', lista: 'andamento', pedido: true, logado: false, entrando: false, usuario: 'medica.exemplo', sel2: null, aba2: 0, busca: '', ov: {}, foraDoAr: false, verInfo: false, caps: false, lembrar: true, verAjuda: false, verSenha: false, erroLogin: '', foco: null, fech: {}, impressora: 0, aviso: '', motivo: '', conf: {}, sug: 'pendente', hist: ['09:02 · atendimento começou'], pilha: [], verFinal: false, verMsg: null, quem: '', verPedidos: false, comoVai: 'o link',
+      gente: [
+        { nome: 'Maria Aparecida dos Santos', curto: 'Maria Aparecida', nasc: '04/03/1968', idade: '58 anos', ficha: 'PAC-000124 · AT-000391 · Particular · Solicitante: Dr. Exemplo', espera: false, enviado: false, corrigido: false, link: false,
+          exames: [EX('Abdome total', 'ULTRASSONOGRAFIA DE ABDOME TOTAL', 'Transdutor convexo multifrequencial, em modo B.', ABD(), 'Exame dentro dos limites da normalidade.'),
+                   EX('Tireoide', 'ULTRASSONOGRAFIA DE TIREOIDE', 'Transdutor linear de alta frequência.', [E('TIREOIDE', [L('Tireoide tópica, de dimensões normais e ecotextura homogênea.')])], '')] },
+        { nome: 'José Batista de Medeiros', curto: 'José Batista', nasc: '17/11/1954', idade: '72 anos', ficha: 'PAC-000088 · AT-000389 · Convênio · Solicitante: não informado', espera: false, enviado: false, corrigido: false, link: true, tel: '(84) 90000-0002',
+          exames: [{ ...EX('Próstata', 'ULTRASSONOGRAFIA DE PRÓSTATA', 'Via abdominal suprapúbica.', [E('PRÓSTATA', [L('Próstata de contornos regulares, com volume estimado em __ cm³.')])], 'Próstata de volume aumentado.'), st: 'assinado' }] },
+        { nome: 'Francisca Araújo de Lima', curto: 'Francisca Araújo', nasc: '29/07/1990', idade: '36 anos', ficha: 'PAC-000210 · AT-000394 · Particular', espera: true, enviado: false, corrigido: false, link: false,
+          exames: [EX('Mamas', 'ULTRASSONOGRAFIA DE MAMAS', 'Transdutor linear de alta frequência.', [E('MAMA DIREITA', [L('Parênquima de aspecto habitual, sem nódulos.')]), E('MAMA ESQUERDA', [L('Parênquima de aspecto habitual, sem nódulos.')])], '')] },
+        { nome: 'Antônio Pereira de Exemplo', curto: 'Antônio Pereira', nasc: '12/05/1961', idade: '65 anos', ficha: 'PAC-000051 · AT-000380 · Particular', espera: false, enviado: true, corrigido: false, link: true, tel: '(84) 90000-0004',
+          comp: { modo: 'wa', hora: 'hoje 08:47', por: 'Recepção', como: 'o PDF' },
+          exames: [{ ...EX('Tireoide', 'ULTRASSONOGRAFIA DE TIREOIDE', 'Transdutor linear de alta frequência.', [E('TIREOIDE', [L('Tireoide tópica, de dimensões normais.')])], 'Exame dentro dos limites da normalidade.'), st: 'assinado' }] }
+      ]
+    };
+    this.state.gente[1].exames[0].est[0].linhas[0].v = ['48'];
+    this.state.gente[0].exames[0].est[0].linhas[1].v = ['10,8'];
+    this.state.gente[0].exames[0].est[2].linhas[1].v = ['direito', '0,6'];
+  }
+
+  entrar() {
+    const s = this.state;
+    if (s.entrando || s.foraDoAr) return;
+    const u = s.usuario.trim().toLowerCase();
+    if (!u) { this.setState({ erroLogin: 'Escreva o seu usuário.' }); return; }
+    if (!['medica.exemplo', 'recepcao.exemplo', 'admin.exemplo'].includes(u)) { this.setState({ erroLogin: 'Usuário ou senha incorretos. Depois de 5 erros a conta fica bloqueada por 15 minutos.' }); return; }
+    const perfil = u === 'recepcao.exemplo' ? 'recepcao' : u === 'admin.exemplo' ? 'admin' : 'medica';
+    this.setState({ entrando: true, erroLogin: '' });
+    setTimeout(() => this.setState({ logado: true, entrando: false, perfil, tela: 'laudos', lista: perfil === 'recepcao' ? 'entregar' : 'andamento', sel2: null }), 700);
+  }
+
+  modulo(s) {
+    const porItem = { 'Médicos': 'Medicos', Exames: 'Exames', 'Convênios': 'Convenios', 'Configurações': 'Configuracoes', 'Integrações': 'Integracoes', 'Usuários': 'Usuarios', 'Permissões': 'Permissoes',
+      'Prévia de impressão': 'Impressao', 'Folha do laudo': 'LaudoPagina1', 'Portal do paciente': 'Portal', 'Implantador do banco': 'ImplantadorBanco', 'Instalador do computador': 'InstaladorCliente' };
+    const porTela = { inicio: 'Inicio', agenda: 'Agenda', pacientes: 'Pacientes', ficha: 'Paciente', cadastro: 'Cadastro', financeiro: 'Financeiro', celular: 'Marina' };
+    const nome = s.tela === 'cadastros' || s.tela === 'ajustes' ? porItem[s.sub] : porTela[s.tela];
+    return nome ? { [nome]: true } : {};
+  }
+  componentDidMount() {
+    // Os links das telas originais navegam dentro do protótipo.
+    this.links = (ev) => {
+      // menu ⋯ do celular fecha ao escolher ou tocar fora
+      document.querySelectorAll('details.mn[open]').forEach((d) => { if (!d.contains(ev.target) || ev.target.closest('.mn-f button')) setTimeout(() => { d.open = false; }, 0); });
+      const a = ev.target.closest && ev.target.closest('a[href$=".dc.html"]');
+      if (!a) return;
+      ev.preventDefault();
+      const n = a.getAttribute('href').replace('./', '').replace('.dc.html', '');
+      const d = { Main: ['inicio'], Agenda: ['agenda'], Laudo: ['laudos'], Pacientes: ['pacientes'], Paciente: ['ficha'], Cadastro: ['cadastro'], Financeiro: ['financeiro'], Marina: ['celular'],
+        Medicos: ['cadastros', 'Médicos'], Exames: ['cadastros', 'Exames'], Convenios: ['cadastros', 'Convênios'], Configuracoes: ['ajustes', 'Configurações'], Integracoes: ['ajustes', 'Integrações'],
+        Usuarios: ['ajustes', 'Usuários'], Permissoes: ['ajustes', 'Permissões'], Impressao: ['ajustes', 'Prévia de impressão'], Portal: ['ajustes', 'Portal do paciente'] }[n];
+      if (d) this.setState({ tela: d[0], sub: d[1] || null, menu: null });
+    };
+    document.addEventListener('click', this.links, true);
+    if (this.depoisDeMontar) this.depoisDeMontar();
+  }
+  // Logo de exemplo (no app é o logo enviado pela clínica em Configurações).
+  logoExemplo() {
+    const c = document.createElement('canvas'); c.width = 460; c.height = 250; const x = c.getContext('2d');
+    x.strokeStyle = '#8FF2BD'; x.lineWidth = 14; x.lineCap = 'round';
+    x.beginPath(); x.arc(230, 92, 70, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.moveTo(178, 92); x.lineTo(208, 92); x.lineTo(222, 62); x.lineTo(240, 122); x.lineTo(254, 92); x.lineTo(282, 92); x.stroke();
+    x.fillStyle = '#FFFFFF'; x.font = '700 40px Inter, Segoe UI, sans-serif'; x.textAlign = 'center'; x.fillText('Nome da Clínica', 230, 222);
+    return c;
+  }
+  montarLogo(cv, fonte) {
+    cancelAnimationFrame(this.quadro);
+    const W = cv.width, H = cv.height, x = cv.getContext('2d');
+    const m = document.createElement('canvas'); m.width = W; m.height = H; const mx = m.getContext('2d');
+    const k = Math.min(W / fonte.width, H / fonte.height, fonte === this.arquivoLogo ? 10 : 1);
+    mx.drawImage(fonte, (W - fonte.width * k) / 2, (H - fonte.height * k) / 2, fonte.width * k, fonte.height * k);
+    const d = mx.getImageData(0, 0, W, H).data, pts = [];
+    // fundo: a cor do canto quando ela é opaca (logo em JPG com fundo branco)
+    const fundo = fonte === this.arquivoLogo ? (() => { const i = (Math.ceil((H - fonte.height * k) / 2 + 1) * W + Math.ceil((W - fonte.width * k) / 2 + 1)) * 4; return d[i + 3] > 250 ? [d[i], d[i + 1], d[i + 2]] : null; })() : null;
+    for (let py = 0; py < H; py += 3) for (let px = 0; px < W; px += 3) {
+      const i = (py * W + px) * 4;
+      if (d[i + 3] < 128 || (fundo && Math.abs(d[i] - fundo[0]) + Math.abs(d[i + 1] - fundo[1]) + Math.abs(d[i + 2] - fundo[2]) < 40)) continue;
+      const ang = Math.random() * Math.PI * 2, r = 120 + Math.random() * 260;
+      pts.push({ x: px, y: py, sx: W / 2 + Math.cos(ang) * r, sy: H / 2 + Math.sin(ang) * r, a: Math.random() * 0.45, cor: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`, f: Math.random() * 6.28 });
+    }
+    const parado = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let t0 = null;
+    const passo = (t) => {
+      if (!cv.isConnected) return;
+      if (t0 === null) t0 = t;
+      const seg = parado ? 9 : (t - t0) / 1000;
+      x.clearRect(0, 0, W, H);
+      for (const p of pts) {
+        const u = Math.max(0, Math.min(1, (seg - p.a) / 1.6)), e = 1 - Math.pow(1 - u, 3), giro = (1 - e) * 2.4;
+        const dx = (p.sx - p.x) * (1 - e), dy = (p.sy - p.y) * (1 - e);
+        const bx = p.x + dx * Math.cos(giro) - dy * Math.sin(giro), by = p.y + dx * Math.sin(giro) + dy * Math.cos(giro);
+        x.globalAlpha = 0.25 + 0.75 * e; x.fillStyle = p.cor;
+        const s2 = u === 1 ? 2.7 + (parado ? 0 : Math.sin(seg * 2 + p.f) * 0.35) : 2;
+        x.fillRect(bx, by, s2, s2);
+      }
+      x.globalAlpha = 1;
+      if (!parado) this.quadro = requestAnimationFrame(passo);
+    };
+    this.quadro = requestAnimationFrame(passo);
+  }
+  depoisDeMontar() { this.ligarLogo(); }
+  componentDidUpdate() { this.ligarLogo(); this.ligarCelular(); }
+  ligarCelular() {
+    // A Marina é importada depois que o menu troca: tenta até aparecer.
+    clearTimeout(this.tc); if (this.state.tela !== 'celular') return;
+    let n = 0; const t = () => { this.turbinarCelular(); if (++n < 20 && this.state.tela === 'celular') this.tc = setTimeout(t, 250); }; t();
+  }
+  ligarLogo() {
+    const cv = document.querySelector('canvas.particulas');
+    if (!cv) { this.cvLogo = null; cancelAnimationFrame(this.quadro); return; }
+    if (cv === this.cvLogo) return;
+    this.cvLogo = cv; this.montarLogo(cv, this.arquivoLogo || this.logoExemplo());
+  }
+  // Marina no celular: os gestos do computador adaptados ao dedo. Só chama os botões que a tela já tem, nada de regra nova.
+  // Marina em partículas: uma esfera que respira parada, ondula quando ouve e gira quando pensa.
+  animarOrbe(fone) {
+    if (this.orbeLigado) return; this.orbeLigado = true;
+    const N = 520, P = [];
+    for (let i = 0; i < N; i++) { const y = 1 - (i + 0.5) * 2 / N, r = Math.sqrt(1 - y * y), a = i * 2.399963; P.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
+    const calmo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let voz = 0, giro = 0, t0 = 0;
+    const passo = (t) => {
+      const cvs = document.querySelectorAll('.imp-marina canvas.orbe');
+      if (!cvs.length) { this.orbeLigado = false; return; }
+      const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+      const txt = fone.textContent, ouvindo = this.apertado, pensa = /Procurando/.test(txt), fala = /Falando…/.test(txt);
+      voz += ((ouvindo ? 1 : fala ? 0.6 : 0) - voz) * 0.12; giro += dt * (calmo ? 0 : 0.35 + voz * 0.9 + (pensa ? 2.4 : 0));
+      const s = calmo ? 0 : t / 1000;
+      cvs.forEach((cv) => {
+        const x = cv.getContext('2d'), W = cv.width, R = W * 0.33;
+        x.clearRect(0, 0, W, W);
+        const g = x.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2);
+        g.addColorStop(0, ouvindo ? 'rgba(91,227,154,.42)' : 'rgba(64,190,190,.26)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = g; x.fillRect(0, 0, W, W);
+        x.globalCompositeOperation = 'lighter';
+        const passoP = W < 200 ? 3 : 1;
+        for (let i = 0; i < N; i += passoP) {
+          const [px, py, pz] = P[i];
+          const onda = 1 + 0.035 * Math.sin(s * 1.6 + py * 3) + voz * 0.2 * Math.sin(s * 9 + py * 7 + px * 4) * Math.sin(s * 5.3 + pz * 6);
+          const cx = px * Math.cos(giro) - pz * Math.sin(giro), cz = px * Math.sin(giro) + pz * Math.cos(giro), persp = 1 / (1.6 - cz * 0.6);
+          const sx = W / 2 + cx * R * onda * persp * 1.6, sy = W / 2 + py * R * onda * persp * 1.6, f = (cz + 1) / 2;
+          x.fillStyle = `hsla(${ouvindo ? 140 + py * 20 : 170 + py * 28},85%,${55 + f * 25}%,${0.18 + f * 0.82})`;
+          x.beginPath(); x.arc(sx, sy, (W < 200 ? 1.8 : 1.3) + f * (W < 200 ? 1.2 : 2.6), 0, 6.283); x.fill();
+        }
+        // anéis de som enquanto ouve
+        if (voz > 0.05) for (let k = 0; k < 3; k++) { const u = (s * 0.9 + k / 3) % 1; x.strokeStyle = `rgba(143,242,189,${(1 - u) * 0.5 * voz})`; x.lineWidth = W / 200; x.beginPath(); x.arc(W / 2, W / 2, R * (1.05 + u * 0.45), 0, 6.283); x.stroke(); }
+        x.globalCompositeOperation = 'source-over';
+      });
+      requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  }
+  turbinarCelular() {
+    const fone = document.querySelector('.imp-marina'); if (!fone) return;
+    if (!fone.dataset.turbo) { fone.dataset.turbo = '1'; this.preferencias(fone); this.ouvirGestos(fone); new MutationObserver(() => { cancelAnimationFrame(this.qc); this.qc = requestAnimationFrame(() => { this.abaAjustes(fone); this.vestirCelular(fone); }); }).observe(fone, { childList: true, subtree: true, characterData: true }); }
+    this.animarOrbe(fone);
+    this.abaAjustes(fone);
+    this.vestirCelular(fone);
+  }
+  cartoes(fone) { return [...fone.querySelectorAll('details.mn')].map((d) => d.parentElement.parentElement); }
+  nomeDe(c) { const s = c.querySelector('details.mn').parentElement.querySelector('span[style*="letter-spacing"]'); return s ? s.textContent.trim() : ''; }
+  conclusaoDe(fone) {
+    const t = [...fone.querySelectorAll('div')].find((d) => !d.children.length && d.textContent.trim() === 'CONCLUSÃO' && !d.closest('.dock,.folha-menu,.mz-folha'));
+    if (!t) return '';
+    const c = t.parentElement.parentElement.cloneNode(true); c.firstElementChild.remove(); c.querySelectorAll('button,input,textarea').forEach((e) => e.remove());
+    return c.textContent.replace(/\s+/g, ' ').trim();
+  }
+  estado(fone) {
+    return this.cartoes(fone).map((c) => {
+      const nome = this.nomeDe(c), rev = /✓ Revisada/.test(c.textContent), sug = /Confirmar/.test(c.textContent) && /Rejeitar/.test(c.textContent);
+      return { c, nome, rev, sug, curto: nome.charAt(0) + nome.slice(1).toLowerCase() };
+    });
+  }
+  // Rodapé fixo: conclusão sempre à vista, prévia e as ações do polegar. A barra de estruturas virou menu.
+  vestirCelular(fone) {
+    const info = this.estado(fone);
+    if (!info.length) { fone.querySelectorAll('.folha-menu').forEach((e) => e.remove()); return; }
+    this.abertas = this.abertas || new Set();
+    info.forEach((i) => { i.c.classList.add('carta'); i.c.classList.toggle('fechada', i.rev && !i.sug && !this.abertas.has(i.nome)); });
+    const numero = (el) => el && [...el.querySelectorAll('span')].find((n) => /^\d+$/.test(n.textContent.trim()));
+    [...info.map((i) => i.c.firstElementChild), ...fone.querySelectorAll('.mzsw')].forEach((el) => { const n = numero(el); if (n && !n.classList.contains('num-pega')) { n.classList.add('num-pega'); n.setAttribute('aria-label', 'Arrastar o item ' + n.textContent.trim()); } });
+    const nova = fone.querySelector('.ed-linha textarea'); if (nova && !nova.dataset.foco) { nova.dataset.foco = '1'; setTimeout(() => { nova.focus({ preventScroll: true }); nova.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
+    const mic = fone.querySelector('button[aria-label$="o microfone"]'); if (!mic) return;
+    const barra = mic.parentElement; barra.classList.add('barra-digitar');
+    let d = fone.querySelector('.dock');
+    if (!d) {
+      d = document.createElement('div'); d.className = 'dock';
+      d.innerHTML = '<div class="dk-prog"><i></i></div>'
+        + '<div class="dk-acoes"><button type="button" data-a="menu"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"></path></svg><small></small></button><button type="button" data-a="medida"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17L17 3l4 4L7 21zM7 13l2 2M11 9l2 2"></path></svg><small></small></button><button type="button" class="dk-mic"><canvas class="orbe" width="150" height="150" aria-hidden="true"></canvas><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"></path></svg></button><button type="button" data-a="digitar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8"></path></svg><small>Digitar</small></button><button type="button" data-a="revisar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"></path></svg><small>Revisar</small></button></div>';
+      barra.parentElement.insertBefore(d, barra);
+    }
+    const n = info.filter((i) => i.rev).length, vazias = [...fone.querySelectorAll('input.mzval')].filter((i) => !i.value).length;
+    const poe = (sel, t) => { const e = d.querySelector(sel); if (e.textContent !== t) e.textContent = t; };
+    d.querySelector('.dk-prog i').style.width = (100 * n / info.length) + '%';
+    poe('[data-a=menu] small', n + '/' + info.length);
+    poe('[data-a=medida] small', vazias ? vazias + ' em branco' : 'Medidas ok');
+    d.querySelector('[data-a=medida]').classList.toggle('falta', vazias > 0);
+    // tudo revisado: o Revisar vira CONCLUIR, piscando (o botão verde grande do fim do laudo sai)
+    const rv = d.querySelector('[data-a=revisar]'), tudo = n === info.length, pronto = !!fone.querySelector('.mz-concluir');
+    const feito = [...fone.querySelectorAll('button')].some((b) => b.textContent.includes('Imprimir no PC'));
+    const fase = !tudo ? 'Revisar' : pronto ? 'CONCLUIR' : feito ? 'Concluído' : 'Concluir';
+    poe('[data-a=revisar] small', fase); rv.classList.toggle('concluir', fase === 'CONCLUIR'); rv.classList.toggle('concluido', fase === 'Concluído');
+  }
+  abrirMenu(fone) {
+    const info = this.estado(fone), m = document.createElement('div'); m.className = 'folha-menu';
+    m.innerHTML = '<div class="fm-fundo" data-a="fechar"></div><div class="fm"><div class="fm-topo"><b>Estruturas</b><button type="button" data-a="fechar">Fechar</button></div><div class="fm-lista"></div><p>Segure uma linha ou o título para arrastar. Deslize o título para a direita para marcar como revisada.</p></div>';
+    const l = m.querySelector('.fm-lista');
+    info.forEach((i) => { const x = document.createElement('button'); x.type = 'button'; x.dataset.ir = i.nome; x.className = i.sug ? 'sug' : i.rev ? 'ok' : ''; x.textContent = (i.sug ? '● ' : i.rev ? '✓ ' : '○ ') + i.curto; l.appendChild(x); });
+    fone.appendChild(m);
+  }
+  preferencias(fone) {
+    let p = {}; try { p = JSON.parse(localStorage.getItem('mclinic.celular') || '{}'); } catch (e) {}
+    fone.classList.toggle('grande', !!p.grande); fone.classList.toggle('escuro', !!p.escuro); return p;
+  }
+  abaAjustes(fone) {
+    const nav = fone.querySelector('nav[aria-label="Telas da Marina"]'); if (!nav || nav.querySelector('.aj')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'aj'; b.dataset.a = 'ajustes';
+    b.innerHTML = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6"></path></svg>Ajustes';
+    nav.appendChild(b);
+  }
+  abrirAjustes(fone) {
+    const p = this.preferencias(fone), m = document.createElement('div'); m.className = 'folha-menu';
+    const chave = (k, t, d) => `<button type="button" role="switch" aria-checked="${!!p[k]}" data-pref="${k}"><span><b>${t}</b><small>${d}</small></span><i></i></button>`;
+    m.innerHTML = '<div class="fm-fundo" data-a="fechar"></div><div class="fm"><div class="fm-topo"><b>Ajustes do celular</b><button type="button" data-a="fechar">Fechar</button></div><div class="fm-chaves">' + chave('grande', 'Letra maior', 'Aumenta o texto do laudo') + chave('escuro', 'Modo sala escura', 'Para usar com a luz apagada') + '</div></div>';
+    fone.appendChild(m);
+  }
+  irPara(fone, nome) {
+    const c = this.cartoes(fone).find((x) => this.nomeDe(x) === nome); if (!c) return;
+    this.abertas.add(nome); c.classList.remove('fechada'); c.scrollIntoView({ block: 'start', behavior: 'smooth' }); c.classList.add('pisca'); setTimeout(() => c.classList.remove('pisca'), 900);
+  }
+  acaoRodape(fone, a) {
+    if (a === 'menu') return this.abrirMenu(fone);
+    if (a === 'previa') { const b = fone.querySelector('.ver-previa'); return b && b.click(); }
+    if (a === 'digitar') { fone.classList.toggle('digitando'); const i = fone.querySelector('.barra-digitar input'); if (i && fone.classList.contains('digitando')) i.focus(); return; }
+    if (a === 'conc') { const b = fone.querySelector('button[aria-label="Acrescentar à conclusão"]:not([data-a])'); if (b) { b.click(); setTimeout(() => b.scrollIntoView({ block: 'start', behavior: 'smooth' }), 120); } return; }
+    if (a === 'revisar') {
+      const i = this.estado(fone).find((x) => !x.rev);
+      if (!i) {
+        const c = fone.querySelector('.mz-concluir'); if (c) { c.click(); navigator.vibrate && navigator.vibrate([30, 40, 30]); return; }
+        const alvo = [...fone.querySelectorAll('button')].find((b) => /Imprimir no PC|✓ Confirmar/.test(b.textContent)); if (alvo) alvo.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
+      }
+      const bt = [...i.c.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Marcar revisada'); if (!bt) return;
+      this.abertas.delete(i.nome); bt.click(); navigator.vibrate && navigator.vibrate(30);
+      setTimeout(() => { const p = this.estado(fone).find((x) => !x.rev); if (p) this.irPara(fone, p.nome); }, 200);
+    }
+  }
+  proximaMedida(fone, depois) {
+    const t = [...fone.querySelectorAll('input.mzval')], de = depois ? t.indexOf(depois) + 1 : 0;
+    const alvo = [...t.slice(de), ...t.slice(0, de)].find((i) => !i.value && i !== depois); if (!alvo) return;
+    const c = alvo.closest('.carta'); if (c) { this.abertas.add(this.nomeDe(c)); c.classList.remove('fechada'); }
+    alvo.scrollIntoView({ block: 'center', behavior: 'smooth' }); alvo.focus({ preventScroll: true });
+  }
+  // Move repetindo os botões subir/descer da própria tela, um passo por vez.
+  moverPassos(fone, achar, n) {
+    if (!n) return;
+    const el = achar(); if (!el) return;
+    const bt = el.mzsw ? el.el.querySelectorAll('.mzsw-atras .mzsw-mv')[n < 0 ? 0 : 1] : el.el.querySelectorAll('.mn-f button')[n < 0 ? 0 : 1];
+    if (!bt) return; bt.click();
+    setTimeout(() => this.moverPassos(fone, achar, n < 0 ? n + 1 : n - 1), 90);
+  }
+  ouvirGestos(fone) {
+    fone.addEventListener('pointerdown', (ev) => { if (ev.target.closest('.ptt,button[aria-label$="o microfone"]')) this.apertado = true; }, true);
+    ['pointerup', 'pointercancel'].forEach((n) => window.addEventListener(n, () => { this.apertado = false; }));
+    const repassa = (tipo) => { const m = fone.querySelector('.barra-digitar button[aria-label$="o microfone"]'); if (m) m.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true })); };
+    fone.addEventListener('pointerdown', (ev) => { if (ev.target.closest('.dk-mic')) { ev.preventDefault(); this.apertado = true; repassa('pointerdown'); } }, true);
+    ['pointerup', 'pointercancel'].forEach((n) => window.addEventListener(n, (e) => { if (e.isTrusted && this.apertado && fone.querySelector('.dk-mic')) repassa('pointerup'); }, true));
+    let g = null;
+    const solta = () => {
+      if (!g) return; clearTimeout(g.tempo);
+      fone.classList.remove('ordenando'); if (g.folga) g.folga.style.marginTop = '';
+      if (g.preso) {
+        g.alvo.classList.remove('preso'); g.irmaos.forEach((e) => { e.style.transform = ''; e.style.transition = ''; }); g.alvo.style.transform = '';
+        const n = g.para - g.de, texto = g.chave;
+        if (n) this.moverPassos(fone, g.linha
+          ? () => { const e = [...fone.querySelectorAll('.mzsw')].find((x) => x.querySelector('.mzsw-frente, div[class]:last-child').textContent.replace(/^\s*\d+/, '').trim() === texto); return e && { el: e, mzsw: true }; }
+          : () => { const e = this.cartoes(fone).find((c) => this.nomeDe(c) === texto); return e && { el: e }; }, n);
+        this.arrastou = Date.now();
+      } else if (g.titulo && g.dx > 70 && Math.abs(g.dy) < 40) {
+        const bt = [...g.titulo.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Marcar revisada');
+        if (bt) { this.abertas.delete(this.nomeDe(g.titulo.parentElement)); bt.click(); navigator.vibrate && navigator.vibrate(30); }
+      }
+      g = null;
+    };
+    const prender = () => {
+      if (!g || g.preso) return; clearTimeout(g.tempo);
+      const antes = g.alvo.getBoundingClientRect().top;
+      if (!g.linha) fone.classList.add('ordenando');   // estruturas viram só o título: fica fácil de reordenar
+      g.preso = true; g.irmaos = g.linha ? [...g.carta.querySelectorAll('.mzsw')] : this.cartoes(fone);
+      g.rolo = g.carta.closest('div[style*="overflow-y: auto"]');
+      if (!g.linha && g.rolo) {   // mantém o título segurado parado embaixo do dedo depois de recolher os outros
+        g.rolo.scrollTop += g.alvo.getBoundingClientRect().top - antes;
+        const falta = antes - g.alvo.getBoundingClientRect().top;
+        if (falta > 1) { g.folga = g.irmaos[0]; g.folga.style.marginTop = falta + 'px'; }
+      }
+      g.de = g.para = g.irmaos.indexOf(g.alvo); g.caixas = g.irmaos.map((e) => e.getBoundingClientRect());
+      g.ajuste = 0;
+      g.chave = g.linha ? g.alvo.querySelector('.mzsw-frente, div[class]:last-child').textContent.replace(/^\s*\d+/, '').trim() : this.nomeDe(g.carta);
+      g.alvo.classList.add('preso'); g.alvo.style.transform = 'translateY(' + (g.dy + g.ajuste) + 'px)';
+      g.irmaos.forEach((e) => { if (e !== g.alvo) e.style.transition = 'transform .18s ease'; });
+      navigator.vibrate && navigator.vibrate(20);
+    };
+    // agenda: segurar no horário e soltar sobre outro paciente troca os dois (com confirmação)
+    let ag = null, engole = false;
+    fone.addEventListener('pointerdown', (ev) => {
+      const h = ev.target.closest('.ag-pega'); if (!h) return; ev.preventDefault();
+      ag = { item: h.closest('.ag-item'), y: ev.clientY, alvo: null, andou: false };
+    }, true);
+    window.addEventListener('pointermove', (ev) => {
+      if (!ag) return; let dy = ev.clientY - ag.y; if (Math.abs(dy) > 6) ag.andou = true; if (!ag.andou) return; ev.preventDefault();
+      const corpo = ag.item.closest('.ag-corpo'), r = corpo.getBoundingClientRect(), passo = ev.clientY < r.top + 40 ? -10 : ev.clientY > r.bottom - 40 ? 10 : 0;
+      if (passo) { const era = corpo.scrollTop; corpo.scrollTop += passo; ag.y -= corpo.scrollTop - era; dy = ev.clientY - ag.y; }
+      ag.item.classList.add('arrastando'); ag.item.style.transform = 'translateY(' + dy + 'px)';
+      ag.alvo = null;
+      corpo.querySelectorAll('.ag-item').forEach((i) => { const b = i.getBoundingClientRect(), sobre = i !== ag.item && !!i.querySelector('.ag-pega') && ev.clientY >= b.top && ev.clientY <= b.bottom; i.classList.toggle('alvo', sobre); if (sobre) ag.alvo = i; });
+    }, { passive: false });
+    const soltaAg = (ev) => {
+      if (!ag) return; const { item, alvo, andou } = ag; ag = null;
+      item.style.transform = ''; item.classList.remove('arrastando'); fone.querySelectorAll('.ag-item.alvo').forEach((i) => i.classList.remove('alvo'));
+      if (andou) { engole = true; setTimeout(() => { engole = false; }, 80); }
+      if (andou && alvo && ev.type === 'pointerup') { const corpo = item.closest('.ag-corpo'); item.querySelector('.ag-d-pega').click(); alvo.querySelector('.ag-d-solta').click(); corpo.scrollTop = 0; }
+    };
+    window.addEventListener('pointerup', soltaAg); window.addEventListener('pointercancel', soltaAg);
+    fone.addEventListener('click', (ev) => { if (engole && ev.target.closest('.ag-lin')) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+    fone.addEventListener('pointerdown', (ev) => {
+      const pega = ev.target.closest('.num-pega');
+      if (!pega && ev.target.closest('input,textarea,button,summary,.mn-f,.folha-menu,.dock')) return;
+      const linha = ev.target.closest('.mzsw'), carta = ev.target.closest('.carta');
+      const titulo = carta && ev.target.closest('.carta > div:first-child'); if (!linha && !titulo) return;
+      g = { alvo: linha || carta, carta, linha: !!linha, titulo, x: ev.clientX, y: ev.clientY, dx: 0, dy: 0, mouse: ev.pointerType === 'mouse' };
+      if (g.mouse) ev.preventDefault();
+      if (pega) { ev.preventDefault(); ev.stopPropagation(); prender(); } else if (!g.mouse) g.tempo = setTimeout(prender, 280);
+    }, true);
+    fone.addEventListener('dragstart', (ev) => ev.preventDefault());
+    window.addEventListener('pointermove', (ev) => {
+      if (!g) return; g.dx = ev.clientX - g.x; g.dy = ev.clientY - g.y;
+      if (!g.preso) {
+        // com o mouse, arrastar para cima ou para baixo já pega; no dedo, mexer antes de segurar é rolagem
+        if (g.mouse) { if (Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx)) prender(); } else if (Math.abs(g.dx) > 12 || Math.abs(g.dy) > 12) clearTimeout(g.tempo);
+        if (!g.preso) return;
+      }
+      ev.preventDefault();
+      if (g.rolo) {   // rola sozinho perto das bordas
+        const r = g.rolo.getBoundingClientRect(), passo = ev.clientY < r.top + 46 ? -10 : ev.clientY > r.bottom - 46 ? 10 : 0;
+        if (passo) { const era = g.rolo.scrollTop; g.rolo.scrollTop += passo; const andou = g.rolo.scrollTop - era; g.y -= andou; g.dy += andou; g.caixas = g.caixas.map((c) => ({ top: c.top - andou, height: c.height })); }
+      }
+      let dy = g.dy + g.ajuste;
+      if (g.linha) { const eu = g.caixas[g.de], ult = g.caixas[g.caixas.length - 1]; dy = Math.min(Math.max(dy, g.caixas[0].top - eu.top), ult.top + ult.height - eu.top - eu.height); }   // a linha não sai da própria estrutura
+      g.alvo.style.transform = 'translateY(' + dy + 'px) scale(1.02)';
+      const meio = g.caixas[g.de].top + g.caixas[g.de].height / 2 + dy;
+      let p = g.de; g.caixas.forEach((c, i) => { const m = c.top + c.height / 2; if (i > g.de && meio > m - c.height / 4) p = Math.max(p, i); if (i < g.de && meio < m + c.height / 4) p = Math.min(p, i); });
+      g.para = p; const h = g.caixas[g.de].height + (g.linha ? 4 : 10);
+      g.irmaos.forEach((e, i) => { if (e !== g.alvo) e.style.transform = i > g.de && i <= p ? `translateY(${-h}px)` : i < g.de && i >= p ? `translateY(${h}px)` : ''; });
+    }, { passive: false });
+    window.addEventListener('pointerup', solta); window.addEventListener('pointercancel', solta);
+    fone.addEventListener('touchmove', (ev) => { if (g && g.preso) ev.preventDefault(); }, { passive: false });
+    fone.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches('input.mzval')) { const i = ev.target; setTimeout(() => this.proximaMedida(fone, i), 60); } });
+    fone.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-a],[data-ir]');
+      const fechaMenu = () => fone.querySelectorAll('.folha-menu').forEach((e) => e.remove());
+      const pref = ev.target.closest('[data-pref]');
+      if (pref) { const p = this.preferencias(fone); p[pref.dataset.pref] = !p[pref.dataset.pref]; try { localStorage.setItem('mclinic.celular', JSON.stringify(p)); } catch (e) {} pref.setAttribute('aria-checked', !!p[pref.dataset.pref]); fone.classList.toggle(pref.dataset.pref, !!p[pref.dataset.pref]); return; }
+      if (b && b.dataset.ir) { fechaMenu(); this.irPara(fone, b.dataset.ir); }
+      else if (b && b.dataset.a) { const a = b.dataset.a; if (a !== 'menu') fechaMenu(); if (a === 'escuro') fone.classList.toggle('escuro'); else if (a === 'letra') fone.classList.toggle('grande'); else if (a === 'medida') this.proximaMedida(fone); else if (a === 'ajustes') this.abrirAjustes(fone); else if (a !== 'fechar') this.acaoRodape(fone, a); }
+      else { const t = ev.target.closest('.carta.fechada > div:first-child, .carta > div:first-child > span'); if (t && !ev.target.closest('button,summary') && Date.now() - (this.arrastou || 0) > 400) { const c = t.closest('.carta'), n = this.nomeDe(c); if (c.classList.contains('fechada')) this.abertas.add(n); else this.abertas.delete(n); this.vestirCelular(fone); } }
+    });
+  }
+  telaGenerica(s, set, avisar, med, admin) {
+    const o = s.ov || {};
+    const poe = (k, v) => this.setState({ ov: { ...(this.state.ov || {}), [k]: v } });
+    const abrirL = (k) => () => set({ sel2: k });
+    const fechar = () => set({ sel2: null });
+    const btn = (t, fn, cls = 'tb line') => ({ t, fn, cls });
+    const ok = (msg) => () => { set({ sel2: null }); avisar(msg); };
+    const cores = { verde: ['#E4F2E8', '#123F22'], ambar: ['#FFF1D6', '#8A5200'], cinza: ['#EEF2EF', '#55655A'], verm: ['#FDECEA', '#8F2A1A'] };
+    const linha = (id, a, b, c, d, cor = 'verde') => ({ id, a, b, c, d, estilo: { background: cores[cor][0], color: cores[cor][1] } });
+    const campo = (k, t, v) => ({ t, v: o[k] === undefined ? v : o[k], mudar: (ev) => poe(k, ev.target.value) });
+    const chave = (k, t, v) => { const atual = o[k] === undefined ? v : o[k]; return { t, v: atual, mudar: () => poe(k, !atual) }; };
+    const ir = (tela, extra = {}) => () => set({ tela, sel2: null, aba2: 0, busca: '', ...extra });
+    const g = { titulo: '', dica: '', botoes: [], cartoes: [], abas: [], linhas: [], gTitulo: '', campos: [], chaves: [], falas: [], acoes: [], temBusca: false };
+    const sel = s.sel2;
+    const abas = (nomes) => nomes.map((t, i) => ({ t, cls: 'tb' + (s.aba2 === i ? ' line' : ''), fn: () => set({ aba2: i, sel2: null }) }));
+
+    // cadastro comum: lista, busca, novo, editar, desativar (nada se apaga)
+    const cadastro = (chaveT, nomes, rotulos, itens) => {
+      g.temBusca = true;
+      const extras = o[chaveT + ':novos'] || [];
+      const todos = [...itens, ...extras];
+      g.linhas = todos.map((r, i) => { const fora = o[chaveT + ':off' + i]; const nome = o[chaveT + i + ':0'] === undefined ? r[0] : o[chaveT + i + ':0'];
+        return linha(i, nomes + '-' + String(i).padStart(6, '0'), nome, r.slice(1).filter(Boolean).join(' · '), fora ? 'Desativado' : 'Ativo', fora ? 'cinza' : 'verde'); });
+      g.botoes.push(btn('+ Novo', () => { poe(chaveT + ':novos', [...extras, rotulos.map((t, i) => (i === 0 ? 'Novo cadastro' : ''))]); set({ sel2: todos.length }); }, 'pri'));
+      if (sel !== null && todos[sel]) {
+        g.gTitulo = 'Editar cadastro';
+        g.campos = rotulos.map((t, i) => campo(chaveT + sel + ':' + i, t, todos[sel][i] || ''));
+        const fora = o[chaveT + ':off' + sel];
+        g.acoes = [btn(fora ? 'Ativar' : 'Desativar', () => { poe(chaveT + ':off' + sel, !fora); avisar(fora ? 'Ativado.' : 'Desativado. Nada é apagado.'); }, 'tb'), btn('Salvar', ok('Salvo (exemplo).'), 'pri')];
+      }
+    };
+
+    if (s.tela === 'inicio') {
+      g.titulo = 'Início'; g.dica = 'O dia de hoje num olhar. Os cartões levam para a tela.';
+      g.cartoes = [{ t: 'Exames hoje', n: '9', s: '6 feitos · 3 a fazer', fn: ir('agenda') }, { t: 'Na sala de espera', n: '2', s: 'Francisca, José', fn: ir('agenda') },
+        med ? { t: 'Laudos para assinar', n: '3', s: 'Maria, Francisca', fn: ir('laudos', { lista: 'andamento' }) } : { t: 'Para entregar', n: '1', s: 'José', fn: ir('laudos', { lista: 'entregar' }) }];
+      if (admin) g.cartoes.push({ t: 'Recebido hoje', n: 'R$ 180', s: '1 atendimento pago', fn: ir('financeiro') });
+      g.linhas = [linha(0, '09:00', 'Francisca Araújo de Lima', 'Mamas', 'Na espera', 'ambar'), linha(1, '09:20', 'Paciente Exemplo Um', 'Abdome total', 'Confirmado')];
+      g.linhas.forEach((l) => { l.irPara = 'agenda'; });
+    } else if (s.tela === 'agenda') {
+      g.titulo = 'Agenda'; g.dica = 'Terça, 22/12. Os horários são estimativa: dá para marcar mais alguém no mesmo horário.';
+      g.abas = abas(['Hoje', 'Amanhã', 'Semana']);
+      const base = [['08:40', 'José Batista de Medeiros', 'Próstata · Convênio', 'Atendido', 'cinza'], ['09:00', 'Francisca Araújo de Lima', 'Mamas · Particular', 'Na espera', 'ambar'],
+        ['09:20', 'Paciente Exemplo Um', 'Abdome total', 'Confirmado', 'verde'], ['09:40', 'Livre', 'Toque para marcar', 'Livre', 'cinza']];
+      const lista = s.aba2 === 0 ? [...base, ...(o.agenda || [])] : [['08:00', 'Livre', 'Toque para marcar', 'Livre', 'cinza']];
+      g.linhas = lista.map((r, i) => { const st = o['ag' + s.aba2 + ':' + i]; return linha(i, r[0], r[1], r[2], st || r[3], st === 'Cancelado' ? 'cinza' : st === 'Na espera' ? 'ambar' : r[4]); });
+      const marcar = (urg) => () => { poe('agenda', [...(o.agenda || []), ['10:00', urg ? 'Novo paciente (urgência)' : 'Novo paciente', 'Escolha o exame', urg ? 'Urgência' : 'Agendado', urg ? 'verm' : 'verde']]); set({ aba2: 0, sel2: base.length + (o.agenda || []).length }); };
+      g.botoes = [btn('+ Urgência', marcar(true), 'tb perigo line'), btn('+ Marcar horário', marcar(false), 'pri')];
+      if (sel !== null && lista[sel]) {
+        const k = 'ag' + s.aba2 + ':' + sel;
+        g.gTitulo = lista[sel][0] + ' · ' + lista[sel][1];
+        g.campos = [campo(k + 'p', 'Paciente', lista[sel][1] === 'Livre' ? '' : lista[sel][1]), campo(k + 'e', 'Exame', lista[sel][2]), campo(k + 'm', 'Quem encaminhou', '')];
+        g.acoes = [btn('Cancelar horário', () => { poe(k, 'Cancelado'); avisar('Cancelado. Nada é apagado.'); }, 'tb'), btn('Chegou', () => { poe(k, 'Na espera'); avisar('Na sala de espera.'); }), btn('Salvar', ok('Salvo (exemplo).'), 'pri')];
+      }
+    } else if (s.tela === 'pacientes') {
+      g.titulo = 'Pacientes'; g.dica = 'Toque num paciente para ver a ficha e os exames.';
+      cadastro('pac', 'PAC', ['Nome completo', 'Nascimento', 'Telefone / WhatsApp'], [['Maria Aparecida dos Santos', '04/03/1968', '(84) 90000-0001'], ['José Batista de Medeiros', '17/11/1954', '(84) 90000-0002'], ['Francisca Araújo de Lima', '29/07/1990', '(84) 90000-0003']]);
+      if (sel !== null) { g.gTitulo = 'Ficha do paciente'; g.falas = [{ t: 'Exames: Abdome total (hoje) · Tireoide (03/08) · Transvaginal (15/07)', estilo: { background: '#EEF5F0' } }]; g.acoes.unshift(btn('Marcar exame', ir('agenda'))); }
+    } else if (s.tela === 'whatsapp') {
+      g.titulo = 'WhatsApp'; g.dica = 'Conversas dos pacientes. Nada sai sem alguém clicar em enviar.'; g.temBusca = true;
+      const conv = [['09:41', 'José Batista', 'Obrigado, vou buscar hoje', 'Respondeu', 'verde'], ['08:15', 'Paciente Exemplo Um', '1', 'Confirmou', 'verde'], ['ontem', 'Paciente Exemplo Dois', '2', 'Quer remarcar', 'ambar']];
+      g.linhas = conv.map((r, i) => linha(i, r[0], r[1], r[2], r[3], r[4]));
+      if (sel !== null && conv[sel]) {
+        const env = o['zap' + sel] || [];
+        const dele = { background: '#EEF2EF', alignSelf: 'flex-start' }, nosso = { background: '#E2F5D9', alignSelf: 'flex-end' };
+        g.gTitulo = conv[sel][1];
+        g.falas = [{ t: 'Olá! Confirmando o seu exame. Responda 1 para confirmar ou 2 para remarcar.', estilo: nosso }, { t: conv[sel][2], estilo: dele }, ...env.map((t) => ({ t, estilo: nosso }))];
+        g.campos = [campo('msg' + sel, 'Escreva a mensagem', '')];
+        g.acoes = [btn('Enviar', () => { const t = (this.state.ov || {})['msg' + sel]; if (!t || !t.trim()) { avisar('Escreva a mensagem.'); return; } this.setState({ ov: { ...this.state.ov, ['zap' + sel]: [...env, t.trim()], ['msg' + sel]: '' } }); }, 'pri')];
+      }
+    } else if (s.tela === 'financeiro') {
+      g.titulo = 'Financeiro'; g.dica = 'Só a administradora vê. Valores de exemplo.';
+      g.cartoes = [{ t: 'Receita do mês', n: 'R$ 28.870', s: '142 atendimentos', fn: () => set({ aba2: 0 }) }, { t: 'Caixa de hoje', n: 'R$ 2.345', s: 'Pix, cartão, dinheiro', fn: () => set({ aba2: 0 }) }, { t: 'A receber de convênios', n: 'R$ 4.320', s: '2 convênios', fn: () => set({ aba2: 1 }) }];
+      g.abas = abas(['Caixa de hoje', 'Convênios', 'Despesas']);
+      g.linhas = [[['Pix', 'Particular', 'R$ 1.260'], ['Cartão', 'Particular', 'R$ 780'], ['Dinheiro', 'Particular', 'R$ 305']], [['Guias', 'Convênio Exemplo A · 27 exames', 'R$ 3.780'], ['Guias', 'Convênio Exemplo B · 8 exames', 'R$ 540']], [['05/12', 'Material de consumo', 'R$ 410'], ['10/12', 'Energia', 'R$ 690']]][s.aba2].map((r, i) => linha(i, r[0], r[1], '', r[2], 'cinza'));
+      g.botoes = [btn('Fechar caixa do dia', () => avisar('Caixa fechado (exemplo).'), 'pri')];
+    } else if (s.sub === 'Médicos') {
+      g.titulo = 'Médicos que encaminham'; g.dica = 'Quem manda pacientes para a clínica.';
+      cadastro('med', 'MED', ['Nome', 'CRM', 'Telefone'], [['Dr. Exemplo', 'CRM 0000', '(84) 90000-0010'], ['Dra. Exemplo', 'CRM 0001', '(84) 90000-0011']]);
+    } else if (s.sub === 'Exames') {
+      g.titulo = 'Exames e modelos de laudo'; g.dica = 'O texto normal de cada exame vem daqui.';
+      cadastro('ex', 'EX', ['Nome do exame', 'Duração estimada', 'Preparo'], [['Abdome total', '20 min', 'Jejum de 6 horas'], ['Mamas', '20 min', ''], ['Próstata', '20 min', 'Bexiga cheia'], ['Tireoide', '20 min', '']]);
+    } else if (s.sub === 'Convênios') {
+      g.titulo = 'Convênios e guias'; g.dica = 'Planos aceitos, guias e lotes.'; g.abas = abas(['Convênios', 'Guias', 'Lotes']);
+      if (s.aba2 === 0) cadastro('cv', 'CV', ['Nome', 'Registro ANS', 'Prazo de pagamento'], [['Convênio Exemplo A', '000000', '30 dias'], ['Convênio Exemplo B', '000001', '45 dias']]);
+      else g.linhas = [linha(0, s.aba2 === 1 ? 'GP-000001' : 'LT-000001', 'Convênio Exemplo A', s.aba2 === 1 ? 'José Batista · Próstata' : '12 guias · dezembro', s.aba2 === 1 ? 'A enviar' : 'Aberto', 'ambar')];
+    } else if (s.sub === 'Clínica e aparência') {
+      g.titulo = 'Clínica e aparência'; g.dica = 'O que aparece no login, no menu e no laudo.'; g.abas = abas(['Clínica e profissional', 'Aparência', 'Horários']);
+      const blocos = [[['nome', 'Nome da clínica', 'Nome da Clínica'], ['end', 'Endereço', ''], ['tel', 'Telefone / WhatsApp', ''], ['prof', 'Médica responsável', ''], ['crm', 'CRM / RQE', '']],
+        [['cor', 'Cor do menu e do laudo', 'Verde'], ['logo', 'Arquivo da logomarca', '']], [['h1', 'Segunda a sexta', '08:00 às 18:00'], ['h2', 'Sábado', '08:00 às 12:00']]][s.aba2];
+      g.linhas = blocos.map((b, i) => linha(i, '✎', b[1], o['cl' + b[0]] === undefined ? b[2] || 'não preenchido' : o['cl' + b[0]], 'Editar', 'cinza'));
+      if (sel !== null && blocos[sel]) { g.gTitulo = blocos[sel][1]; g.campos = [campo('cl' + blocos[sel][0], blocos[sel][1], blocos[sel][2])]; g.acoes = [btn('Salvar', ok('Salvo (exemplo).'), 'pri')]; }
+    } else if (s.sub === 'Integrações') {
+      g.titulo = 'Integrações'; g.dica = 'Só a administradora. As chaves ficam cifradas e não aparecem de novo.';
+      const itens = [['WhatsApp', 'UAZAPI, Z-API ou Meta oficial', o.zapOn ? 'Ligado' : 'Desligado'], ['Serviço na nuvem', 'Link do paciente e respostas', 'Desligado'], ['Celular da Dra.', 'Pelo Wi-Fi da clínica', 'Ligado'], ['Google Drive', 'Cópia dos laudos', 'Desligado']];
+      g.linhas = itens.map((r, i) => linha(i, '⚙', r[0], r[1], r[2], r[2] === 'Ligado' ? 'verde' : 'cinza'));
+      if (sel === 0) {
+        const prov = o.prov || 'UAZAPI';
+        g.gTitulo = 'WhatsApp · ' + prov;
+        g.acoes = ['UAZAPI', 'Z-API', 'Meta oficial'].map((t) => btn(t, () => poe('prov', t), t === prov ? 'tb line' : 'tb'));
+        g.campos = (prov === 'Meta oficial' ? ['ID do número', 'ID da conta', 'Token'] : prov === 'Z-API' ? ['ID da instância', 'Token', 'Client-Token'] : ['Endereço do servidor', 'Instância', 'Token']).map((t) => campo('wa' + prov + t, t, ''));
+        g.chaves = [chave('zapOn', 'Ligado: enviar por este WhatsApp', false), chave('a1', 'Confirmação automática', false), chave('a2', 'Lembrete na véspera', false)];
+        g.acoes.push(btn('Enviar teste', () => avisar('Teste enviado (exemplo).')), btn('Salvar', ok('Salvo (exemplo).'), 'pri'));
+      } else if (sel !== null && itens[sel]) { g.gTitulo = itens[sel][0]; g.chaves = [chave('int' + sel, 'Ligado', itens[sel][2] === 'Ligado')]; g.acoes = [btn('Salvar', ok('Salvo (exemplo).'), 'pri')]; }
+    } else if (s.sub === 'Usuários') {
+      g.titulo = 'Usuários e perfis'; g.dica = 'Quem entra e o que cada um pode fazer.'; g.abas = abas(['Usuários', 'Perfis']);
+      if (s.aba2 === 0) cadastro('usr', 'USR', ['Nome', 'Usuário', 'Perfil'], [['Médica de exemplo', 'medica.exemplo', 'Médica'], ['Recepção de exemplo', 'recepcao.exemplo', 'Recepção'], ['Administradora de exemplo', 'admin.exemplo', 'Administrador']]);
+      else { const perfis = [['Médica', [1, 1, 1, 1]], ['Recepção', [0, 0, 1, 1]], ['Auxiliar de laudo', [1, 0, 1, 0]]];
+        g.linhas = perfis.map((r, i) => linha(i, 'PRF', r[0], 'Toque para ver as permissões', 'Editar', 'cinza'));
+        if (sel !== null && perfis[sel]) { g.gTitulo = perfis[sel][0]; g.chaves = ['Preencher laudos', 'Assinar laudos', 'Imprimir e entregar resultados', 'Marcar horários'].map((t, i) => chave('pf' + sel + i, t, !!perfis[sel][1][i])); g.acoes = [btn('Salvar', ok('Salvo (exemplo).'), 'pri')]; } }
+    }
+    const q = (s.busca || '').trim().toLowerCase();
+    g.linhas = g.linhas.filter((l) => !q || (l.b + ' ' + l.c + ' ' + l.a).toLowerCase().includes(q))
+      .map((l) => ({ ...l, cls: 'item' + (sel === l.id && !l.irPara ? ' on' : ''), fn: l.irPara ? ir(l.irPara) : abrirL(l.id) }));
+    g.busca = s.busca || ''; g.mudarBusca = (ev) => set({ busca: ev.target.value, sel2: null });
+    g.vazio = !g.linhas.length; g.aberta = sel !== null && !!g.gTitulo; g.fechar = fechar;
+    return g;
+  }
+
+  renderVals() {
+    const s = this.state;
+    const set = (o) => this.setState(o);
+    const med = s.perfil !== 'recepcao';
+    const admin = s.perfil === 'admin';
+    const p = s.gente[s.pac];
+    const ia = Math.min(s.aba, p.exames.length - 1);
+    const x = p.exames[ia];
+    const fechado = x.st !== 'rasc';
+    const sec = s.sec;
+
+    // toda mudança no laudo passa por aqui; "marco" guarda o antes para o Desfazer e o Histórico
+    const muda = (fn, marco, extra) => {
+      const gente = JSON.parse(JSON.stringify(this.state.gente));
+      fn(gente[s.pac], gente[s.pac].exames[ia]);
+      const o = { gente, ...extra };
+      if (marco) {
+        o.pilha = [...this.state.pilha.slice(-20), { gente: this.state.gente, sug: this.state.sug }];
+        o.hist = [...this.state.hist, 'agora · ' + marco];
+      }
+      set(o);
+    };
+    const avisar = (t, extra) => {
+      set({ aviso: t, desfaz: false, ...extra });
+      clearTimeout(this.some);
+      if (t && !(extra && extra.imprimindo)) this.some = setTimeout(() => set({ aviso: '' }), 5000);
+    };
+    const fechaMenu = { menu: null, subm: null };
+    const abrir = (k) => () => set({ menu: this.state.menu === k ? null : k, subm: null });
+    const sub = (k) => () => set({ subm: k });
+    const subH = (k) => () => { if (this.state.subm !== k) set({ subm: k }); };
+    // fecha a linha aberta; linha nova que ficou em branco some
+    const fecharEditor = () => {
+      const id = this.state.edit;
+      if (!id) return;
+      const [e, i] = id.split(':').map(Number);
+      const gente = JSON.parse(JSON.stringify(this.state.gente));
+      const ls = gente[s.pac].exames[ia].est[e] && gente[s.pac].exames[ia].est[e].linhas;
+      if (ls && ls[i] && !ls[i].t.trim()) { ls.splice(i, 1); set({ edit: null, gente }); } else set({ edit: null });
+    };
+    const focarEditor = () => setTimeout(() => { const el = typeof document !== 'undefined' && document.getElementById('editor'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 30);
+    const editar = (e, i) => { if (fechado) return; if (this.state.edit === e + ':' + i) return; set({ edit: e + ':' + i, ativa: e, sel: 0, semSug: false, ...fechaMenu }); focarEditor(); };
+    const linha = (e, i) => (fn, marco, extra) => muda((_, ex) => { fn(ex.est[e].linhas, ex.est[e].linhas[i], ex); ex.est[e].rev = false; }, marco, extra);
+    const mover = (e, i, j) => {
+      if (fechado) return;
+      muda((_, ex) => { const [t] = ex.est[e].linhas.splice(i, 1); ex.est[e].linhas.splice(j, 0, t); ex.est[e].rev = false; }, 'linha mudou de lugar', { edit: null, movida: e + ':' + j });
+      clearTimeout(this.apaga); this.apaga = setTimeout(() => set({ movida: null }), 1400);
+    };
+    const moverEst = (de, para) => {
+      if (fechado || para < 0 || para >= x.est.length || de === para) return;
+      muda((_, ex) => { const [a] = ex.est.splice(de, 1); ex.est.splice(para, 0, a); }, 'estrutura mudou de lugar', { edit: null, ativa: null, ...fechaMenu });
+    };
+    const inserirEstrutura = (pos) => {
+      const nome = 'NOVA ESTRUTURA';
+      muda((_, ex) => { ex.est.splice(pos, 0, E(nome, [L('')])); }, 'estrutura incluída', { ativa: pos, edit: pos + ':0', sel: 0, semSug: false, foco: null, sec: 'achados', ...fechaMenu });
+      focarEditor();
+    };
+    const novaLinha = (e) => {
+      if (fechado) return;
+      const gente = JSON.parse(JSON.stringify(this.state.gente));
+      const ex = gente[s.pac].exames[ia];
+      const aberta = this.state.edit && this.state.edit.split(':').map(Number);
+      if (aberta && ex.est[aberta[0]].linhas[aberta[1]] && !ex.est[aberta[0]].linhas[aberta[1]].t.trim()) ex.est[aberta[0]].linhas.splice(aberta[1], 1);
+      const n = ex.est[e].linhas.push(L('')) - 1;
+      ex.est[e].rev = false;
+      set({ gente, pilha: [...this.state.pilha.slice(-20), { gente: this.state.gente, sug: this.state.sug }], hist: [...this.state.hist, 'agora · linha incluída'], edit: e + ':' + n, ativa: e, sel: 0, semSug: false, sec: 'achados', ...fechaMenu });
+      focarEditor();
+    };
+    const marcar = (e, j) => { const a = this.state.alvo; if (!a || a.e !== e || a.j !== j) set({ alvo: { e, j } }); };
+    const metade = (ev, i) => { const r = ev.currentTarget.getBoundingClientRect(); return ev.clientY > r.top + r.height / 2 ? i + 1 : i; };
+    const soltarEm = (para, j) => (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const a = this.arrastando; this.arrastando = null;
+      set({ alvo: null, arrasta: null });
+      if (a && a.e === para) { const k = j > a.i ? j - 1 : j; if (k !== a.i) mover(para, a.i, k); }
+    };
+    const faltaMedida = (es) => es.linhas.some((l) => l.imp && cheio(l).includes('__'));
+    const partesDe = (l, mudar) => l.t.split(/_+/).map((t, n, a) => ({ texto: t, campo: n < a.length - 1, valor: l.v[n] || (mudar ? '' : '__'), mudar: mudar ? mudar(n) : null }));
+    const irPara = (n) => {
+      set({ sec: 'achados', foco: x.est[n].nome, ativa: fechado ? null : n, edit: null, painel: null, ...fechaMenu });
+      setTimeout(() => { const el = typeof document !== 'undefined' && document.getElementById('est-' + n); if (el) el.scrollIntoView({ block: 'nearest' }); }, 40);
+    };
+
+    const estruturas = x.est.map((es, e) => {
+      const focado = s.foco === es.nome;
+      const recolhida = s.foco ? !focado : !!s.fech[es.nome];
+      const on = s.ativa === e && !fechado && !recolhida;
+      return {
+        id: 'est-' + e, nome: es.nome, recolhida,
+        cls: 'est' + (on ? ' on' : ''), marca: (es.rev ? '✓ revisada' : '') + (es.imp ? '' : ' · não sai na impressão'),
+        resumo: es.linhas.map(cheio).join(' '),
+        focar: () => { fecharEditor(); set(focado ? { foco: null, ativa: null } : { foco: es.nome, ativa: fechado ? null : e }); },
+        seta: recolhida ? '▸' : '▾', quietoCls: 'tb quieto' + (recolhida ? ' on' : ''), rotuloRecolher: (recolhida ? 'Abrir ' : 'Recolher ') + es.nome,
+        recolher: () => { fecharEditor(); set({ fech: { ...this.state.fech, [es.nome]: !recolhida }, foco: null }); },
+        sobre: (ev) => { if (!this.arrastando || this.arrastando.e !== e) return; ev.preventDefault(); marcar(e, es.linhas.length); }, soltar: soltarEm(e, es.linhas.length),
+        podeAdicionar: !fechado && !recolhida, rotuloAdd: 'Adicionar linha em ' + es.nome, novaLinha: () => novaLinha(e),
+        linhas: (recolhida ? [] : es.linhas).map((l, i) => {
+          const id = e + ':' + i;
+          const editando = s.edit === id && !fechado;
+          const opcoes = editando && !s.semSug ? buscar(BANCO[es.nome] || GERAL, l.t, es.linhas.map((q) => q.t)) : [];
+          const sel = Math.max(0, Math.min(s.sel || 0, opcoes.length - 1));
+          const na = linha(e, i);
+          const escrever = (v, escolhida) => na((_, q) => { q.t = v; q.v = []; }, null, { sel: 0, semSug: !!escolhida });
+          const partes = partesDe(l, (n) => (ev) => { const v = ev.target.value; na((_, q) => { q.v[n] = v; }); });
+          return {
+            lendo: !editando, editando, simples: partes.length === 1, comCampo: partes.length > 1, partes,
+            texto: l.t || 'Linha em branco', estilo: { textDecoration: l.imp ? 'none' : 'line-through', color: l.imp ? '#16241B' : '#7A8A7F' },
+            editar: () => editar(e, i), editarFora: (ev) => { if (ev.target.tagName !== 'INPUT') editar(e, i); },
+            excluir: () => { na((ls) => { ls.splice(i, 1); }, 'linha tirada', { edit: null }); avisar('Linha tirada.', { desfaz: true }); },
+            subir: () => { if (i > 0) mover(e, i, i - 1); }, descer: () => { if (i < es.linhas.length - 1) mover(e, i, i + 1); },
+            valorTexto: l.t, mudar: (ev) => escrever(ev.target.value),
+            temSug: opcoes.length > 0,
+            sugestoes: opcoes.map((f, n) => ({ texto: f.replace(/_+/g, '___'), cls: 'sug' + (n === sel ? ' on' : ''), usar: () => { escrever(f, true); focarEditor(); } })),
+            tecla: (ev) => {
+              if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); if (opcoes.length) set({ semSug: true }); else fecharEditor(); }
+              else if (opcoes.length && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) { ev.preventDefault(); set({ sel: (sel + (ev.key === 'ArrowDown' ? 1 : opcoes.length - 1)) % opcoes.length }); }
+              else if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); if (opcoes.length && l.t) escrever(opcoes[sel], true); else fecharEditor(); }
+              else if (ev.key === 'Tab' && !ev.shiftKey && opcoes.length && l.t) { ev.preventDefault(); escrever(opcoes[sel], true); }
+            },
+            fechar: fecharEditor,
+            alternarImp: () => na((_, q) => { q.imp = !q.imp; }, 'impressão da linha'), rotuloImp: l.imp ? 'Não imprimir' : 'Voltar a imprimir',
+            considerar: () => { na((ls) => { ls.splice(i + 1, 0, L('Consideração: ')); }, 'consideração incluída', { edit: e + ':' + (i + 1) }); focarEditor(); },
+            guardar: () => avisar('Guardada como frase pronta de ' + es.nome + ' (exemplo).'),
+            pegar: (ev) => { this.arrastando = { e, i }; ev.dataTransfer.setData('text/plain', l.t); setTimeout(() => set({ arrasta: id }), 0); },
+            largar: () => { this.arrastando = null; set({ arrasta: null, alvo: null }); },
+            sobre: (ev) => { if (!this.arrastando || this.arrastando.e !== e) return; ev.preventDefault(); ev.stopPropagation(); marcar(e, metade(ev, i)); },
+            soltar: (ev) => soltarEm(e, metade(ev, i))(ev),
+            guia: { borderTop: '2px solid ' + (s.alvo && s.alvo.e === e && s.alvo.j === i ? '#1C6436' : 'transparent'), borderBottom: '2px solid ' + (s.alvo && s.alvo.e === e && s.alvo.j === es.linhas.length && i === es.linhas.length - 1 ? '#1C6436' : 'transparent'), opacity: s.arrasta === id ? 0.35 : 1, background: s.movida === id ? '#FFF1B8' : 'transparent', borderRadius: '8px' }
+          };
+        })
+      };
+    });
+
+    const indice = x.est.map((es, n) => {
+      const falta = faltaMedida(es);
+      const aberto = s.menu === 'est:' + n;
+      return {
+        nome: es.nome, cls: 'it' + (s.foco === es.nome || s.ativa === n ? ' on' : ''),
+        bola: falta ? '!' : '✓', bolaCls: 'bola' + (falta ? ' falta' : es.rev ? ' ok' : ''),
+        rotuloBola: falta ? 'Falta medida em ' + es.nome : (es.rev ? 'Desmarcar revisada: ' : 'Marcar como revisada: ') + es.nome,
+        sub: falta ? 'falta medida' : !es.imp ? 'não imprime' : es.linhas.length + (es.linhas.length === 1 ? ' linha' : ' linhas'),
+        subEstilo: { display: 'block', fontSize: '11px', color: falta ? '#A15C00' : '#7A8A7F' },
+        revisar: () => { if (fechado) return; if (falta) return irPara(n); muda((_, ex) => { ex.est[n].rev = !es.rev; }, es.rev ? 'revisão desmarcada' : es.nome + ' revisada'); },
+        ir: () => { fecharEditor(); irPara(n); },
+        menuAberto: aberto, menu: abrir('est:' + n), maisCls: 'tb mais' + (aberto ? ' on' : ''), rotuloMais: 'Opções de ' + es.nome,
+        renomear: (ev) => muda((_, ex) => { ex.est[n].nome = ev.target.value; }, null, { foco: null }),
+        novaLinha: () => { set({ foco: null, fech: { ...this.state.fech, [es.nome]: false } }); novaLinha(n); },
+        imprimir: () => muda((_, ex) => { ex.est[n].imp = !es.imp; }, 'impressão de ' + es.nome, fechaMenu), rotuloImprimir: es.imp ? 'Não imprimir' : 'Voltar a imprimir',
+        abaixo: () => inserirEstrutura(n + 1),
+        remover: () => { muda((_, ex) => { ex.est.splice(n, 1); }, es.nome + ' removida', { ativa: null, edit: null, foco: null, ...fechaMenu }); avisar(es.nome + ' removida.', { desfaz: true }); },
+        pegar: (ev) => { this.estDe = n; ev.dataTransfer.setData('text/plain', es.nome); },
+        sobre: (ev) => { if (this.estDe != null) ev.preventDefault(); },
+        soltar: (ev) => { ev.preventDefault(); const d = this.estDe; this.estDe = null; if (d != null) moverEst(d, n); }
+      };
+    });
+    const nRev = x.est.filter((q) => q.rev).length;
+
+    const comResumo = sec === 'conclusao' || sec === 'obs';
+    const resumo = x.est.filter((q) => q.imp).map((q) => ({ nome: q.nome, ir: () => irPara(x.est.indexOf(q)), linhas: q.linhas.filter((l) => l.imp).map((l) => ({ partes: partesDe(l) })) }));
+    const medidas = x.est.flatMap((q, e) => q.linhas.map((l, i) => ({ estrutura: q.nome, partes: partesDe(l, (n) => (ev) => { const v = ev.target.value; linha(e, i)((_, w) => { w.v[n] = v; }); }) })).filter((m) => m.partes.length > 1));
+
+    const achar = (ex) => (texto(ex).match(/(\d+(,\d+)?|__)\s?(cm³|cm|mm|ml)|direit[oa]|esquerd[oa]/gi) || ['nenhum']).join(' · ');
+    const todos = (st) => p.exames.every((q) => st.includes(q.st));
+    const assinado = todos(['assinado']);
+    let botao = '', acao = () => {};
+    if (p.espera) { botao = 'Começar atendimento'; acao = () => muda((q) => { q.espera = false; }, 'atendimento começou'); }
+    else if (x.st === 'rasc') {
+      botao = 'Laudo de ' + x.nome + ' pronto';
+      acao = () => {
+        if (s.sug === 'pendente' && s.pac === 0 && ia === 0) avisar('Decida a sugestão da Marina antes de confirmar o exame.', { sec: 'achados' });
+        else if (texto(x).includes('__')) avisar('Falta preencher uma medida. Veja a estrutura marcada com "!".', { sec: 'achados' });
+        else if (!texto(x).trim()) avisar('O laudo está vazio.');
+        else {
+          const prox = p.exames.findIndex((q, n) => n !== ia && q.st === 'rasc');
+          muda((_, ex) => { ex.st = 'pronto'; }, x.nome + ' pronto', { aba: prox < 0 ? ia : prox, edit: null, ativa: null, foco: null });
+          avisar(x.nome + ' pronto.' + (prox < 0 ? '' : ' Agora o próximo exame.'));
+        }
+      };
+    } else if (todos(['pronto', 'assinado']) && !med && p.exames.some((q) => q.st === 'pronto')) {
+      botao = 'Enviar para a médica assinar';
+      acao = () => { muda((q) => { q.exames.forEach((ex) => { if (ex.st === 'pronto') ex.st = 'medica'; }); }, 'enviado para a médica'); avisar('Com a médica para assinar.'); };
+    } else if (todos(['pronto', 'medica', 'assinado']) && med && !assinado) { botao = 'Conferir e assinar'; acao = () => set({ pergunta: 'assinar', conf: {} }); }
+    else if (assinado && (!p.enviado || p.corrigido)) { botao = 'Enviar resultado'; acao = () => set({ pergunta: 'enviar', comoVai: 'o PDF' }); }
+
+    const trocar = (o) => { set({ pac: o, aba: 0, ativa: null, edit: null, painel: null, pergunta: null, foco: null, aviso: '', sec: 'achados', ...fechaMenu }); };
+    const situacao = (q) => q.espera ? 'chegou 09:12 · URG' : q.exames.every((e) => e.st === 'assinado') ? (q.enviado ? 'enviado' : 'assinado') : q.exames.filter((e) => e.st !== 'rasc').length + '/' + q.exames.length + ' prontos';
+    const paraFila = (n) => ({ nome: s.gente[n].curto, situacao: situacao(s.gente[n]), cls: 'chip' + (n === s.pac ? ' on' : ''), abrir: () => trocar(n) });
+    const girar = (d) => { const a = [...s.ordem]; const i = a.indexOf(s.pac); const j = i + d; if (i < 0 || j < 0 || j >= a.length) return; a[i] = a[j]; a[j] = s.pac; set({ ordem: a }); };
+
+    const assinadoTodo = (q) => q.exames.every((e) => e.st === 'assinado');
+    const fase = (q) => !assinadoTodo(q) ? 0 : q.enviado && !q.corrigido ? 2 : 1;
+    const entregue = (modo, extra, registro) => {
+      const gente = JSON.parse(JSON.stringify(this.state.gente));
+      const q = gente[s.pac];
+      q.enviado = true; q.corrigido = false; q.comp = { modo, hora: 'hoje 09:52', por: med ? 'Médica' : 'Recepção', ...extra };
+      set({ gente, pergunta: null, pedido: s.pac === 1 ? false : s.pedido, pilha: [], hist: [...this.state.hist, 'agora · ' + registro] });
+    };
+    const pedidoDe = (n) => s.pedido && n === 1;
+    const naLista = (n) => s.lista === 'entregar' ? fase(s.gente[n]) === 1 || pedidoDe(n) : fase(s.gente[n]) === 2;
+    const msgDe = (q) => 'Olá, ' + q.nome.split(' ')[0] + '! O resultado do seu exame de ' + q.exames.map((e) => e.nome).join(', ') + ' está pronto. O laudo vai em PDF nesta conversa.';
+    const anexoDe = (q) => q.exames.map((e) => 'Laudo ' + e.nome + '.pdf').join(', ');
+    const linhasLista = s.gente.map((q, n) => n).filter(naLista).map((n) => {
+      const q = s.gente[n];
+      const entregar = s.lista === 'entregar';
+      const ped = entregar && pedidoDe(n);
+      const c = entregar ? null : q.comp;
+      const mao = c && c.modo === 'maos';
+      const tag = ped ? 'Pedido do celular · 09:40' : q.corrigido ? 'Corrigido: enviar de novo' : entregar ? 'Falta entregar' : mao ? 'Em mãos' : 'WhatsApp';
+      const aberta = s.verMsg === n;
+      return { nome: q.nome, nasc: q.nasc, exame: q.exames.map((e) => e.nome).join(', '), tag, temPedido: ped, podeAbrir: med, aEntregar: entregar,
+        temComp: !!c, status: !c ? '' : mao ? '✓ Entregue em mãos' : '✓ Enviado pelo WhatsApp', temMsg: !!c && !mao, msgAberta: aberta && !!c && !mao, msg: msgDe(q), anexo: anexoDe(q), comPdf: !!c && c.como === 'o PDF', rotuloMsg: aberta ? 'Esconder mensagem' : 'Ver mensagem',
+        prova: !c ? '' : mao ? c.hora + ' · recebido por ' + c.quem + ' · registrado por ' + c.por : c.hora + ' · para ' + q.tel + ' · ' + c.como + ' · por ' + c.por,
+        tagEstilo: { background: entregar ? '#FFF1D6' : '#E4F2E8', color: entregar ? '#8A5200' : '#123F22' },
+        abrir: () => { trocar(n); set({ lista: 'andamento' }); },
+        ver: () => { trocar(n); set({ painel: 'a4' }); },
+        zap: () => { trocar(n); set({ pergunta: 'enviar', comoVai: 'o PDF' }); },
+        maos: () => { trocar(n); set({ pergunta: 'maos', quem: '' }); },
+        alternarMsg: () => set({ verMsg: aberta ? null : n }),
+        tirar: () => { set({ pedido: false }); avisar('Pedido tirado da fila.'); } };
+    });
+    const conta = (k) => s.gente.filter((q, n) => k === 0 ? fase(q) === 0 : k === 1 ? fase(q) === 1 || pedidoDe(n) : fase(q) === 2).length;
+    const subs = [['andamento', 'Em andamento', 0], ['entregar', 'Para entregar', 1], ['entregues', 'Entregues', 2]].filter(([k]) => med || k !== 'andamento').map(([k, t, i]) => ({ texto: t, n: conta(i), cls: 'subnav' + (s.tela === 'laudos' && s.lista === k ? ' on' : ''), ir: () => { fecharEditor(); set({ tela: 'laudos', lista: k, painel: null, ...fechaMenu }); } }));
+    const icones = { celular: 'M7 2h10a1 1 0 011 1v18a1 1 0 01-1 1H7a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2', financeiro: 'M12 2v20M17 6H9.5a3 3 0 000 6h5a3 3 0 010 6H6', inicio: 'M3 11l9-8 9 8M5 10v10h14V10', agenda: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4', laudos: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', pacientes: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', whatsapp: 'M4 20l1.5-4.5A8 8 0 1112 20a8 8 0 01-3.5-.8z', cadastros: 'M4 6h16M4 12h16M4 18h16', ajustes: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3' };
+    const nomes = [['inicio', 'Início'], ['agenda', 'Agenda'], ['laudos', 'Laudos'], ['pacientes', 'Pacientes'], ...(!med || admin ? [['whatsapp', 'WhatsApp']] : []), ...(admin ? [['financeiro', 'Financeiro']] : []), ['cadastros', 'Cadastros'], ...(med ? [['ajustes', 'Ajustes']] : [])];
+    const menuNav = nomes.map(([id, t]) => {
+      const grupo = id === 'cadastros' || id === 'ajustes' || id === 'laudos';
+      const gav = s.gavetas || { laudos: true }, aberta = grupo && !!gav[id];
+      const itens = id === 'cadastros' ? ['Médicos', ...(med ? ['Exames'] : []), 'Convênios'] : ['Configurações', ...(admin ? ['Integrações', 'Usuários', 'Permissões'] : []), 'Prévia de impressão', 'Folha do laudo', 'Portal do paciente', ...(admin ? ['Implantador do banco', 'Instalador do computador'] : [])];
+      const filhos = !grupo ? [] : id === 'laudos' ? subs : itens.map((f) => ({ texto: f, n: '', cls: 'subnav' + (s.tela === id && s.sub === f ? ' on' : ''), ir: () => set({ tela: id, sub: f, sel2: null, aba2: 0, busca: '', ...fechaMenu }) }));
+      const ir = () => set({ tela: id, lista: med ? 'andamento' : 'entregar', sel2: null, aba2: 0, busca: '', ...fechaMenu });
+      return { texto: t, icone: icones[id], seta: grupo ? (aberta ? '▾' : '▸') : '', temSub: aberta, subs: aberta ? filhos : [], cls: 'nav' + (s.tela === id ? ' on' : ''), aria: grupo ? String(aberta) : null,
+        ir: !grupo ? ir : () => { const abrir = !aberta; set({ gavetas: { ...gav, [id]: abrir }, ...fechaMenu }); if (abrir && id === 'laudos' && s.tela !== 'laudos') ir(); }, aberto: false, filhos: [] };
+    });
+
+    const frasesConc = ['Exame dentro dos limites da normalidade.', 'Esteatose hepática grau __.', 'Colelitíase.', 'Cisto renal simples.', 'Nefrolitíase.'];
+    const usadas = x.est.flatMap((e) => e.linhas.map((l) => l.conc)).filter(Boolean);
+    const acabou = x.conclusao.trim().endsWith('.') || !x.conclusao.trim();
+    const corte = x.conclusao.lastIndexOf('. ');
+    const inicio = acabou ? (x.conclusao.trim() ? x.conclusao.trim() + ' ' : '') : (corte < 0 ? '' : x.conclusao.slice(0, corte + 2));
+    const resto = acabou ? '' : x.conclusao.slice(inicio.length);
+    const sugConclusao = fechado ? [] : [...new Set([...usadas, ...buscar(frasesConc, resto, [])])].filter((f) => !x.conclusao.includes(f)).slice(0, 4)
+      .map((f) => ({ texto: f, usar: () => muda((_, ex) => { ex.conclusao = inicio + f; }, 'conclusão') }));
+
+    const final = texto(x);
+    const pct = Math.min(100, Math.round(final.length / 14));
+    const temSugestao = s.sug === 'pendente' && s.pac === 0 && ia === 0 && !fechado && s.marina && sec === 'achados';
+    const sugLinha = 'Cálculo no rim esquerdo medindo 0,4 cm.';
+    const usarSug = (ed) => {
+      const k = x.est.findIndex((q) => q.nome === 'RINS');
+      const alvo = k < 0 ? 0 : k;
+      muda((_, ex) => { ex.est[alvo].linhas.push(L(sugLinha)); }, 'sugestão da Marina confirmada', { sug: 'ok', foco: null, ativa: ed ? alvo : null, edit: ed ? alvo + ':' + x.est[alvo].linhas.length : null, semSug: true });
+      if (ed) focarEditor();
+    };
+    const desfazer = () => { const a = this.state.pilha[this.state.pilha.length - 1]; if (a) set({ gente: a.gente, sug: a.sug, pilha: this.state.pilha.slice(0, -1), edit: null, aviso: '', hist: [...this.state.hist, 'agora · desfeito'] }); };
+    const enviarPergunta = (como) => () => set({ pergunta: 'enviar', comoVai: como, ...fechaMenu });
+    const imprimir = () => { if (!fechado) return; muda((_, ex) => { ex.impresso = true; }, 'enviado à impressora', { ...fechaMenu, painel: null }); avisar(x.nome + ' enviado à impressora. Saiu certinho?', { imprimindo: true, desfaz: false }); };
+    const passoAtual = p.enviado && !p.corrigido && assinado ? 3 : x.st === 'assinado' ? 2 : x.st === 'rasc' ? 0 : 1;
+
+    return {
+      fora: (ev) => {
+        const t = ev.target;
+        if (t && t.closest && t.closest('[data-keep]')) return;
+        if (this.state.menu) set(fechaMenu);
+        fecharEditor();
+        if (this.state.painel) set({ painel: null });
+        if (this.state.ativa != null && t && t.closest && !t.closest('.est,.rail,.marina')) set({ ativa: null });
+      },
+      atalho: (ev) => {
+        const campo = ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName || '');
+        if (ev.key === 'Escape') { set({ ...fechaMenu, painel: null, pergunta: null }); fecharEditor(); }
+        else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z' && !campo && !fechado) { ev.preventDefault(); desfazer(); }
+      },
+      logado: s.logado, deslogado: !s.logado, sim: true,
+      relogio: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      dataHoje: new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }),
+      saudacao: new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite',
+      fora_: s.foraDoAr, clsPonto: 'ponto' + (s.foraDoAr ? ' fora' : ''), textoServidor: s.foraDoAr ? 'Sem conexão com o SERVIDOR' : 'Conectado ao SERVIDOR',
+      verInfo: s.verInfo, rotuloInfo: (s.verInfo ? '▾' : '▸') + ' Mais informações', alternarInfo: () => set({ verInfo: !s.verInfo }), religar: () => set({ foraDoAr: false, verInfo: false }),
+      simular: () => set({ foraDoAr: !s.foraDoAr, verInfo: false }), rotuloSimular: s.foraDoAr ? 'Voltar ao normal' : 'Simular servidor fora do ar',
+      capsLigado: s.caps, teclaCaps: (ev) => set({ caps: !!(ev.getModifierState && ev.getModifierState('CapsLock')) }),
+      lembrar: s.lembrar, alternarLembrar: () => set({ lembrar: !s.lembrar }), verAjuda: s.verAjuda, alternarAjuda: () => set({ verAjuda: !s.verAjuda }),
+      bloqueiaEntrar: s.entrando || s.foraDoAr,
+      usuario: s.usuario, mudarUsuario: (ev) => set({ usuario: ev.target.value, erroLogin: '' }),
+      tipoSenha: s.verSenha ? 'text' : 'password', rotuloSenha: s.verSenha ? 'Ocultar' : 'Mostrar', alternarSenha: () => set({ verSenha: !s.verSenha }),
+      erroLogin: s.erroLogin, temErroLogin: !!s.erroLogin, entrando: s.entrando, rotuloEntrar: s.entrando ? 'Entrando…' : 'Entrar',
+      entrar: () => this.entrar(), teclaLogin: (ev) => { if (ev.key === 'Enter') this.entrar(); },
+      sair: () => set({ usuario: s.lembrar ? s.usuario : '', verSenha: false, caps: false, logado: false, entrando: false, menu: null, painel: null, aviso: '' }),
+      repetirLogo: () => this.cvLogo && this.montarLogo(this.cvLogo, this.arquivoLogo || this.logoExemplo()),
+      trocarLogo: (ev) => { const f = ev.target.files && ev.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { this.arquivoLogo = img; if (this.cvLogo) this.montarLogo(this.cvLogo, img); }; img.src = URL.createObjectURL(f); },
+      menuNav, verCelular: () => set({ tela: 'celular', sub: '', ...fechaMenu }),
+      perfil: s.perfil, trocarPerfil: (ev) => set({ perfil: ev.target.value, pergunta: null, painel: null, edit: null, menu: null, tela: 'laudos', lista: ev.target.value === 'recepcao' ? 'entregar' : 'andamento', sel2: null }),
+      telaLaudo: med && s.tela === 'laudos' && s.lista === 'andamento', telaLista: s.tela === 'laudos' && (!med || s.lista !== 'andamento'), podeEditar: med,
+      listaTitulo: s.lista === 'entregar' ? 'Para entregar' : 'Entregues', listaDica: s.lista === 'entregar' ? 'Assinados que ainda não chegaram ao paciente. Envie por WhatsApp ou registre a entrega em mãos.' : 'Aqui fica a prova de cada entrega. Confira também no WhatsApp da clínica.',
+      linhasLista, listaVazia: !linhasLista.length,
+      outraTela: s.tela === 'whatsapp', g: s.tela === 'whatsapp' ? this.telaGenerica(s, set, avisar, med, admin) : {}, m: this.modulo(s),
+      fila: s.ordem.filter((n) => fase(s.gente[n]) === 0 || n === s.pac).map(paraFila), filaAntes: () => girar(-1), filaDepois: () => girar(1),
+      paciente: p.nome, idade: p.idade, nascimento: p.nasc, ficha: p.ficha,
+      temParecido: s.pac === 0, parecido: '⚠ Nome parecido: Maria Aparecida Santos (19/08/1975). Confira o nascimento.',
+      passos: ['Escrevendo', 'Pronto', 'Assinado', 'Enviado'].map((t, n) => ({ texto: (n < passoAtual ? '✓ ' : '') + t, estilo: { padding: '3px 9px', borderRadius: '12px', fontWeight: n === passoAtual ? 700 : 500, background: n === passoAtual ? '#123F22' : n < passoAtual ? '#E4F2E8' : '#F1F4F2', color: n === passoAtual ? '#fff' : '#5B6B60' } })),
+      salvo: p.espera ? '' : fechado ? 'Guardado' : '✓ Salvo',
+      temSecundario: !p.espera && fechado, rotuloReabrir: x.st === 'assinado' ? 'Reabrir para retificar' : 'Reabrir para corrigir', pedirReabrir: () => set({ pergunta: 'reabrir', motivo: '' }),
+      temBotao: !!botao, botao, acao,
+      atendendo: !p.espera, esperando: p.espera,
+      exames: p.exames.map((q, n) => ({ texto: (q.st === 'rasc' ? '' : '✓ ') + q.nome, dica: { rasc: 'escrevendo', pronto: 'pronto', medica: 'com a médica', assinado: 'assinado' }[q.st], cls: n === ia ? 'on' : '', abrir: () => set({ aba: n, ativa: null, edit: null, painel: null, pergunta: null, foco: null, aviso: '', ...fechaMenu }) })),
+      secoes: [['achados', 'Achados'], ['medidas', 'Medidas'], ['conclusao', 'Conclusão'], ['obs', 'Observações']].map(([id, t]) => ({ texto: t, on: sec === id, cls: sec === id ? 'on' : '', abrir: () => set({ sec: id, edit: null, ...fechaMenu }) })),
+      paginas: final.length > 1400 ? '2 páginas' : '1 página', barra: { width: pct + '%', height: '6px', background: pct > 90 ? '#C27A06' : '#1C6436' },
+      modeloNome: x.modelo, menuModelo: s.menu === 'modelo' && !fechado, abrirModelo: abrir('modelo'),
+      modelos: ['Padrão', 'Hepatopatia', 'Em branco'].map((n) => ({ nome: n, marca: x.modelo === n ? '✓' : '', cls: 'mi' + (x.modelo === n ? ' on' : ''), usar: () => { muda((_, ex) => {
+        ex.modelo = n; ex.livre = false;
+        if (n === 'Em branco') { ex.est.forEach((e) => { e.linhas = []; }); ex.conclusao = ''; }
+        else if (ex.nome === 'Abdome total') { ex.est = ABD(); if (n === 'Hepatopatia') ex.est[0].linhas = [L(BANCO['FÍGADO'][1], 'Esteatose hepática.')]; }
+      }, 'modelo ' + n, { ...fechaMenu, ativa: null, edit: null, foco: null }); avisar('Modelo trocado para ' + n + '.', { desfaz: true }); } })),
+      semDesfazer: !s.pilha.length || fechado, desfazer,
+      abrirComparar: () => set({ painel: 'comparar', ...fechaMenu }), comparando: s.painel === 'comparar',
+      abrirPrevia: () => set({ painel: 'a4', ...fechaMenu }), vendoPrevia: s.painel === 'a4', fecharPainel: () => set({ painel: null }), paginaTexto: final,
+      situacaoPrevia: { rasc: 'rascunho', pronto: 'pronto', medica: 'com a médica', assinado: 'assinado' }[x.st], solicitante: (p.ficha.split('Solicitante: ')[1] || 'não informado'),
+      temIni: !!x.ini, temFim: !!x.fim, temConclusao: !!x.conclusao, pdf: () => avisar('PDF aberto (exemplo).'),
+      entrega: assinado, menuEnvio: s.menu === 'envio', abrirEnvio: abrir('envio'),
+      situacaoEnvio: (p.corrigido ? 'Corrigido: enviar de novo' : p.enviado ? 'Já enviado' : 'Ainda não enviado') + (p.link ? ' · link no ar' : ''),
+      pedirLink: enviarPergunta('o link'), pedirPdf: enviarPergunta('o PDF'),
+      guardarPdf: () => { set(fechaMenu); avisar('PDF guardado na pasta do servidor (exemplo).'); },
+      tirarLink: () => { muda((q) => { q.link = false; }, 'link tirado do ar', fechaMenu); avisar('Link fora do ar.'); },
+      menuMais: s.menu === 'mais', abrirMais: abrir('mais'), semSub: () => { if (this.state.subm) set({ subm: null }); },
+      subImprimir: sub('imp'), subImprimirH: subH('imp'), sImprimir: s.subm === 'imp', subHist: sub('hist'), subHistH: subH('hist'), sHist: s.subm === 'hist',
+      exameNome: x.nome, imprimir, rotuloImprimir: 'Imprimir ' + x.nome, pdfTodos: () => { set(fechaMenu); avisar('PDF com todos os laudos aberto (exemplo).'); },
+      impressoras: ['Recepção (padrão)', 'Sala de exame'].map((n, k) => ({ nome: n, marca: s.impressora === k ? '✓' : '', cls: 'mi' + (s.impressora === k ? ' on' : ''), usar: () => set({ impressora: k }) })),
+      alternarLivre: () => muda((_, ex) => { if (!ex.livre && !ex.textoLivre) ex.textoLivre = texto(ex); ex.livre = !ex.livre; }, 'forma de escrever', { ...fechaMenu, ativa: null, edit: null, sec: 'achados' }),
+      rotuloLivre: x.livre ? 'Voltar para estruturas' : 'Escrever texto livre',
+      historico: s.hist.slice(-8).reverse(),
+      revisadas: nRev + ' de ' + x.est.length, progresso: { width: (x.est.length ? nRev / x.est.length * 100 : 0) + '%', height: '4px', borderRadius: '2px', background: '#1C6436' },
+      indice, estruturaFim: () => inserirEstrutura(x.est.length),
+      todasRevisadas: nRev === x.est.length,
+      proxima: () => { const ini = s.ativa == null ? -1 : s.ativa; for (let k = 1; k <= x.est.length; k++) { const n = (ini + k) % x.est.length; if (!x.est[n].rev) { fecharEditor(); irPara(n); return; } } },
+      temFoco: !!s.foco, verTodas: () => set({ foco: null, fech: {}, ativa: null }),
+      verFolha: sec === 'achados', abaMedidas: sec === 'medidas', abaConclusao: sec === 'conclusao', abaObs: sec === 'obs', comResumo, resumo, medidas, semMedidas: !medidas.length,
+      titulo: x.titulo, tecnica: x.tecnica, fechado, aberto: !fechado,
+      livre: x.livre, comEstrutura: !x.livre, textoLivre: x.textoLivre, mudarLivre: (ev) => muda((_, ex) => { ex.textoLivre = ev.target.value; }),
+      estruturas,
+      conclusao: x.conclusao, contador: x.conclusao.length + ' / 600', sugConclusao,
+      mudarConclusao: (ev) => muda((_, ex) => { ex.conclusao = ev.target.value; }),
+      ini: x.ini || '', mudarIni: (ev) => muda((_, ex) => { ex.ini = ev.target.value || null; }),
+      fim: x.fim || '', mudarFim: (ev) => muda((_, ex) => { ex.fim = ev.target.value || null; }),
+      temConfirmaSug: true, temSugestao, confirmarSug: () => { usarSug(false); avisar('Linha da Marina incluída em RINS.', { desfaz: true }); }, editarSug: () => usarSug(true),
+      ensinarSug: () => { usarSug(false); avisar('Incluída e guardada como frase pronta (exemplo).', { desfaz: false }); },
+      rejeitarSug: () => set({ sug: 'nao', hist: [...s.hist, 'agora · sugestão rejeitada'] }),
+      temDialogo: !!s.pergunta, reabrindo: s.pergunta === 'reabrir', assinando: s.pergunta === 'assinar', enviando: s.pergunta === 'enviar', cancelar: () => set({ pergunta: null }),
+      motivo: s.motivo, mudarMotivo: (ev) => set({ motivo: ev.target.value }), motivoCurto: (s.motivo || '').trim().length < 5,
+      reabrir: () => { muda((q, ex) => { if (q.enviado) { q.corrigido = true; q.link = false; } ex.st = 'rasc'; ex.impresso = false; }, 'reaberto: ' + s.motivo, { pergunta: null }); avisar('Laudo reaberto.' + (p.enviado ? ' O link antigo saiu do ar.' : '')); },
+      conferir: p.exames.map((q, n) => ({ exame: q.nome, achados: achar(q), ok: !!s.conf[n], marcar: () => set({ conf: { ...this.state.conf, [n]: !this.state.conf[n] } }) })),
+      faltaConferir: !p.exames.every((q, n) => s.conf[n]),
+      assinar: () => { muda((q) => { q.exames.forEach((ex) => { ex.st = 'assinado'; }); }, 'assinado', { pergunta: null }); avisar('Assinado. O resultado só sai quando alguém enviar.'); },
+      comoVai: s.comoVai,
+      enviar: () => { entregue('wa', { como: s.comoVai }, 'resultado enviado'); avisar('Enviado (exemplo). Veja em Laudos › Entregues.'); },
+      entregando: s.pergunta === 'maos', quem: s.quem, mudarQuem: (ev) => set({ quem: ev.target.value }),
+      entregarMaos: () => { entregue('maos', { quem: this.state.quem.trim() || 'o próprio paciente' }, 'entregue em mãos'); avisar('Entrega registrada.'); },
+      telefone: p.tel || '(84) 90000-0001', previaMsg: msgDe(p), anexo: anexoDe(p), vaiPdf: s.comoVai === 'o PDF',
+      temAviso: !!s.aviso, aviso: s.aviso, fecharAviso: () => set({ aviso: '', imprimindo: false }),
+      perguntaImpressao: !!x.impresso, podeDesfazerAviso: !!s.desfaz && !x.impresso && !fechado,
+      saiu: () => { muda((_, ex) => { ex.impresso = false; }, 'impressão conferida'); avisar('Impressão confirmada.', { imprimindo: false }); },
+      naoSaiu: () => { muda((_, ex) => { ex.impresso = false; }, 'impressão falhou'); avisar('Confira o papel e a impressora e mande de novo.', { imprimindo: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

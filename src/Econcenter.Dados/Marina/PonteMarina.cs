@@ -9,7 +9,7 @@ namespace Econcenter.Dados.Marina;
 
 /// <summary>
 /// Ponte entre o kit da Marina (JS, no WebView2) e o <see cref="MarinaRepositorio"/>. O JS só pede; aqui se decide e grava.
-/// Fala JSON para o JS não depender dos tipos do C# (no app, quem chama é o <c>MarinaPonte</c> do Desktop; nos testes, direto).
+/// Fala JSON para o JS não depender dos tipos do C# (quem chama é o celular da Dra., pelo AgenteCelular; nos testes, direto).
 ///
 /// O JS manda um lote por vez, na ordem em que as coisas aconteceram na tela:
 /// <code>

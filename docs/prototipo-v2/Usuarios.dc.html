@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MClinic — Usuários e perfis</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>.imp-usuarios{margin:0;font-family:Inter,system-ui,sans-serif;color:#16241B;background:#F4F7F4}
+.imp-usuarios a{color:#1F6F43}
+.imp-usuarios a:hover{color:#14532F}
+.imp-usuarios .nav a{display:block;padding:12px 14px;border-radius:8px;color:#D7EADF;text-decoration:none;font-size:15px;font-weight:500}
+.imp-usuarios .nav a:hover{background:#1D5636;color:#fff}
+.imp-usuarios .nav a.on{background:#E7F3EB;color:#14432A;font-weight:600}
+.imp-usuarios .card{background:#fff;border:1px solid #DFE7E0;border-radius:12px;padding:20px;box-sizing:border-box}
+.imp-usuarios .btn{padding:11px 16px;border-radius:8px;background:#1F6F43;color:#fff;font-weight:600;font-size:14px;border:0;cursor:pointer;font-family:inherit;min-height:44px}
+.imp-usuarios .btn2{padding:10px 14px;border-radius:8px;border:1px solid #BFCFC3;color:#14432A;font-weight:600;font-size:14px;background:#fff;cursor:pointer;font-family:inherit;min-height:44px}
+.imp-usuarios .lnk{background:none;border:0;padding:6px 8px;font:600 13px Inter,sans-serif;color:#1F6F43;cursor:pointer;min-height:36px}
+.imp-usuarios table{width:100%;border-collapse:collapse;font-size:14px}
+.imp-usuarios th{text-align:left;font-size:12.5px;color:#516358;font-weight:600;padding:9px 10px;border-bottom:1px solid #DFE7E0;white-space:nowrap}
+.imp-usuarios td{padding:11px 10px;border-bottom:1px solid #EEF2F2;vertical-align:middle}
+.imp-usuarios label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.imp-usuarios input,.imp-usuarios select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #BFCFC3;border-radius:8px;font-size:15px;font-family:inherit;color:#16241B;background:#fff}
+.imp-usuarios .help{font-size:13px;color:#516358;margin-top:5px}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1400px; background: #F4F7F4">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #14432A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D7EADF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a class="on" href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D7EADF; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+<div>
+<h1 style="margin: 0; font-size: 28px">Usuários e perfis</h1>
+<div style="font-size: 15px; color: #516358; margin-top: 4px">Só o administrador vê esta tela. Cada pessoa entra com o próprio usuário, em qualquer computador da clínica.</div>
+</div>
+<span style="padding: 6px 12px; border-radius: 999px; background: #FDF1E3; color: #7A3A06; font-size: 13px; font-weight: 700">Área do administrador</span>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #DFE7E0" role="tablist" aria-label="Seções">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+<a href="Permissoes.dc.html" style="align-self: flex-start; font-weight: 600; font-size: 14px">Perfis e o que cada um pode fazer: abrir Permissões ›</a>
+<sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><div role="status" style="background: #E7F3EB; color: #17573A; border-radius: 8px; padding: 10px 14px; font-weight: 600; font-size: 14px">{{msg}}</div></sc-if>
+
+<sc-if value="{{tUsers}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section class="card" style="flex: 3 1 520px; min-width: 0; padding: 8px 8px 4px">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; gap: 10px; flex-wrap: wrap">
+<label style="display: flex; gap: 8px; align-items: center; font-weight: 500; margin: 0; font-size: 14px"><input type="checkbox" checked="{{showOff}}" onChange="{{toggleOff}}" style="width: 18px; height: 18px"> Mostrar desativados</label>
+<button type="button" class="btn" onClick="{{newUser}}">+ Novo usuário</button>
+</div>
+<div style="overflow-x: auto"><table>
+<thead><tr><th>Código</th><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{users}}" as="u" hint-placeholder-count="4">
+<tr style="{{u.rowStyle}}">
+<td style="font-size: 12.5px; font-weight: 700; color: #1F6F43">{{u.code}}</td>
+<td style="font-weight: 600">{{u.nome}}<sc-if value="{{u.off}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 12px; color: #6B7B7A; font-weight: 700">DESATIVADO</span></sc-if></td>
+<td>{{u.login}}</td>
+<td><span style="{{u.chip}}">{{u.perfil}}</span></td>
+<td style="font-size: 13px; color: #516358">{{u.ult}}</td>
+<td style="text-align: right; white-space: nowrap"><button type="button" class="lnk" onClick="{{u.edit}}">Editar</button><button type="button" class="lnk" onClick="{{u.reset}}">Nova senha</button><button type="button" onClick="{{u.toggle}}" style="{{u.togStyle}}">{{u.togLabel}}</button></td>
+</tr>
+</sc-for>
+</tbody></table></div>
+</section>
+<aside class="card" style="flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{noForm}}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; font-size: 17px">Computadores conectados agora</h2>
+<sc-for list="{{stations}}" as="st" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #EEF2F2; font-size: 14px">
+<span><span style="{{st.dot}}"></span><strong>{{st.pc}}</strong><span style="display: block; color: #516358; font-size: 13px; margin-left: 16px">{{st.who}}</span></span>
+<span style="font-size: 13px; color: #516358; text-align: right">{{st.since}}</span>
+</div>
+</sc-for>
+<div class="help">Todos usam o mesmo banco no computador principal. O que um marca, os outros veem na hora.</div>
+</sc-if>
+<sc-if value="{{hasForm}}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 17px">{{formTitle}}</h2>
+<div><label for="f-nome">Nome</label><input id="f-nome" value="{{f.nome}}" onChange="{{hf.nome}}"></div>
+<div><label for="f-login">Usuário para entrar</label><input id="f-login" value="{{f.login}}" onChange="{{hf.login}}" placeholder="ex.: ana.recepcao"></div>
+<div><label for="f-perfil">Perfil</label><select id="f-perfil" value="{{f.perfil}}" onChange="{{hf.perfil}}"><sc-for list="{{profNames}}" as="pn" hint-placeholder-count="4"><option value="{{pn}}">{{pn}}</option></sc-for></select></div>
+<div><label for="f-pw">Senha provisória</label><input id="f-pw" type="password" placeholder="mínimo 8 caracteres"><div class="help">Na primeira entrada a pessoa troca por uma senha só dela.</div></div>
+<sc-if value="{{err}}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 10px 12px; font-size: 14px">Preencha nome e usuário.</div></sc-if>
+<div style="display: flex; gap: 10px"><button type="button" class="btn" onClick="{{saveUser}}">Salvar</button><button type="button" class="btn2" onClick="{{closeForm}}">Cancelar</button></div>
+</sc-if>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{tPerf}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section class="card" style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 0 4px; font-size: 17px">Perfis</h2>
+<sc-for list="{{profs}}" as="p" hint-placeholder-count="4">
+<button type="button" onClick="{{p.pick}}" style="{{p.style}}"><span style="display: block; font-weight: 700">{{p.nome}}</span><span style="display: block; font-size: 12.5px; color: #516358">{{p.desc}}</span></button>
+</sc-for>
+<button type="button" class="btn2" onClick="{{newProf}}">+ Novo perfil</button>
+</section>
+<section class="card" style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap">
+<div><h2 style="margin: 0; font-size: 18px">O que o perfil {{prof.nome}} pode fazer</h2><div class="help">{{profHelp}}</div></div>
+<sc-if value="{{editable}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px"><button type="button" class="btn2" onClick="{{allOn}}">Marcar tudo</button><button type="button" class="btn2" onClick="{{allOff}}">Desmarcar tudo</button></div></sc-if>
+</div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<div style="border: 1px solid #DFE7E0; border-radius: 10px; overflow: hidden">
+<div style="background: #F4F7F4; padding: 9px 14px; font-weight: 700; font-size: 14px; display: flex; justify-content: space-between"><span>{{g.nome}}</span><span style="{{g.badge}}">{{g.tag}}</span></div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+<label style="display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-top: 1px solid #EEF2F2; font-weight: 500; margin: 0; cursor: pointer"><input type="checkbox" checked="{{it.on}}" disabled="{{it.locked}}" onChange="{{it.toggle}}" style="width: 20px; height: 20px; flex: none"> <span style="flex: 1">{{it.label}}</span></label>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{editable}}" hint-placeholder-val="{{ true }}"><div style="display: flex; justify-content: flex-end"><button type="button" class="btn" onClick="{{saveProf}}">Salvar permissões</button></div></sc-if>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{tSeg}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="display: flex; flex-direction: column; gap: 14px; max-width: 760px">
+<h2 style="margin: 0; font-size: 18px">Regras de acesso</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<div><label for="s-try">Bloquear após quantas senhas erradas</label><select id="s-try"><option>5 tentativas</option><option>3 tentativas</option><option>10 tentativas</option></select></div>
+<div><label for="s-min">Tamanho mínimo da senha</label><select id="s-min"><option>8 caracteres</option><option>10 caracteres</option><option>12 caracteres</option></select></div>
+<div><label for="s-exp">Pedir troca de senha</label><select id="s-exp"><option>Nunca</option><option>A cada 90 dias</option><option>A cada 180 dias</option></select></div>
+</div>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked style="width: 20px; height: 20px"> Avisar quando o mesmo usuário entrar em dois computadores ao mesmo tempo</label>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0"><input type="checkbox" checked style="width: 20px; height: 20px"> Registrar quem viu ou alterou cada paciente e laudo (LGPD)</label>
+<div class="help">A sessão só termina quando a pessoa fecha o programa no X do Windows; não há saída automática por tempo parado.</div>
+<div class="help">As senhas são guardadas embaralhadas (hash): nem o administrador consegue ver a senha de ninguém, só criar uma nova.</div>
+</section>
+</sc-if>
+<div style="font-size: 13px; color: #516358">Nomes e usuários são exemplos. Nada é apagado: usuário desativado não entra mais, mas o histórico do que ele fez continua.</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1400}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.PERMS = [
+      ['Agenda', [['ag_ver', 'Ver a agenda'], ['ag_marcar', 'Marcar e editar horários'], ['ag_remover', 'Remover agendamentos (lixeira)'], ['ag_urg', 'Encaixar urgência']]],
+      ['Pacientes', [['pac_ver', 'Ver pacientes e histórico'], ['pac_cad', 'Cadastrar e editar pacientes'], ['pac_desat', 'Desativar e ativar pacientes']]],
+      ['Laudos', [['ld_preencher', 'Preencher laudos'], ['ld_assinar', 'Assinar laudos'], ['ld_enviar', 'Imprimir e enviar resultados'], ['ld_retificar', 'Reabrir laudo assinado (retificar)']]],
+      ['Cadastros', [['ex_cad', 'Cadastro de exames e textos normais'], ['med_cad', 'Médicos que encaminham']]],
+      ['Financeiro', [['fin_caixa', 'Receber pagamento e caixa do dia'], ['fin_ver', 'Ver relatório (receita e atendimentos)'], ['fin_desp', 'Lançar despesas']]],
+      ['Convênios', [['cv_guias', 'Guias e autorizações'], ['cv_fat', 'Faturamento, lotes e glosas'], ['cv_cad', 'Cadastro de convênios e tabelas'], ]],
+      ['Configurações', [['cfg_clinica', 'Clínica, profissional e aparência'], ['cfg_horario', 'Horário de trabalho e exceções'], ['cfg_sens', 'Integrações: WhatsApp, Google Drive e banco', true], ['cfg_ass', 'Assinatura digital', true], ['cfg_users', 'Usuários e perfis', true]]]
+    ];
+    const all = this.PERMS.flatMap(g => g[1].map(i => i[0]));
+    const pick = ks => Object.fromEntries(all.map(k => [k, ks.includes(k)]));
+    this.state = { tab: 'usuarios', sel: 1, showOff: false, form: null, editing: null, err: false, msg: '', nextU: 4,
+      profs: [
+        { nome: 'Administrador', desc: 'Tudo, inclusive usuários e integrações', fixed: true, p: pick(all) },
+        { nome: 'Médica', desc: 'Laudos, assinatura e consulta', p: pick(['ag_ver', 'pac_ver', 'pac_cad', 'ld_preencher', 'ld_assinar', 'ld_enviar', 'ld_retificar', 'ex_cad', 'fin_ver']) },
+        { nome: 'Recepção', desc: 'Agenda, pacientes, caixa e guias', p: pick(['ag_ver', 'ag_marcar', 'ag_remover', 'ag_urg', 'pac_ver', 'pac_cad', 'ld_enviar', 'med_cad', 'fin_caixa', 'cv_guias']) },
+        { nome: 'Auxiliar de laudo', desc: 'Preenche laudos para a médica assinar', p: pick(['ag_ver', 'pac_ver', 'ld_preencher', 'ld_enviar']) }
+      ],
+      users: [
+        { id: 0, nome: 'Creuzelina', login: 'admin', perfil: 'Administrador', ult: 'hoje 08:02 · ADMIN-01' },
+        { id: 1, nome: 'Dra. [Nome da profissional]', login: 'dra.medica', perfil: 'Médica', ult: 'hoje 08:10 · SALA-EXAME' },
+        { id: 2, nome: 'Ana Souza', login: 'ana.recepcao', perfil: 'Recepção', ult: 'hoje 07:58 · RECEPCAO-01' },
+        { id: 3, nome: 'Bia Lima', login: 'bia.laudo', perfil: 'Auxiliar de laudo', ult: 'hoje 08:15 · LAUDO-01' }
+      ] };
+  }
+  renderVals() {
+    const s = this.state, PERMS = this.PERMS;
+    const tab = (id, label) => ({ label, on: s.tab === id, pick: () => this.setState({ tab: id, msg: '' }), style: 'padding:12px 16px;background:none;border:0;border-bottom:3px solid ' + (s.tab === id ? '#1F6F43' : 'transparent') + ';font:600 15px Inter,sans-serif;color:' + (s.tab === id ? '#14432A' : '#516358') + ';cursor:pointer;min-height:44px' });
+    const pc = { 'Administrador': 'background:#FDF1E3;color:#7A3A06', 'Médica': 'background:#E7F3EB;color:#17573A', 'Recepção': 'background:#EAF0FB;color:#2B4C86', 'Auxiliar de laudo': 'background:#EFEDFF;color:#4B3B9A' };
+    const prof = s.profs[s.sel];
+    const editable = !prof.fixed;
+    const setPerm = (k, v) => this.setState({ profs: this.state.profs.map((p, i) => i === s.sel ? { ...p, p: { ...p.p, [k]: v } } : p), msg: '' });
+    const users = s.users.filter(u => s.showOff || u.ativo !== false).map(u => ({ ...u, code: 'USR-' + String(u.id).padStart(6, '0'), off: u.ativo === false,
+      rowStyle: u.ativo === false ? 'opacity:0.55' : '',
+      chip: 'display:inline-block;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;' + (pc[u.perfil] || 'background:#EEF2F2;color:#3F5352'),
+      togLabel: u.ativo === false ? 'Ativar' : 'Desativar', togStyle: 'background:none;border:0;padding:6px 8px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:36px;color:' + (u.ativo === false ? '#1F6F43' : '#A1350B'),
+      toggle: () => { if (u.id === 0) { this.setState({ msg: 'O administrador principal não pode ser desativado.' }); return; } this.setState({ users: this.state.users.map(x => x.id === u.id ? { ...x, ativo: x.ativo === false } : x), msg: u.nome + (u.ativo === false ? ' pode entrar de novo.' : ' não consegue mais entrar. O histórico dela continua.') }); },
+      reset: () => this.setState({ msg: 'Senha provisória criada para ' + u.nome + '. Ela troca na próxima entrada.' }),
+      edit: () => this.setState({ form: { nome: u.nome, login: u.login, perfil: u.perfil }, editing: u.id, err: false }) }));
+    const hf = {}; ['nome', 'login', 'perfil'].forEach(k => { hf[k] = e => this.setState({ form: { ...this.state.form, [k]: e.target.value } }); });
+    return {
+      tabs: [tab('usuarios', 'Usuários'), tab('seguranca', 'Segurança')],
+      tUsers: s.tab === 'usuarios', tPerf: s.tab === 'perfis', tSeg: s.tab === 'seguranca',
+      hasMsg: !!s.msg, msg: s.msg,
+      users, showOff: s.showOff, toggleOff: () => this.setState({ showOff: !s.showOff }),
+      stations: [['RECEPCAO-01', 'Ana Souza · Recepção', 'desde 07:58', true], ['SALA-EXAME', 'Dra. [Nome] · Médica', 'desde 08:10', true], ['LAUDO-01', 'Bia Lima · Auxiliar de laudo', 'desde 08:15', true], ['ADMIN-01', 'Creuzelina · Administradora', 'você', true], ['SERVIDOR', 'Banco PostgreSQL e cópias', 'ligado 24 h', true]].map(([pc2, who, since, on]) => ({ pc: pc2, who, since, dot: 'display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:' + (on ? '#2FA36B' : '#BFCFC3') })),
+      noForm: !s.form, hasForm: !!s.form, f: s.form || { nome: '', login: '', perfil: 'Recepção' }, hf, err: s.err,
+      formTitle: s.editing === null ? 'Novo usuário' : 'Editar usuário',
+      profNames: (() => { try { const l = JSON.parse(localStorage.getItem('mclinic.perfis') || 'null'); if (l) return l.filter(p => p.ativo !== false).map(p => p.nome); } catch (e) {} return s.profs.map(p => p.nome); })(),
+      newUser: () => this.setState({ form: { nome: '', login: '', perfil: 'Recepção' }, editing: null, err: false }),
+      closeForm: () => this.setState({ form: null }),
+      saveUser: () => { const f = this.state.form; if (!f.nome.trim() || !f.login.trim()) { this.setState({ err: true }); return; }
+        if (s.editing === null) this.setState({ users: [...s.users, { id: s.nextU, ...f, ult: 'ainda não entrou' }], nextU: s.nextU + 1, form: null, msg: f.nome + ' cadastrado como ' + f.perfil + ' (código USR-' + String(s.nextU).padStart(6, '0') + ').' });
+        else this.setState({ users: s.users.map(u => u.id === s.editing ? { ...u, ...f } : u), form: null, msg: f.nome + ' atualizado.' }); },
+      profs: s.profs.map((p, i) => ({ nome: p.nome, desc: p.desc + ' · ' + s.users.filter(u => u.perfil === p.nome && u.ativo !== false).length + ' usuário(s)', pick: () => this.setState({ sel: i, msg: '' }),
+        style: 'text-align:left;font-family:inherit;color:#16241B;cursor:pointer;padding:10px 12px;border-radius:10px;min-height:44px;' + (i === s.sel ? 'background:#F1F8F3;border:2px solid #1F6F43' : 'background:#fff;border:1px solid #DFE7E0') })),
+      prof, editable,
+      profHelp: editable ? 'Marque o que este perfil pode fazer. Vale para todas as pessoas com este perfil, em qualquer computador.' : 'O Administrador sempre pode tudo. As áreas sensíveis (integrações, assinatura e usuários) ficam só com ele por padrão.',
+      groups: PERMS.map(([nome, items]) => {
+        const sens = items.some(i => i[2]);
+        return { nome, tag: sens ? 'sensível' : '', badge: sens ? 'font-size:12px;color:#7A3A06;background:#FDF1E3;padding:2px 8px;border-radius:999px' : 'display:none',
+          items: items.map(([k, label]) => ({ label, on: !!prof.p[k], locked: !editable || k === 'cfg_users', toggle: () => setPerm(k, !prof.p[k]) })) };
+      }),
+      allOn: () => PERMS.forEach(() => this.setState({ profs: s.profs.map((p, i) => i === s.sel ? { ...p, p: Object.fromEntries(Object.keys(p.p).map(k => [k, k !== 'cfg_users'])) } : p) })),
+      allOff: () => this.setState({ profs: s.profs.map((p, i) => i === s.sel ? { ...p, p: Object.fromEntries(Object.keys(p.p).map(k => [k, false])) } : p) }),
+      saveProf: () => this.setState({ msg: 'Permissões do perfil ' + prof.nome + ' salvas. Valem a partir da próxima tela que cada pessoa abrir.' }),
+      newProf: () => this.setState({ profs: [...s.profs, { nome: 'Perfil novo ' + (s.profs.length - 3), desc: 'Escolha as permissões', p: Object.fromEntries(Object.keys(s.profs[3].p).map(k => [k, false])) }], sel: s.profs.length })
+    };
+  }
+}
+</script>
+</body>
+</html>

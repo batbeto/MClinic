@@ -9,7 +9,7 @@
 import json, os, re, sys, tempfile
 D = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.normpath(os.path.join(D, '..', '..'))
-APP = os.path.join(RAIZ, 'src', 'Econcenter.Desktop', 'wwwroot', 'js', 'marina')
+APP = os.path.join(D, 'app')
 CEL = os.path.join(RAIZ, 'src', 'Econcenter.Nuvem', 'Celular')
 SAIDA = sys.argv[1] if len(sys.argv) > 1 else os.path.join(CEL, 'celular.html')
 rd = lambda f: open(f, encoding='utf-8').read().replace('\r\n', '\n')

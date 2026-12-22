@@ -1,14 +1,13 @@
 using System.IO;
 using System.Net.Http;
 using Econcenter.Core.Voz;
-using Microsoft.JSInterop;
 using Path = System.IO.Path;
 
 namespace Econcenter.Desktop.Servicos;
 
 /// <summary>
 /// A voz da Marina, a Dora (Parte 08): baixa uma vez (em segundo plano, depois do login) o modelo e o motor para a pasta do
-/// usuário e entrega ao JS da Marina (voz.js) quando ele pede. Sem os arquivos, a Marina usa a voz do Windows.
+/// usuário. O computador não fala: ele só guarda os arquivos e entrega ao celular da Dra. pelo Wi-Fi (ServidorWifi).
 /// </summary>
 public static class VozDora
 {
@@ -25,13 +24,5 @@ public static class VozDora
             try { return await PacoteDora.BaixarAsync(Pasta, http); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
         });
-    }
-
-    /// <summary>O JS pede um arquivo grande (só os dois do pacote). Ainda baixando → null (a Marina tenta de novo depois).</summary>
-    [JSInvokable("VozArquivo")]
-    public static DotNetStreamReference? Arquivo(string nome)
-    {
-        if (PacoteDora.Grande(nome) is not { } a || !PacoteDora.Tem(Pasta, a)) return null;
-        return new DotNetStreamReference(File.OpenRead(Path.Combine(Pasta, a.Nome)), leaveOpen: false);
     }
 }

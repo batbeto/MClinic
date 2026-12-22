@@ -1,9 +1,9 @@
 // Teste da ponte da Marina com o C# (Parte 03): a Doutora fala com a Marina de verdade (kit + motor), e confere-se o que a
-// ponte (src/Econcenter.Desktop/wwwroot/js/marina/ponte.js) pede ao C#. O C# aqui é de mentira: anota os pedidos e devolve ids.
+// ponte (docs/marina/app/ponte.js) pede ao C#. O C# aqui é de mentira: anota os pedidos e devolve ids.
 // Rodar: node testes/ponte.js
 const fs = require('fs'), path = require('path');
 const D = path.join(__dirname, '..');
-const PONTE = process.env.PONTE_JS || path.join(D, '..', '..', 'src', 'Econcenter.Desktop', 'wwwroot', 'js', 'marina', 'ponte.js');
+const PONTE = process.env.PONTE_JS || path.join(D, 'app', 'ponte.js');
 const pasta = ['prototipo', 'project'].map(d => path.join(D, '..', d)).find(d => fs.existsSync(path.join(d, 'Marina.dc.html')));
 const pagina = fs.readFileSync(path.join(pasta, 'Marina.dc.html'), 'utf8').replace(/\r\n/g, '\n');
 const local = {}, falado = [];

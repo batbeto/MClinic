@@ -12,12 +12,8 @@
    Parte 06: "Marcar como revisada" por estrutura (cai se a estrutura mudar); "Laudo pronto" = confirmar exame, só sem amarelo
    (histórico "finalizar"; reabrir registra "reabrir"); cartão Imprimir depois de confirmado (impressoras sem IP, estados em
    laudo_impressoes, "enviado" nunca vira "impresso" sem alguém confirmar).
-   Parte 07: a Marina no canto (o mesmo do protótipo, wwwroot/js/marina/tela.js) para quem usa a Marina: ouve e entende os comandos
-   (docs/marina/COMANDOS.md); o laudo aberto e a fila vão para ela (TelaKit) e ela pede à tela abrir paciente/exame, começar o
-   atendimento, confirmar o exame e imprimir (os mesmos caminhos dos botões, com "voz" no histórico). ⏻ liga/desliga por usuário. *@
+   A Marina fica só no celular: as sugestões dela chegam aqui em amarelo para a Doutora decidir. *@
 @inherits PaginaBase
-@inject IJSRuntime JS
-@inject MarinaPonte Ponte
 @using Econcenter.Dados.Marina
 @using Econcenter.Dados.Conhecimento
 @using Econcenter.Core.Laudo
@@ -517,7 +513,6 @@
         fila = todos.Where(f => f.Status != StatusAtendimento.Finalizado).ToList();
         finalizados = todos.Where(f => f.Status == StatusAtendimento.Finalizado).ToList();
         filaPc = await ImpressaoRepositorio.FilaDoPcAsync(Banco);
-        await CantoPacientes();
     }
 
     /// <summary>Recarrega a fila e as abas; o laudo em edição aqui não é trocado (só o de leitura).</summary>
@@ -655,7 +650,6 @@
     public override void Dispose()
     {
         salvando?.Cancel();
-        FecharCanto();
         if (laudo is not null && Sessao.Banco is { } b)
         {
             var id = laudo.Id;
@@ -717,7 +711,7 @@
     // ---------- pronto, reabrir, médica ----------
     private Task MarcarPronto() => MarcarProntoAsync(NoPc, irParaOProximo: true);
 
-    /// <summary>Confirmar o exame (botão ou Marina). Pela Marina fica no mesmo exame: a Doutora pode pedir "imprimir" em seguida.</summary>
+    /// <summary>Confirmar o exame.</summary>
     private async Task<bool> MarcarProntoAsync(QuemPediu quem, bool irParaOProximo)
     {
         salvando?.Cancel();
@@ -929,14 +923,8 @@
     private bool PodeEnsinar => Usuario.Pode(Permissoes.ExCadastro);
     private static readonly QuemPediu NoPc = QuemPediu.PcClique;
 
-    /// <summary>Sugestões pendentes e histórico do laudo aberto; a Marina do WebView fica com o mesmo estado (ponte da Parte 03).</summary>
+    /// <summary>Sugestões pendentes (vindas do celular) e histórico do laudo aberto.</summary>
     private async Task CarregarMarina()
-    {
-        await CarregarMarinaTela();
-        await CantoContexto();   // Parte 07: a Marina do canto passa a falar deste laudo
-    }
-
-    private async Task CarregarMarinaTela()
     {
         (revisadas, impressoes) = (new Dictionary<long, DateTime>(), []);
         if (laudo is not null && laudo.Fechado)
@@ -951,9 +939,6 @@
         // o histórico (e o desfazer) é do laudo: todos veem; as sugestões em amarelo, só quem usa a Marina
         marina = TelaMarina.Montar(laudo, MarinaOn ? await MarinaRepositorio.PendentesAsync(Banco, laudo.Id) : []);
         historicoMz = await MarinaRepositorio.HistoricoDetalhadoAsync(Banco, laudo.Id);
-        if (cab is not null && MarinaOn)
-            try { await Ponte.VincularAsync(JS, cab.AtendimentoCodigo + "|" + laudo.Exame, laudo.Id); }
-            catch (Exception ex) when (ex is JSException or InvalidOperationException or TaskCanceledException) { /* a tela funciona sem a Marina falada */ }
     }
 
     /// <summary>Confirmar / rejeitar / editar / confirmar e ensinar (um cartão) ou "Confirmar todas" (Cartao = null). Trava otimista: versão vista.</summary>
@@ -1195,117 +1180,4 @@
             StateHasChanged();
         });
     }
-
-    // ---------- Parte 07: a Marina no canto ----------
-    private DotNetObjectReference<Laudos>? refCanto;
-    private bool cantoAberto;
-
-    protected override async Task OnAfterRenderAsync(bool primeira)
-    {
-        if (primeira && MarinaOn && Usuario.Pode(Permissoes.LdPreencher)) await AbrirCanto();
-    }
-
-    /// <summary>Monta o canto com o conhecimento do banco (modelos, palavras-chave, conclusões) e as impressoras (sem IP).</summary>
-    private async Task AbrirCanto()
-    {
-        try
-        {
-            await Ponte.GarantirAsync(JS);
-            var dados = await ConhecimentoKit.DadosAsync(Banco);
-            if (impressorasLista.Count == 0) impressorasLista = await Task.Run(Impressoras.Listar);
-            refCanto ??= DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("econMarina.abrirCanto", refCanto, dados, Usuario.Id, impressorasLista.Select(p => p.NaTela).ToArray());
-            cantoAberto = true;
-            await CantoPacientes();
-            await CantoContexto();
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException || Sessao.EhFalhaConexao(ex))
-        {
-            cantoAberto = false;   // a tela funciona sem a Marina falada
-        }
-    }
-
-    private void FecharCanto()
-    {
-        if (!cantoAberto) { refCanto?.Dispose(); return; }
-        cantoAberto = false;
-        var r = refCanto;
-        try { _ = JS.InvokeVoidAsync("econMarina.fecharCanto").AsTask().ContinueWith(_ => r?.Dispose(), TaskScheduler.Default); }
-        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException or InvalidOperationException) { r?.Dispose(); }   // a janela já fechou
-    }
-
-    private async Task CantoJs(string metodo, object? arg)
-    {
-        if (!cantoAberto) return;
-        try { await JS.InvokeVoidAsync(metodo, arg); }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException) { }
-    }
-
-    private Task CantoPacientes() => CantoJs("econMarina.cantoPacientes", TelaKit.Pacientes(fila));
-
-    private Task CantoContexto() => CantoJs("econMarina.cantoContexto",
-        cab is null ? null : TelaKit.Contexto(cab.AtendimentoCodigo, cab.PacienteNome, laudo, exames.Select(e => e.Exame), travadoPor is not null));
-
-    private Task CantoAvisar(string? texto) => texto is null ? Task.CompletedTask : CantoJs("econMarina.cantoAvisar", texto);
-
-    private bool EhOLaudoAberto(string chave) => cab is not null && laudo is not null && chave == TelaKit.Chave(cab.AtendimentoCodigo, laudo.Exame);
-
-    private static QuemPediu PelaMarina(string? forma) => new("pc", forma is "voz" or "texto" ? forma : "voz");
-
-    /// <summary>"Abre a Maria", "próximo exame": abre o atendimento e o exame (Aguardando só mostra, com "Começar atendimento").</summary>
-    [JSInvokable("Focar")]
-    public Task MzFocar(string codigo, string exame) => InvokeAsync(async () =>
-    {
-        var item = fila.FirstOrDefault(f => f.AtendimentoCodigo == codigo) ?? finalizados.FirstOrDefault(f => f.AtendimentoCodigo == codigo);
-        if (item is null) return;
-        if (cab?.AtendimentoId != item.AtendimentoId) await AbrirAtendimento(item.AtendimentoId);
-        if (StatusAtual != StatusAtendimento.Aguardando && exames.FirstOrDefault(e => e.Exame == exame) is { } ex && atual?.AtendimentoExameId != ex.AtendimentoExameId)
-            await AbrirExame(ex);
-        else await CantoContexto();   // já estava aberto: a Marina para de esperar
-        StateHasChanged();
-    });
-
-    /// <summary>"Sim, pode começar": o mesmo "Começar atendimento" da tela (a recepção vê na Agenda).</summary>
-    [JSInvokable("Comecar")]
-    public Task MzComecar(string codigo) => InvokeAsync(async () =>
-    {
-        var item = fila.FirstOrDefault(f => f.AtendimentoCodigo == codigo);
-        if (item is null) return;
-        if (cab?.AtendimentoId != item.AtendimentoId) await AbrirAtendimento(item.AtendimentoId);
-        if (StatusAtual == StatusAtendimento.Aguardando) await ComecarAtendimento();
-        StateHasChanged();
-    });
-
-    /// <summary>"Confirmar laudo" pela Marina: o mesmo "Laudo pronto" (só sem amarelo), com "voz" no histórico; fica no mesmo exame.</summary>
-    [JSInvokable("Finalizar")]
-    public Task MzFinalizar(string chave, string? forma) => InvokeAsync(async () =>
-    {
-        if (!EhOLaudoAberto(chave) || SoLeitura) { await CantoAvisar("Esse laudo não está aberto aqui."); return; }
-        if (!await MarcarProntoAsync(PelaMarina(forma), irParaOProximo: false)) await CantoAvisar(Aviso?.Texto);
-        StateHasChanged();
-    });
-
-    /// <summary>"Imprimir o laudo (na recepção)": o mesmo Imprimir da tela, na impressora escolhida pela ordem da lista.</summary>
-    [JSInvokable("Imprimir")]
-    public Task MzImprimir(string chave, int impressora) => InvokeAsync(async () =>
-    {
-        if (!EhOLaudoAberto(chave) || laudo is not { Fechado: true }) { await CantoAvisar("Primeiro confirme o laudo, Doutora."); return; }
-        if (impressora >= 0 && impressora < impressorasLista.Count) impressoraEscolhida = impressorasLista[impressora].Nome;
-        await ImprimirAsync(PelaMarina("voz"));
-        await CantoAvisar(Aviso?.Texto);
-        StateHasChanged();
-    });
-
-    /// <summary>A Marina gravou (sugestão, decisão, desfazer): a tela mostra o laudo como ficou no banco; o que entrou fica verde.</summary>
-    [JSInvokable("Mudou")]
-    public Task MzMudou(string? erro) => InvokeAsync(async () =>
-    {
-        if (laudo is not { } antes) return;
-        if (Pendente) { salvando?.Cancel(); await SalvarAgora(); if (Pendente) return; }
-        try { await RecarregarComMarina(); }
-        catch (Exception ex) when (Sessao.EhFalhaConexao(ex)) { return; }
-        if (laudo is { } depois) MarcarVerdes(TelaMarina.LinhasQueMudaram(antes, depois));
-        if (erro is not null) Aviso = new(erro, TipoAviso.Alerta);
-        StateHasChanged();
-    });
 }

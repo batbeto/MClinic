@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MClinic — Cadastro de paciente</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>.imp-cadastro{margin:0;font-family:Inter,system-ui,sans-serif;color:#16241B;background:#F4F7F4}
+.imp-cadastro a{color:#1F6F43}
+.imp-cadastro a:hover{color:#14532F}
+.imp-cadastro .nav a{display:block;padding:12px 14px;border-radius:8px;color:#D7EADF;text-decoration:none;font-size:15px;font-weight:500}
+.imp-cadastro .nav a:hover{background:#1D5636;color:#fff}
+.imp-cadastro .nav a.on{background:#E7F3EB;color:#14432A;font-weight:600}
+.imp-cadastro .card{background:#fff;border:1px solid #DFE7E0;border-radius:12px;padding:24px;box-sizing:border-box}
+.imp-cadastro .btn{display:inline-block;padding:13px 20px;border-radius:8px;background:#1F6F43;color:#fff;text-decoration:none;font-weight:600;font-size:15px;border:0;cursor:pointer;font-family:inherit}
+.imp-cadastro .btn2{display:inline-block;padding:12px 18px;border-radius:8px;border:1px solid #BFCFC3;color:#14432A;text-decoration:none;font-weight:600;font-size:15px;background:#fff}
+.imp-cadastro label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.imp-cadastro input,.imp-cadastro select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #BFCFC3;border-radius:8px;font-size:16px;font-family:inherit;color:#16241B;background:#fff}
+.imp-cadastro .req{color:#B45309}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 940px; background: #F4F7F4">
+<nav class="nav" aria-label="Menu principal" style="flex: 1 1 220px; max-width: 240px; background: #14432A; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px"><div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1.5px dashed rgba(255,255,255,0.55); color: #D7EADF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">LOGO</div><div style="color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2">Nome da Clínica</div></div>
+<a href="Main.dc.html">Início</a>
+<a href="Agenda.dc.html">Agenda</a>
+<a href="Laudo.dc.html">Laudos</a>
+<a class="on" href="Pacientes.dc.html">Pacientes</a>
+<a href="Medicos.dc.html">Médicos</a>
+<a href="Exames.dc.html">Exames</a>
+<a href="Convenios.dc.html">Convênios</a>
+<a href="Financeiro.dc.html">Financeiro</a>
+<a href="Integracoes.dc.html">Integrações</a>
+<a href="Configuracoes.dc.html">Configurações</a>
+<a href="Usuarios.dc.html">Usuários</a>
+<div style="margin-top: auto; padding: 14px; border-top: 1px solid rgba(255,255,255,0.15); color: #D7EADF; font-size: 13px; line-height: 1.5"><strong style="color: #fff">Creuzelina</strong><br>Administradora · ADMIN-01</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div>
+<div style="font-size: 14px; color: #516358"><a href="Pacientes.dc.html">Pacientes</a> › Novo cadastro</div>
+<h1 style="margin: 4px 0 0; font-size: 28px">Cadastrar paciente</h1>
+<div style="font-size: 14px; color: #516358; margin-top: 6px">Campos com <span class="req">*</span> são obrigatórios.</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<form class="card" style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 18px" onSubmit="{{save}}">
+<h2 style="margin: 0; font-size: 18px">Dados pessoais</h2>
+<div><label for="nome">Nome completo <span class="req">*</span></label><input id="nome" value="{{f.nome}}" onChange="{{h.nome}}" placeholder="Ex.: Maria das Graças Silva"></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<div><label for="nasc">Data de nascimento <span class="req">*</span></label><input id="nasc" value="{{f.nasc}}" onChange="{{h.nasc}}" placeholder="dd/mm/aaaa" inputmode="numeric"></div>
+<div><label for="tel">Telefone / WhatsApp <span class="req">*</span></label><input id="tel" value="{{f.tel}}" onChange="{{h.tel}}" placeholder="(84) 9 0000-0000" inputmode="tel"></div>
+</div>
+<h2 style="margin: 8px 0 0; font-size: 18px">Endereço completo</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+<div><label for="cep">CEP</label><input id="cep" value="{{f.cep}}" onChange="{{h.cep}}" placeholder="59300-000" inputmode="numeric"></div>
+<div style="grid-column: span 2"><label for="rua">Rua / Avenida <span class="req">*</span></label><input id="rua" value="{{f.rua}}" onChange="{{h.rua}}"></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+<div><label for="num">Número <span class="req">*</span></label><input id="num" value="{{f.num}}" onChange="{{h.num}}"></div>
+<div style="grid-column: span 2"><label for="comp">Complemento</label><input id="comp" value="{{f.comp}}" onChange="{{h.comp}}" placeholder="Casa, apto, ponto de referência"></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+<div><label for="bairro">Bairro <span class="req">*</span></label><input id="bairro" value="{{f.bairro}}" onChange="{{h.bairro}}"></div>
+<div><label for="cidade">Cidade <span class="req">*</span></label><input id="cidade" value="{{f.cidade}}" onChange="{{h.cidade}}"></div>
+<div><label for="uf">Estado</label><input id="uf" value="{{f.uf}}" onChange="{{h.uf}}"></div>
+</div>
+<h2 style="margin: 8px 0 0; font-size: 18px">Exame</h2>
+<div><label for="exame">Qual exame vai fazer <span class="req">*</span></label>
+<select id="exame" value="{{f.exame}}" onChange="{{h.exame}}">
+<option value="">Escolha o exame</option>
+<sc-for list="{{exams}}" as="x" hint-placeholder-count="6"><option value="{{x.nome}}">{{x.nome}}</option></sc-for>
+</select>
+<div style="font-size: 13px; color: #516358; margin-top: 6px">A lista vem do <a href="Exames.dc.html">Cadastro de exames</a>.</div>
+</div>
+<sc-if value="{{hasExam}}" hint-placeholder-val="{{ false }}">
+<div style="background: #E7F3EB; border-radius: 8px; padding: 12px 14px; font-size: 15px; display: flex; flex-direction: column; gap: 4px">
+<div><strong>Valor:</strong> {{sel.preco}} · <strong>Duração:</strong> {{sel.dur}}</div>
+<div><strong>Preparo:</strong> {{sel.preparo}}</div>
+</div>
+</sc-if>
+<sc-if value="{{hasMissing}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="background: #FDF1E3; color: #7A3A06; border-radius: 8px; padding: 12px 14px; font-size: 15px">Falta preencher: {{missing}}.</div>
+</sc-if>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<button type="submit" class="btn">Salvar cadastro</button>
+<a class="btn2" href="Pacientes.dc.html">Cancelar</a>
+</div>
+</form>
+<aside style="flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
+<div role="status" class="card" style="background: #E7F3EB; border-color: #A5C9B2; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 17px; font-weight: 700">Paciente cadastrado</div>
+<div style="font-size: 15px">{{f.nome}} · {{f.exame}}</div>
+<div style="font-size: 15px">Código do paciente: <strong>PAC-000519</strong> (gerado automaticamente, não se repete)</div>
+<a class="btn" href="Agenda.dc.html" style="text-align: center">Escolher o horário na agenda</a>
+<button type="button" class="btn2" onClick="{{reset}}" style="cursor: pointer; font-family: inherit">Cadastrar outro paciente</button>
+</div>
+</sc-if>
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px">Dicas para a recepção</h2>
+<p style="margin: 0; font-size: 14px; color: #516358; line-height: 1.5">Antes de cadastrar, busque pelo nome ou telefone para não duplicar o paciente.</p>
+<p style="margin: 0; font-size: 14px; color: #516358; line-height: 1.5">O telefone com WhatsApp é usado para confirmar o horário e enviar o resultado.</p>
+</div>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.blank = { nome: '', nasc: '', tel: '', cep: '', rua: '', num: '', comp: '', bairro: '', cidade: 'Caicó', uf: 'RN', exame: '' };
+    this.state = { f: { ...this.blank }, tried: false, saved: false };
+  }
+  renderVals() {
+    const exams = [
+      { nome: 'Abdome total', preco: 'R$ 180,00', dur: '20 min', preparo: 'jejum de 8 horas.' },
+      { nome: 'Abdome superior', preco: 'R$ 150,00', dur: '20 min', preparo: 'jejum de 8 horas.' },
+      { nome: 'Abdome inferior', preco: 'R$ 150,00', dur: '20 min', preparo: 'bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.' },
+      { nome: 'Parede abdominal', preco: 'R$ 150,00', dur: '20 min', preparo: 'sem preparo.' },
+      { nome: 'Regiões inguinais', preco: 'R$ 150,00', dur: '20 min', preparo: 'sem preparo.' },
+      { nome: 'Aparelho urinário', preco: 'R$ 160,00', dur: '20 min', preparo: 'bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.' },
+      { nome: 'Próstata', preco: 'R$ 150,00', dur: '20 min', preparo: 'bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.' },
+      { nome: 'Transvaginal', preco: 'R$ 170,00', dur: '20 min', preparo: 'bexiga vazia.' },
+      { nome: 'Pélvica', preco: 'R$ 160,00', dur: '20 min', preparo: 'bexiga cheia: beber 1 litro de água 1 hora antes e não urinar.' },
+      { nome: 'Obstétrica', preco: 'R$ 180,00', dur: '20 min', preparo: 'sem preparo.' },
+      { nome: 'Obstétrica morfológica 1º trimestre', preco: 'R$ 250,00', dur: '40 min', preparo: 'sem preparo.' },
+      { nome: 'Obstétrica morfológica 2º trimestre', preco: 'R$ 280,00', dur: '40 min', preparo: 'sem preparo.' },
+      { nome: 'Obstétrica morfológica 3º trimestre', preco: 'R$ 250,00', dur: '40 min', preparo: 'sem preparo.' },
+      { nome: 'Mamas e regiões axilares', preco: 'R$ 160,00', dur: '20 min', preparo: 'sem preparo. Trazer mamografias e ultrassons anteriores.' },
+      { nome: 'Tireoide', preco: 'R$ 200,00', dur: '20 min', preparo: 'sem preparo.' },
+      { nome: 'Região cervical', preco: 'R$ 160,00', dur: '20 min', preparo: 'sem preparo.' },
+      { nome: 'Glândulas salivares', preco: 'R$ 160,00', dur: '20 min', preparo: 'sem preparo.' }
+    ];
+    const f = this.state.f;
+    const h = {};
+    Object.keys(this.blank).forEach(k => { h[k] = (e) => this.setState({ f: { ...this.state.f, [k]: e.target.value }, saved: false }); });
+    const need = [['nome', 'nome'], ['nasc', 'data de nascimento'], ['tel', 'telefone'], ['rua', 'rua'], ['num', 'número'], ['bairro', 'bairro'], ['cidade', 'cidade'], ['exame', 'exame']];
+    const missingList = need.filter(([k]) => !String(f[k]).trim()).map(([, l]) => l);
+    const sel = exams.find(x => x.nome === f.exame) || exams[0];
+    return {
+      f, h, exams, sel,
+      hasExam: !!f.exame,
+      hasMissing: this.state.tried && missingList.length > 0,
+      missing: missingList.join(', '),
+      saved: this.state.saved,
+      save: (e) => { e.preventDefault(); this.setState({ tried: true, saved: missingList.length === 0 }); },
+      reset: () => this.setState({ f: { ...this.blank }, tried: false, saved: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

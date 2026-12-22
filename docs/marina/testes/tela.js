@@ -3,7 +3,7 @@
 // o ligar/desligar por usuário e que o canto do app é o mesmo do protótipo. Rodar: node testes/tela.js
 const fs = require('fs'), path = require('path');
 const D = path.join(__dirname, '..');
-const W = process.env.MARINA_APP || path.join(D, '..', '..', 'src', 'Econcenter.Desktop', 'wwwroot', 'js', 'marina');
+const W = process.env.MARINA_APP || path.join(D, 'app');
 const pasta = ['prototipo', 'project'].map(d => path.join(D, '..', d)).find(d => fs.existsSync(path.join(d, 'Marina.dc.html')));
 const pagina = fs.readFileSync(path.join(pasta, 'Marina.dc.html'), 'utf8').replace(/\r\n/g, '\n');
 const local = {}, falado = [];
@@ -116,11 +116,6 @@ const ult = m => chamadas.filter(c => c[0] === m).slice(-1)[0];
   confere('O canto tem o ⏻ e o botão mãos livres', () => typeof v.mzAlternarLigada === 'function' && typeof v.mzTogMaos === 'function');
   confere('Valores redesenham a tela da Marina', () => desenhos > 0);
 
-  // o canto do app é o do protótipo
-  const canto = require(path.join(W, 'canto.js'));
-  confere('canto.js traz o canto do protótipo (rosto, ⏻, ⋯) com o "📋 Laudo" escondido', () => canto.html.includes('{{mzChamar}}') && canto.html.includes('{{mzAlternarLigada}}') && canto.html.includes('hidden onClick="{{mzAbrirResumo}}"') && canto.css.includes('mzAurora'));
-  const ler = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
-  confere('A cópia de mini-dc.js no app é igual à de docs/marina', () => ler(path.join(W, 'mini-dc.js')).split('\n').slice(1).join('\n') === ler(path.join(D, 'mini-dc.js')));
 
   console.log(linhas.join('\n'));
   console.log(`\nResultado: ${ok} de ${tot} certos.`);

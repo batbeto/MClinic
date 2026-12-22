@@ -4,7 +4,7 @@
 > Depois de aprovado, vira `Core/Marina` (C#), as telas Blazor, o app do celular e a migração V013.
 
 ## Como funciona (decisões da cliente)
-1. **Onde fica:** discreta no canto inferior direito do app (Laudos, Agenda, Início). Também há o app no **celular** da Dra.
+1. **Onde fica:** só no **celular** da Dra. O programa do computador não tem Marina (decisão de 22/12/2026); o que ela sugere pelo celular aparece em amarelo na tela Laudos. O que este documento diz sobre o "canto" no PC ficou como histórico.
 2. **Laudo como branch:**
    - Tudo o que a Marina muda vira **sugestão amarela**, com ✓ Confirmar, Editar e ↶ Desfazer.
    - O laudo de verdade só muda quando a Dra. **confirma no PC**. Antes disso é provisório.
